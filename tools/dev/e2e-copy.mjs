@@ -7,6 +7,7 @@
 //   second Scene, are linked there, with new ids.
 // - A line copied without the symbols at its ends is pasted with its ends pinned.
 // - Ctrl+X cuts; Duplicate in the right-click menu copies the selection beside itself.
+// - Copying says how many objects (one: "object"), and names the Paste key as bound (core's).
 import { PROBE_TAG, clickAt, moduleWarnings, probe, probeScene, scaled, sweep, tool, until, viewScene } from './lib.mjs'
 
 const p = probe('dev:copy', { watchdogMs: 300000 })
@@ -75,6 +76,11 @@ try {
   const selected = await gm.evaluate(() => canvas.pczm.selection.map(o => o.id))
   p.check(selected.length === 5 && !selected.includes(ids.c) && !selected.includes(ids.ca), 'the two symbols, their line, its waypoint and the label are selected', selected)
 
+  await gm.evaluate(() => {
+    window.__infos = []
+    const info = ui.notifications.info.bind(ui.notifications)
+    ui.notifications.info = (msg, ...rest) => { window.__infos.push(String(msg)); return info(msg, ...rest) }
+  })
   await pressAt(gm, { x: 900, y: 600 }, 'Control+c')
   const target = { x: 2000, y: 1400 }
   await pressAt(gm, target, 'Control+v')
@@ -123,6 +129,18 @@ try {
   await tool(gm, 'selectObject')
   await clickAt(gm, LINE_AT)
   await pressAt(gm, LINE_AT, 'Control+c')
+  const notices = await gm.evaluate(() => {
+    const key = foundry.applications.sidebar.apps.ControlsConfig.humanizeBinding(game.keybindings.get('core', 'paste')[0])
+    const has = game.i18n.has('pczm.ui.copiedOne')
+    return {
+      key,
+      infos: window.__infos.filter(m => m.includes('Point Crawl and Zone Maps')),
+      five: game.i18n.format('pczm.ui.copied', { count: 5, key }),
+      one: has ? game.i18n.format('pczm.ui.copiedOne', { key }) : null
+    }
+  })
+  p.check(notices.infos.length === 2 && notices.infos[0] === notices.five && !!notices.one && notices.infos[1] === notices.one && notices.five.includes(notices.key),
+    'copying says how many objects, one as "object", and names the Paste key as bound', notices)
   await pressAt(gm, { x: 2000, y: 400 }, 'Control+v')
   await until(gm, () => (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).length === 8)
   const lone = (await saved(gm)).filter(o => !original.has(o.id))
