@@ -94,15 +94,14 @@ try {
     ])
     const t1 = Date.now()
     while (!layer.objects.find(o => o.id === hidden) && Date.now() - t1 < 10000) await new Promise(r => setTimeout(r, 50))
-    // Hold the export at its background load, after hidden objects were made ready to draw.
-    Object.defineProperty(layer, 'sceneBackground', { get: () => 'icons/svg/mystery-man.svg', configurable: true })
-    const load = foundry.canvas.loadTexture
+    // Hold the export at its last await, the image file being made, while it is still drawn as asked.
+    const toBlob = HTMLCanvasElement.prototype.toBlob
     let release
     const gate = new Promise(resolve => { release = resolve })
     let reached = false
-    foundry.canvas.loadTexture = async (...args) => { reached = true; await gate; return load(...args) }
+    HTMLCanvasElement.prototype.toBlob = function (...args) { reached = true; gate.then(() => toBlob.apply(this, args)) }
     try {
-      const exporting = layer.exportImage({ hidden: true, background: 'scene' })
+      const exporting = layer.exportImage({ hidden: true })
       const t0 = Date.now()
       while (!reached && Date.now() - t0 < 15000) await new Promise(r => setTimeout(r, 50))
       // During the export: an edit of another object, saved through the layer.
@@ -112,8 +111,8 @@ try {
       await exporting.catch(() => {})
       return { hidden, reached, whileExporting, drawnRevealed: layer.objects.find(o => o.id === hidden)?.isRevealed }
     } finally {
-      foundry.canvas.loadTexture = load
-      delete layer.sceneBackground
+      HTMLCanvasElement.prototype.toBlob = toBlob
+      release()
     }
   }, { api: API })
   await gm.waitForTimeout(scaled(800))
