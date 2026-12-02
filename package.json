@@ -42,7 +42,8 @@
         "dev:terminal": "node tools/dev/e2e-terminal.mjs",
         "dev:export": "node tools/dev/e2e-export.mjs",
         "dev:corners": "node tools/dev/e2e-corners.mjs",
-        "dev:palette": "node tools/dev/e2e-palette.mjs"
+        "dev:palette": "node tools/dev/e2e-palette.mjs",
+        "dev:v15": "node tools/dev/e2e-v15.mjs"
     },
     "private": true,
     "devDependencies": {

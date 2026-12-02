@@ -93,6 +93,7 @@ export function probe (label, { watchdogMs = 300000 } = {}) {
   async function newPage () {
     browser ??= await chromium.launch()
     const page = await (await browser.newContext({ viewport: VIEWPORT })).newPage()
+    await page.addInitScript(armCompatibility, `/modules/${MODULE_ID}/`)
     watchPage(page, errors, warnings)
     pages.push(page)
     return page
@@ -185,6 +186,29 @@ export function watchPage (page, errors = [], warnings = []) {
     if (r.status() === 404 && r.url().includes(`/modules/${MODULE_ID}/`)) errors.push(`404 ${r.url().replace(FOUNDRY_URL, '')}`)
   })
   return { errors, warnings }
+}
+
+/**
+ * Run in every probe page before Foundry loads (page.addInitScript): Foundry's compatibility warnings
+ * whose message or stack names this module's folder are logged as errors, not warnings, so any
+ * deprecated API this module calls fails the probe that reached it (the finish check counts console
+ * errors). What is deprecated now is what a later major version (15) removes. Foundry 14's
+ * logCompatibilityWarning reads CONFIG.compatibility on every call: mode ERROR logs through logger.error,
+ * and includePatterns is a filter tested against the message and the stack, so core's, the system's and
+ * other packages' compatibility warnings are not logged at all in a probe page (no probe counts them).
+ */
+export function armCompatibility (folder) {
+  const pattern = new RegExp(folder.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&'))
+  const arm = () => {
+    const c = globalThis.CONFIG?.compatibility
+    const modes = globalThis.CONST?.COMPATIBILITY_MODES
+    if (!c || !modes) return false
+    c.mode = modes.ERROR
+    if (!c.includePatterns.some(r => String(r) === String(pattern))) c.includePatterns.push(pattern)
+    return true
+  }
+  // Until the world is ready, in case anything sets CONFIG.compatibility again while it loads.
+  const timer = setInterval(() => { if (arm() && globalThis.game?.ready) clearInterval(timer) }, 5)
 }
 
 /** Warnings that name this module (a deprecation's stack names the file that called it). */
