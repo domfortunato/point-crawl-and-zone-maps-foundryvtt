@@ -97,6 +97,15 @@ export class PaletteApp extends api.HandlebarsApplicationMixin(api.ApplicationV2
         if (Number.isFinite(position?.left) && Number.isFinite(position?.top)) this._savePosition(position.left, position.top);
     }
 
+    /**
+     * Escape closes every framed window first, and would turn the palette off before the layer saw the
+     * key (dropping a drawing, closing the menu): the palette stays, as Foundry's own tools column does.
+     */
+    async close(options: any = {}) {
+        if (options.closeKey) return this;
+        return super.close(options);
+    }
+
     /** Closed by its close button: the palette is turned off, and the tools go back to the left bar. */
     _onClose(options: any) {
         super._onClose?.(options);
