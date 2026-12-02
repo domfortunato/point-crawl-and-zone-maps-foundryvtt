@@ -3,7 +3,7 @@
 Release notes for Point Crawl and Zone Maps. `npm run release X.Y.Z` reads the `## X.Y.Z` section
 below and publishes it as the release's notes, so write it before releasing.
 
-## Unreleased
+## 1.0.0
 
 - **A package of its own**, with its own package id. It does not read maps drawn with Line Map, and
   can be installed beside it.
