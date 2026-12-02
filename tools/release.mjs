@@ -15,6 +15,8 @@
  *   6. bumps `version` in module.json
  *   7. commits "Release X.Y.Z", makes an annotated tag whose body is the notes, and
  *      pushes the branch and the tag to `origin` in one atomic push
+ *   8. waits for the mirror to carry the tag to GitHub and starts the release workflow there
+ *      with `gh`, since GitHub starts no run for a mirrored tag
  *
  * Running it again after a deleted tag (a failed build, a refused push) is a REDO: when
  * module.json already reads X.Y.Z, the bump and commit are skipped and the tag goes on HEAD.
@@ -22,8 +24,8 @@
  * Why `origin` and never GitHub: `origin` push-mirrors to GitHub, and the mirror deletes any
  * ref that exists only on GitHub. A tag made on GitHub is pruned on the next sync and its
  * release falls back to a draft. A tag pushed to `origin` reaches GitHub through the mirror,
- * which then protects it, and the "Release Creation" workflow (.github/workflows/main.yml)
- * builds module.zip and publishes the release, its body read back out of the tag.
+ * which then protects it. Step 8 starts the "Release Creation" workflow (.github/workflows/main.yml),
+ * which builds module.zip and publishes the release, its body read back out of the tag.
  */
 import { execSync } from "node:child_process";
 import fs from "node:fs";
@@ -149,13 +151,41 @@ try {
 }
 // One atomic push: the branch and the tag land together or not at all.
 run(`git push --atomic origin HEAD refs/tags/${tag}`);
+console.log(`\n✓ Release ${version} pushed to origin (tag ${tag}), notes and all.`);
+
+// 8. Start the "Release Creation" workflow. GitHub starts no run for a tag the push mirror
+//    carries over (seen on 1.0.0, also in a freshly made repo), so the script waits for the
+//    tag to reach GitHub and starts the run itself, unless one started on its own. Nothing is
+//    tagged or released on GitHub directly: the run publishes the release from the mirrored tag.
+const REPO = "domfortunato/point-crawl-and-zone-maps-foundryvtt";
+const sleep = (s) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, s * 1000);
+const tryCapture = (cmd) => { try { return capture(cmd); } catch { return null; } };
+const manual = `gh workflow run main.yml --repo ${REPO} --ref main -f tag=${tag}`;
+const localTagObject = capture(`git rev-parse refs/tags/${tag}`);
+let mirrored = false;
+for (let i = 0; i < 40 && !mirrored; i++) {
+  mirrored = (tryCapture(`git ls-remote https://github.com/${REPO}.git refs/tags/${tag}`) ?? "").startsWith(localTagObject);
+  if (!mirrored) sleep(3);
+}
+if (!mirrored) {
+  console.log(`\n⚠ The tag has not reached GitHub after two minutes: the mirror is stuck. Once it is there, run:\n    ${manual}`);
+} else if (tryCapture("gh --version") === null) {
+  console.log(`\n⚠ gh is not installed, so the release workflow was not started. Run:\n    ${manual}`);
+} else {
+  console.log(`\n✓ The tag is on GitHub. Waiting 20 s for a run GitHub starts on its own...`);
+  sleep(20);
+  const pushRuns = tryCapture(`gh run list --repo ${REPO} --workflow main.yml --event push --branch ${tag} --json databaseId --jq length`);
+  if (pushRuns && Number(pushRuns) > 0) {
+    console.log("  GitHub started the run itself.");
+  } else {
+    try { run(manual); } catch { console.log(`\n⚠ Starting the workflow failed. Run:\n    ${manual}`); }
+  }
+}
 
 console.log(`
-✓ Release ${version} pushed to origin (tag ${tag}), notes and all.
-
 Next:
-  1. The mirror carries the tag to GitHub within seconds, and the "Release Creation"
-     workflow builds and publishes the release (watch GitHub's Actions tab).
+  1. Watch the "Release Creation" run build and publish the release:
+         gh run watch --repo ${REPO} $(gh run list --repo ${REPO} --workflow main.yml --limit 1 --json databaseId --jq ".[0].databaseId")
   2. Check the install manifest answers 200 with version ${version}:
      https://github.com/domfortunato/point-crawl-and-zone-maps-foundryvtt/releases/latest/download/module.json
   3. Bring dev level, or the next merge conflicts on this version bump:

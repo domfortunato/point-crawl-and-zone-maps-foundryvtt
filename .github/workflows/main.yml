@@ -37,17 +37,25 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: "24"
-      # A manual rebuild only re-attaches files to a release that already exists. Without this, a
-      # dispatch on any tag (upstream's v0.12.0, say) would create a release and could take "latest".
-      - name: On a rebuild, the release must already exist
+      # A manual run refreshes a release that exists, or publishes the highest version tag when it has
+      # no release yet. The second is how `npm run release` publishes: GitHub starts no run for a tag
+      # the push mirror carries over, so the script starts this one itself. Any other tag without a
+      # release is refused, so a manual run never publishes an old version or takes "latest" from a newer one.
+      - name: On a manual run, the release exists or this is the highest tag
         if: github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if ! gh release view "$RELEASE_TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
-            echo "::error::no release exists for $RELEASE_TAG; a rebuild only refreshes an existing release (cut new ones with npm run release)"
+          if gh release view "$RELEASE_TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            echo "release $RELEASE_TAG exists: rebuilding its files"
+            exit 0
+          fi
+          highest=$(git tag -l 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
+          if [ "$RELEASE_TAG" != "$highest" ]; then
+            echo "::error::no release exists for $RELEASE_TAG, and it is not the highest tag ($highest); cut new releases with npm run release"
             exit 1
           fi
+          echo "no release yet for $RELEASE_TAG, the highest tag: publishing it"
 
       # Only the highest version tag is latest, never an older one (GitHub would otherwise make the
       # newest-created release latest). A rebuild of the highest one says so too: "false" sent for the
