@@ -311,6 +311,29 @@ try {
   p.check(hasLeaveField && !left.menuOpen && left.saved === 'Back Yard' && left.drawn === 'Back Yard',
     'a name typed in the menu without Enter is saved when the pointer leaves the menu', left)
 
+  // 11b. The same where no change event comes: Firefox fires no blur, so no change, when the focused
+  // field is removed with the menu. Here the value is set with the field not focused, which leaves the
+  // same state (a new value, no change event) in Chromium.
+  await openMenu(gm, { x: 2100, y: 1200 })
+  const quietField = menuInput(gm, 'zoneName')
+  const hasQuietField = await quietField.waitFor({ timeout: scaled(8000) }).then(() => true, () => false)
+  if (hasQuietField) {
+    await gm.evaluate(() => {
+      const el = document.querySelector('.pczm-menu input[name="zoneName"]')
+      if (document.activeElement === el) el.blur()
+      el.value = 'Garden Plot'
+    })
+    await gm.mouse.move(5, 5, { steps: 4 })
+    await gm.waitForTimeout(scaled(800))
+  }
+  const quiet = {
+    menuOpen: (await gm.locator('.pczm-menu').count()) > 0,
+    saved: (await saved(gm, pk.yard))?.name ?? null,
+    drawn: (await drawn(gm, pk.yard))?.name ?? null
+  }
+  p.check(hasQuietField && !quiet.menuOpen && quiet.saved === 'Garden Plot' && quiet.drawn === 'Garden Plot',
+    'a name left in the menu with no change event (as Firefox leaves it) is saved when the menu closes', quiet)
+
   // 12. A tag the zone has already is refused with a warning, and the text stays in the field.
   await gm.evaluate(() => {
     window.__warnings = []
