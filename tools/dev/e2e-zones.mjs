@@ -9,6 +9,7 @@
 //   for them and is dimmed for the GM.
 // - Hovering a zone from the token layer shows its name and tags; a linked document opens on a
 //   double-click. The API builds zones and adds and removes tags. Export draws names and tags.
+// - The select tool picks a label or line inside a zone before the zone, and the topmost of overlapping zones.
 import { PROBE_TAG, clickAt, dragThrough, moduleWarnings, probe, probeScene, reload, scaled, sweep, tool, until, viewScene } from './lib.mjs'
 
 const p = probe('dev:zones', { watchdogMs: 480000 })
@@ -256,6 +257,38 @@ try {
     return { name: await count(z?.nameSprite), tags: await count(z?.tagsSprite) }
   }, { api: API, id: market.id })
   p.check(ex.name > 50 && ex.tags > 50, "an export draws the zone's name and tags", ex)
+
+  // 10. Picking with the select tool: a label or a line inside a zone is picked before the zone, whichever
+  // was drawn first; of two overlapping zones the topmost; the zone where nothing else is.
+  const pk = await gm.evaluate(async (api) => {
+    const a = eval(api)
+    const [early] = await a.add(a.label({ text: 'Well', x: 2200, y: 1300 }))
+    const [yard, road, late, shed] = await a.add([
+      a.zone({ points: [[2000, 1100], [2900, 1100], [2900, 1900], [2000, 1900]], name: 'Yard' }),
+      a.line({ from: [2050, 1650], to: [2350, 1650] }),
+      a.label({ text: 'Gate', x: 2600, y: 1250 }),
+      a.zone({ points: [[2450, 1450], [2850, 1450], [2850, 1850], [2450, 1850]], name: 'Shed' })
+    ])
+    return { early, yard, road, late, shed }
+  }, API)
+  await until(gm, (ids) => [ids.early, ids.late].every(id => !!canvas.pczm.objects.find(o => o.id === id)?.sprite), pk)
+  await tool(gm, 'selectObject')
+  const picked = async (pt) => {
+    await gm.evaluate(() => canvas.pczm.setSelection())
+    await clickAt(gm, pt)
+    return gm.evaluate(() => canvas.pczm.selection.map(o => o.id))
+  }
+  const got = {
+    early: await picked({ x: 2200, y: 1300 }),
+    late: await picked({ x: 2600, y: 1250 }),
+    road: await picked({ x: 2200, y: 1650 }),
+    overlap: await picked({ x: 2800, y: 1500 }),
+    yard: await picked({ x: 2100, y: 1200 })
+  }
+  const one = (list, id) => list.length === 1 && list[0] === id
+  p.check(one(got.early, pk.early) && one(got.late, pk.late), 'a click on a label inside a zone picks the label, drawn before or after the zone', got)
+  p.check(one(got.road, pk.road), 'a click on a line inside a zone picks the line', got.road)
+  p.check(one(got.overlap, pk.shed) && one(got.yard, pk.yard), 'of overlapping zones the topmost is picked; elsewhere in it, the zone', got)
 
   p.check(moduleWarnings(p.warnings).length === 0, 'no deprecation warning from this module in the whole probe', moduleWarnings(p.warnings))
 } catch (err) {
