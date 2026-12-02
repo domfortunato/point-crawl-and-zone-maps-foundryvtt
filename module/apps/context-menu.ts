@@ -42,7 +42,7 @@ export interface ColorOption {
 }
 
 /**
- * A zone's fields in the menu: its name (saved on Enter or when the field is left) and its tags, each
+ * A zone's fields in the menu: its name (saved on Enter, when the field is left or when the menu closes) and its tags, each
  * with a × to remove it, and a field that adds one on Enter. Each change is one edit, and the menu
  * stays open showing it.
  */
@@ -167,6 +167,17 @@ export class ContextMenu extends api.HandlebarsApplicationMixin(
     _show(field?: string) {
         this._refocus = field;
         if (this.rendered) this.render();
+    }
+
+    /**
+     * A zone name typed without Enter is saved as the menu closes, while its field is still there: Firefox
+     * fires no blur, so no change, when a focused field is removed. Renaming to the name it has is no edit,
+     * so the change event Chromium fires afterwards changes nothing.
+     */
+    async _preClose(options) {
+        await super._preClose?.(options);
+        const field = this.element?.querySelector('input[name="zoneName"]');
+        if (this.zoneOption && field && field.value.trim() !== this.zoneOption.name) this.zoneOption.rename(field.value);
     }
 
     /** A slide the pointer carried off the menu closes it before any change event: record it now. */
