@@ -1,0 +1,122 @@
+#!/usr/bin/env node
+// dev:races: an edit that lands while the map is not in a state to diff against must never save the
+// map away (review #1 of 2026-12-02, findings 1 and 3).
+// - The same Scene drawn again (a theme, a level, another module's canvas.draw): between the layer's
+//   tear-down and its reload the layer holds no objects. A zone's name box confirmed then, the scene
+//   settings saved then, or an API edit then, must not delete the saved objects.
+// - An export with hidden objects asked for draws them as if revealed. A save made while the export is
+//   still running (an edit through the API, another window) must save them still hidden.
+import { dragThrough, moduleWarnings, probe, probeScene, scaled, sweep, tool, until } from './lib.mjs'
+
+const p = probe('dev:races', { watchdogMs: 300000 })
+const API = "game.modules.get('point-crawl-and-zone-maps').api"
+
+const savedIds = (page) => page.evaluate(() => (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).map(o => o.id).sort())
+const savedOf = (page, id) => page.evaluate((id) => (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).find(o => o.id === id) ?? null, id)
+
+try {
+  const gm = await p.gmPage()
+  await sweep(gm)
+  await probeScene(p, gm, 'races')
+  await gm.addStyleTag({ content: '#pause { display: none !important; }' })
+
+  // A map of four objects, one of them hidden.
+  const ids = await gm.evaluate(async (api) => {
+    const a = eval(api)
+    const sr = canvas.dimensions.sceneRect
+    const [line, sym, hidden, zone] = await a.add([
+      a.line({ from: [sr.x + 200, sr.y + 300], to: [sr.x + 800, sr.y + 300] }),
+      a.symbol({ x: sr.x + 1000, y: sr.y + 300, symbol: 'major-settlement' }),
+      a.symbol({ x: sr.x + 1400, y: sr.y + 300, symbol: 'major-settlement', revealed: false }),
+      a.zone({ points: [[sr.x + 200, sr.y + 900], [sr.x + 900, sr.y + 900], [sr.x + 900, sr.y + 1500], [sr.x + 200, sr.y + 1500]], name: 'Yard' })
+    ])
+    return { line, sym, hidden, zone }
+  }, API)
+  await until(gm, (n) => canvas.pczm.objects.length >= n, 4)
+  const before = await savedIds(gm)
+  p.check(before.length === 4, 'the map starts with four saved objects', before)
+
+  // 1. The same Scene drawn again, held between the layer's tear-down and its reload.
+  await tool(gm, 'drawZone')
+  await dragThrough(gm, [{ x: 1300, y: 900 }, { x: 1600, y: 1100 }, { x: 1900, y: 1300 }])
+  await gm.waitForSelector('textarea.pczm-text-content', { timeout: scaled(10000) })
+  await gm.fill('textarea.pczm-text-content', 'Mid-redraw')
+  const held = await gm.evaluate(() => {
+    const layer = canvas.pczm
+    window.__gate = null
+    window.__release = null
+    const loaded = layer._texturesLoaded.bind(layer)
+    layer._texturesLoaded = async () => {
+      await new Promise(resolve => { window.__release = resolve; window.__gate = true })
+      delete layer._texturesLoaded
+      return loaded()
+    }
+    window.__draw = canvas.draw()
+    return true
+  })
+  const inGate = await until(gm, () => window.__gate === true && canvas.pczm.objects.length === 0, null, { timeout: 20000 })
+  p.check(held && inGate, 'the redraw is held after the tear-down (the layer holds no objects)', inGate)
+
+  // The zone's name confirmed now, the scene settings saved now, an API edit now.
+  await gm.keyboard.press('Enter')
+  await gm.waitForTimeout(scaled(800))
+  await gm.evaluate(async () => { await canvas.pczm.dataChanged().catch(() => {}) })
+  const apiErr = await gm.evaluate(async ({ api, sym }) => {
+    try { await eval(api).update([{ id: sym, isRevealed: true }]); return null } catch (e) { return String(e?.message ?? e) }
+  }, { api: API, sym: ids.sym })
+  await gm.waitForTimeout(scaled(800))
+  const during = await savedIds(gm)
+  p.check(before.every(id => during.includes(id)), 'nothing saved during the held redraw deleted a saved object', { before, during })
+
+  await gm.evaluate(async () => { window.__release?.(); await window.__draw })
+  await until(gm, () => canvas.ready && !!canvas.pczm.objectContainer && canvas.pczm.objects.length > 0, null, { timeout: 30000 })
+  await gm.waitForTimeout(scaled(600))
+  const after = await gm.evaluate(() => ({
+    shown: canvas.pczm.objects.map(o => o.id).sort(),
+    saved: (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).map(o => o.id).sort()
+  }))
+  p.check(before.every(id => after.saved.includes(id) && after.shown.includes(id)),
+    'after the redraw every object is still saved and drawn', { before, after, apiErr })
+  // An edit refused for the redraw leaves no undo step that would delete the map.
+  const undo = await gm.evaluate(() => canvas.pczm.undoHistory.map(e => e.changes.length))
+  p.check(undo.every(n => n < 4), 'no undo step names the whole map', undo)
+
+  // 3. A save while an export with hidden objects is running.
+  await tool(gm, 'selectObject')
+  const raced = await gm.evaluate(async ({ api, line, hidden }) => {
+    const a = eval(api)
+    const layer = canvas.pczm
+    // Hold the export at its background load, after hidden objects were made ready to draw.
+    Object.defineProperty(layer, 'sceneBackground', { get: () => 'icons/svg/mystery-man.svg', configurable: true })
+    const load = foundry.canvas.loadTexture
+    let release
+    const gate = new Promise(resolve => { release = resolve })
+    let reached = false
+    foundry.canvas.loadTexture = async (...args) => { reached = true; await gate; return load(...args) }
+    try {
+      const exporting = layer.exportImage({ hidden: true, background: 'scene' })
+      const t0 = Date.now()
+      while (!reached && Date.now() - t0 < 15000) await new Promise(r => setTimeout(r, 50))
+      // During the export: an edit of another object, saved through the layer.
+      await a.update([{ id: line, color: '#20a020' }])
+      const whileExporting = layer.constructor.readFlag(canvas.scene).objects.find(o => o.id === hidden)?.isRevealed
+      release()
+      await exporting.catch(() => {})
+      return { reached, whileExporting, drawnRevealed: layer.objects.find(o => o.id === hidden)?.isRevealed }
+    } finally {
+      foundry.canvas.loadTexture = load
+      delete layer.sceneBackground
+    }
+  }, { api: API, line: ids.line, hidden: ids.hidden })
+  await gm.waitForTimeout(scaled(800))
+  const hiddenNow = await savedOf(gm, ids.hidden)
+  p.check(raced.reached, 'the export was held mid-way', raced)
+  p.check(hiddenNow?.isRevealed === false && raced.whileExporting === false,
+    'a save during an export with hidden objects leaves the hidden symbol hidden', { raced, saved: hiddenNow?.isRevealed })
+  p.check(raced.drawnRevealed === false, 'after the export the hidden symbol is still hidden on the canvas', raced)
+
+  p.check(moduleWarnings(p.warnings).length === 0, 'no deprecation warning from this module in the whole probe', moduleWarnings(p.warnings))
+} catch (err) {
+  await p.threw(err)
+}
+await p.finish()
