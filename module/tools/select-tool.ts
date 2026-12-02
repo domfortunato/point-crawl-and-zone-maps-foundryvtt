@@ -16,12 +16,14 @@ import { Area } from "../objects/area.js";
 import { Zone } from "../objects/zone.js";
 
 /**
- * Which of the objects under a click is picked first: symbols, then lines, labels and areas, then
- * images, the topmost image first. An image is under everything else, and may cover the Scene.
+ * Which of the objects under a click is picked first: symbols, then lines and labels, then areas and
+ * zones, then images; the topmost first within each. Areas and zones are hit anywhere inside, so a
+ * label or line in one was picked only if drawn before it; an image is under everything else, and may
+ * cover the Scene.
  */
 function pickOrder(a: ObjectType, b: ObjectType): number {
-    const rank = (o: ObjectType) => o instanceof Symbol ? 0 : o instanceof MapImage ? 2 : 1;
-    return (rank(a) - rank(b)) || (a instanceof MapImage && b instanceof MapImage ? b.sort - a.sort : 0);
+    const rank = (o: ObjectType) => o instanceof Symbol ? 0 : o instanceof MapImage ? 3 : o instanceof Area ? 2 : 1;
+    return (rank(a) - rank(b)) || ((b.sort ?? 0) - (a.sort ?? 0));
 }
 
 enum DragOperation {
