@@ -40,27 +40,23 @@ export class BaseIconTool extends Tool {
         this.optionsTemplate = await getTemplate("modules/point-crawls-and-zone-maps/templates/draw-symbol-tool-options.hbs");
         // Deactivated (or activated again) while the template loaded: the bar is not this activation's.
         if (!activation || this.activation !== activation) return;
-        this.optionsElement = $('<div class="pczm-tool-ui"></div>');
-        $("#ui-top").append(this.optionsElement);
+        this.optionsElement = Tool.makeOptionsBar();
 
         this._updateOptionsElement();
     }
 
     _updateOptionsElement() {
-        const htmlStr = this.optionsTemplate({
+        const html = this.optionsTemplate({
             symbols: this.symbolCollection,
             activeSymbol: this.activeSymbol
         });
-        const html = $(htmlStr);
-
-        html.on('click', '[data-action="set-symbol"]', (event) => {
-            this.activeSymbol = event.currentTarget.dataset.lineStyle;
-            this._updateOptionsElement();
+        Tool.fillOptionsBar(this.optionsElement, html, {
+            "set-symbol": (target) => {
+                this.activeSymbol = target.dataset.lineStyle;
+                this._updateOptionsElement();
+            }
         });
-
-        this.optionsElement.html("");
-        this.optionsElement.append(html);
-    }    
+    }
 
     _updatePreview() {
         this.layer.clearPreview();

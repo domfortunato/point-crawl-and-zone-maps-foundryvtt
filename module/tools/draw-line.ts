@@ -39,32 +39,27 @@ export class DrawLineTool extends Tool {
         this.optionsTemplate = await getTemplate("modules/point-crawls-and-zone-maps/templates/draw-line-tool-options.hbs");
         // Deactivated (or activated again) while the template loaded: the bar is not this activation's.
         if (!activation || this.activation !== activation) return;
-        this.optionsElement = $('<div class="pczm-tool-ui"></div>');
-        $("#ui-top").append(this.optionsElement);
+        this.optionsElement = Tool.makeOptionsBar();
 
         this._updateOptionsElement();
     }
 
     _updateOptionsElement() {
-        const htmlStr = this.optionsTemplate({
+        const html = this.optionsTemplate({
             styles: this.styles,
             activeStyle: this.activeStyle,
             freehand: this.freehand
         });
-        const html = $(htmlStr);
-
-        html.on('click', '[data-action="toggle-freehand"]', () => {
-            this.freehand = !this.freehand;
-            this._updateOptionsElement();
+        Tool.fillOptionsBar(this.optionsElement, html, {
+            "toggle-freehand": () => {
+                this.freehand = !this.freehand;
+                this._updateOptionsElement();
+            },
+            "set-line-style": (target) => {
+                this.activeStyle = target.dataset.lineStyle;
+                this._updateOptionsElement();
+            }
         });
-
-        html.on('click', '[data-action="set-line-style"]', (event) => {
-            this.activeStyle = event.currentTarget.dataset.lineStyle;
-            this._updateOptionsElement();
-        });
-
-        this.optionsElement.html("");
-        this.optionsElement.append(html);
     }
 
     _getLineObject(): Line {

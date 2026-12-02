@@ -42,32 +42,28 @@ export class DrawAreaTool extends Tool {
         this.optionsTemplate = await getTemplate("modules/point-crawls-and-zone-maps/templates/draw-area-tool-options.hbs");
         // Deactivated (or activated again) while the template loaded: the bar is not this activation's.
         if (!activation || this.activation !== activation) return;
-        this.optionsElement = $('<div class="pczm-tool-ui"></div>');
-        $("#ui-top").append(this.optionsElement);
+        this.optionsElement = Tool.makeOptionsBar();
 
         this._updateOptionsElement();
     }
 
     _updateOptionsElement() {
-        const htmlStr = this.optionsTemplate({
+        const html = this.optionsTemplate({
             styles: CONFIG.pczm.patterns,
             activePattern: this.activePattern
         });
-        const html = $(htmlStr);
+        Tool.fillOptionsBar(this.optionsElement, html, {
+            "set-area-pattern": (target) => {
+                this.activePattern = target.dataset.areaPattern;
+                this._updateOptionsElement();
 
-        html.on('click', '[data-action="set-area-pattern"]', (event) => {
-            this.activePattern = event.currentTarget.dataset.areaPattern;
-            this._updateOptionsElement();
-
-            if (this.selectedArea) {
-                this.selectedArea.pattern = this.activePattern;
-                this.layer.registerHistory();
-                this.layer.redraw();
+                if (this.selectedArea) {
+                    this.selectedArea.pattern = this.activePattern;
+                    this.layer.registerHistory();
+                    this.layer.redraw();
+                }
             }
         });
-
-        this.optionsElement.html("");
-        this.optionsElement.append(html);
     }
 
     updateIndicators() {

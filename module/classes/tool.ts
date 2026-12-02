@@ -20,6 +20,29 @@ export class Tool {
 
     constructor(public layer: MapLayer) {}
 
+    /** A new, empty options bar for this tool, at the top of the screen (#ui-top). */
+    static makeOptionsBar(): any {
+        const bar = document.createElement("div");
+        bar.className = "pczm-tool-ui";
+        document.getElementById("ui-top")?.append(bar);
+        return bar;
+    }
+
+    /**
+     * Put a tool's rendered options in its bar, and answer a click on an element with a data-action
+     * named in `actions` with that action's handler, given the element. Plain DOM: Foundry is
+     * deprecating jQuery (13.341), and a later version may no longer ship it.
+     */
+    static fillOptionsBar(bar: any, html: string, actions: Record<string, (target: any) => void>) {
+        if (!bar) return;
+        bar.innerHTML = html;
+        for (const [action, handler] of Object.entries(actions)) {
+            bar.querySelectorAll(`[data-action="${action}"]`).forEach((el: any) => {
+                el.addEventListener("click", () => handler(el));
+            });
+        }
+    }
+
     activate() {}
     deactivate() {}
 
