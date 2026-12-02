@@ -163,13 +163,16 @@ export class MapLayer extends layers.InteractionLayer {
     }
 
     /**
-     * Pick a theme: its color, label font, halo and background picture, as one edit. A background
-     * picture a theme put in before is replaced, so switching does not stack them; the values stay
-     * editable afterwards.
+     * Pick a theme: its color, label font, halo and background picture. A background picture a theme
+     * put in before is replaced, so switching does not stack them; the values stay editable afterwards.
+     * A Scene setting, not undoable as the others are not: it is saved without an undo record, so
+     * Ctrl+Z takes back the edit before it, and the picture is not part of the next edit.
      */
     async applyTheme(id: string) {
         const theme = CONFIG.pczm.themes?.[id];
         if (!theme) return;
+        // An edit still waiting to be recorded (a slide) is recorded first, apart from the theme.
+        this.recordNow();
         this.theme = id;
         if (MapLayer.haloColorOf(theme.color)) this.color = theme.color.toLowerCase();
         if (CONFIG.pczm.labelFonts.includes(theme.labelFont)) this.labelFont = theme.labelFont;
@@ -189,7 +192,7 @@ export class MapLayer extends layers.InteractionLayer {
         }
         this.setSelection();
         this.redraw();
-        await this.registerHistory();
+        await this.dataChanged();
         // A symbol or line tool already open shows the new theme's sets.
         if (this.active && this.activeTool) this.activateTool(game.activeTool);
     }

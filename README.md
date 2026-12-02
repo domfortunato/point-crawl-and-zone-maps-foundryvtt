@@ -242,7 +242,8 @@ The scene settings offer three themes. Picking one sets the map's color, label f
 background picture covering the scene, and picks the symbols and lines the drawing tools offer.
 Everything a theme sets can still be changed afterwards, and switching themes replaces its
 background picture rather than adding another. A map keeps whatever it has drawn: symbols from
-one theme still show after switching to the other.
+one theme still show after switching to the other. Like the other scene settings, a theme is not
+undone with Ctrl+Z; to go back, pick the theme you had.
 
 - **Fantasy:** the classic symbols and paths, dark brown on parchment, labels in IM Fell English.
 - **Sci-fi:** stations, planets, starports, asteroid fields, jump gates and derelicts, joined by
