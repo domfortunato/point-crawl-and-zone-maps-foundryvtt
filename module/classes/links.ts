@@ -43,16 +43,34 @@ export class DocumentLinks {
         return !!(game.settings.get("core", "notesDisplayToggle") || canvas.notes?.active);
     }
 
-    /** The document an object links to, if this user may see it. */
+    /**
+     * The document an object links to, if this user may see it. A link into a compendium may name a
+     * document not loaded yet: then its index entry (a page in one, which cannot be looked up without
+     * loading: its journal's entry), as far as this user may see the compendium; open() loads it.
+     */
     static viewable(o: any): any {
         if (!o?.link) return null;
         let doc: any;
-        try { doc = fromUuidSync(o.link); } catch { return null; }
-        if (!doc || typeof doc.testUserPermission !== "function") return null;
-        if (game.user.isGM) return doc;
-        if (doc.documentName === "JournalEntryPage" && doc.type === "image" && doc.testUserPermission(game.user, "LIMITED")) return doc;
-        if (doc.documentName === "Scene") return doc.testUserPermission(game.user, "LIMITED") ? doc : null;
-        return doc.testUserPermission(game.user, "OBSERVER") ? doc : null;
+        try { doc = fromUuidSync(o.link, { strict: false }); } catch { return null; }
+        if (!doc || typeof doc.testUserPermission !== "function") return DocumentLinks.unloaded(o.link, doc);
+        return DocumentLinks.mayView(doc) ? doc : null;
+    }
+
+    static mayView(doc: any): boolean {
+        if (game.user.isGM) return true;
+        if (doc.documentName === "JournalEntryPage" && doc.type === "image" && doc.testUserPermission(game.user, "LIMITED")) return true;
+        if (doc.documentName === "Scene") return doc.testUserPermission(game.user, "LIMITED");
+        return doc.testUserPermission(game.user, "OBSERVER");
+    }
+
+    /** A compendium document not loaded, by its index entry, if this user may see the compendium. */
+    static unloaded(uuid: string, entry: any): any {
+        const parsed: any = foundry.utils.parseUuid(uuid);
+        const pack = parsed?.collection;
+        if (!(pack instanceof foundry.documents.collections.CompendiumCollection)) return null;
+        if (!game.user.isGM && !pack.testUserPermission(game.user, "OBSERVER")) return null;
+        entry ??= pack.index.get(parsed.primaryId ?? parsed.id);
+        return entry ? { name: entry.name, uuid, unloaded: true } : null;
     }
 
     static isZone(o: any): boolean {
@@ -186,11 +204,18 @@ export class DocumentLinks {
         if (this.anchor && game.tooltip?.element === this.anchor) game.tooltip.deactivate();
     }
 
-    /** Open what an object links to: a journal at its page, a Scene by viewing it, else its sheet. */
-    open(o: any) {
-        const doc = DocumentLinks.viewable(o);
+    /**
+     * Open what an object links to: a journal at its page, a Scene by viewing it (one in a compendium has
+     * only its sheet), else its sheet. A compendium document is loaded first.
+     */
+    async open(o: any) {
+        let doc = DocumentLinks.viewable(o);
         if (!doc) return;
         this.clear();
+        if (doc.unloaded) {
+            doc = await fromUuid(doc.uuid).catch(() => null);
+            if (!doc || !DocumentLinks.mayView(doc)) return;
+        }
         if (doc.documentName === "JournalEntryPage") {
             const JournalEntrySheet = foundry.applications.sheets.journal.JournalEntrySheet;
             if (doc.type === "image" && !doc.parent.testUserPermission(game.user, "OBSERVER")) {
@@ -198,7 +223,7 @@ export class DocumentLinks {
                 return;
             }
             doc.parent.sheet.render(true, { mode: JournalEntrySheet.VIEW_MODES.SINGLE, pageId: doc.id });
-        } else if (doc.documentName === "Scene") {
+        } else if (doc.documentName === "Scene" && !doc.inCompendium) {
             doc.view();
         } else {
             doc.sheet?.render(true);

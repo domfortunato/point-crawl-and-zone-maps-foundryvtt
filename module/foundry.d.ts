@@ -14,7 +14,7 @@ declare function btoa(arg: string): string;
 declare function setTimeout(...args: any[]): any;
 declare function clearTimeout(...args: any[]): any;
 declare function fromUuid(uuid: string): Promise<any>;
-declare function fromUuidSync(uuid: string): any;
+declare function fromUuidSync(uuid: string, options?: { relative?: any, invalid?: boolean, strict?: boolean }): any;
 declare const document: any;
 declare const performance: any;
 declare const window: any;
