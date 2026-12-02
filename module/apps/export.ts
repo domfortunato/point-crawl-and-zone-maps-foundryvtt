@@ -157,6 +157,6 @@ export class ExportApp extends api.HandlebarsApplicationMixin(api.ApplicationV2)
 
     static activate() {
         this.instance = this.instance ?? new ExportApp();
-        this.instance.render(true);
+        this.instance.render({ force: true });
     }
 }

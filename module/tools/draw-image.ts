@@ -22,7 +22,7 @@ export class DrawImageTool extends Tool {
             type: "image",
             current: this.lastPath,
             callback: (path: string) => this.place(path, pt, scene)
-        }).render(true);
+        }).render({ force: true });
     }
 
     async place(path: string, pt: Vec2, scene: any) {

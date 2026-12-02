@@ -82,6 +82,6 @@ export class ScenePropertiesApp extends api.HandlebarsApplicationMixin(
 
     static activate() {
         this.instance = this.instance ?? new ScenePropertiesApp();
-        this.instance.render(true);
+        this.instance.render({ force: true });
     }
 }

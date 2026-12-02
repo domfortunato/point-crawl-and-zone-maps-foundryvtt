@@ -56,6 +56,6 @@ export class LayersApp extends api.HandlebarsApplicationMixin(api.ApplicationV2)
 
     static activate() {
         this.instance = this.instance ?? new LayersApp();
-        this.instance.render(true);
+        this.instance.render({ force: true });
     }
 }

@@ -199,7 +199,7 @@ export class SelectTool extends Tool {
                     }
                 }
             }, [this._sizeOption(), this._scaleOption(), this._opacityOption(), this._rotationOption()].filter(o => o), lookOption(this.layer, this.layer.selection), colorOption(this.layer, this.layer.selection), this._zoneOption(single));
-            menu.render(true, { position: { left: screenCoords.x, top: screenCoords.y }});
+            menu.render({ force: true, position: { left: screenCoords.x, top: screenCoords.y } });
             this.menu = menu;
             this.menuAt = { x: screenCoords.x, y: screenCoords.y };
         }
