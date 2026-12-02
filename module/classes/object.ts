@@ -158,6 +158,12 @@ export class ObjectType {
 
     draw(layers: ObjectDrawLayers) {}
 
+    /**
+     * Left out of a drawing (its group hidden in the Layers window): forget the display objects the
+     * last one made, which that drawing's end destroys. Hover, picking and snapping read them.
+     */
+    undraw() {}
+
     getSnapPoints(pt: Vec2, types: SnapType[]): SnapPoint[] {
         return [];
     }

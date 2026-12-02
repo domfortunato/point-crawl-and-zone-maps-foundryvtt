@@ -90,6 +90,10 @@ export class Symbol extends ObjectType {
         return (this.sprite?.height ?? 0) / 2 + 5;
     }
 
+    undraw() {
+        this.sprite = undefined;
+    }
+
     draw(layers: ObjectDrawLayers) {
         // The previous redraw's sprite is destroyed by the layer; never keep a reference to it.
         this.sprite = undefined;

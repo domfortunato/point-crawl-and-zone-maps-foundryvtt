@@ -1033,6 +1033,7 @@ export class MapLayer extends layers.InteractionLayer {
         this.displayUsed.clear();
         this.objects.forEach(obj => {
             if (include(obj)) obj.draw(layers);
+            else obj.undraw();
         });
 
         this.symbolFilter.uniforms.tintColor = this._objectColor;

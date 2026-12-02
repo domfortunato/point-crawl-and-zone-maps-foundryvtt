@@ -185,6 +185,10 @@ export class Text extends ObjectType {
         }
     }
 
+    undraw() {
+        this.sprite = undefined;
+    }
+
     draw(layers: ObjectDrawLayers) {
         // The sprite belongs to the layer's display cache, which destroys it once no redraw asks for it.
         this.sprite = undefined;
@@ -262,7 +266,7 @@ export class Text extends ObjectType {
                 if (!point.sourceObject) {
                     this.offset = [0, 0];
                 } else if (length2(this.offset) === 0) {
-                    this.offset = [0, -(point.sourceObject.textAscent + this.sprite.height / 2)];
+                    this.offset = [0, -(point.sourceObject.textAscent + (this.sprite?.height ?? 0) / 2)];
                 }
             }
             this.point.setFrom(point, this);

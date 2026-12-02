@@ -74,6 +74,10 @@ export class MapImage extends ObjectType {
         return [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
     }
 
+    undraw() {
+        this.sprite = undefined;
+    }
+
     draw(layers: ObjectDrawLayers) {
         // The previous redraw's display object is destroyed by the layer; never keep a reference to it.
         this.sprite = undefined;

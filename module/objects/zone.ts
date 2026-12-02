@@ -141,6 +141,12 @@ export class Zone extends Area {
         });
     }
 
+    undraw() {
+        super.undraw();
+        this.nameSprite = undefined;
+        this.tagsSprite = undefined;
+    }
+
     draw(layers: ObjectDrawLayers) {
         this.nameSprite = undefined;
         this.tagsSprite = undefined;
