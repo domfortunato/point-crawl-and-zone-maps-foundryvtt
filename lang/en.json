@@ -38,6 +38,9 @@
             "hiddenHint": "Off: hidden objects are left out, so the image can go to players. Layers you hide in the Layers window are left out too.",
             "pixels": "{width} × {height} pixels",
             "tooBig": "That is bigger than this computer's graphics card can draw: choose a smaller size or area.",
+            "notDrawn": "The map is not drawn yet: wait for the Scene to load, then export again.",
+            "nothing": "There is nothing to export: the area has no width or no height.",
+            "failed": "The image could not be made.",
             "export": "Export",
             "printTitle": "Map",
             "popupBlocked": "The print window was blocked: allow pop-ups for this site to save a PDF."

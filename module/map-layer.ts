@@ -1105,12 +1105,12 @@ export class MapLayer extends layers.InteractionLayer {
      */
     async exportImage({ rect, scale = 1, background = "transparent", hidden = false, type = "image/png" }:
         { rect?: { x: number, y: number, width: number, height: number }, scale?: number, background?: string, hidden?: boolean, type?: string } = {}): Promise<Blob> {
-        if (!this.objectContainer) throw new Error("The map is not drawn");
+        if (!this.objectContainer) throw new Error(game.i18n.localize("pczm.export.notDrawn"));
         const r = rect ?? canvas.dimensions.sceneRect;
         const area = { x: Math.round(r.x), y: Math.round(r.y), width: Math.round(r.width), height: Math.round(r.height) };
         const s = [1, 2, 4].includes(Number(scale)) ? Number(scale) : 1;
         const width = area.width * s, height = area.height * s;
-        if (area.width < 1 || area.height < 1) throw new Error("Nothing to export");
+        if (area.width < 1 || area.height < 1) throw new Error(game.i18n.localize("pczm.export.nothing"));
         if (Math.max(width, height) > this.maxExportSize) throw new Error(game.i18n.localize("pczm.export.tooBig"));
         const mime = type === "image/webp" ? "image/webp" : "image/png";
 
@@ -1180,7 +1180,7 @@ export class MapLayer extends layers.InteractionLayer {
             containers.push(this._renderLayers(layers, symbols, { render: target, lines, mask }, transform, false));
 
             const out = renderer.extract.canvas(target) as HTMLCanvasElement;
-            return await new Promise<Blob>((resolve, reject) => out.toBlob(b => b ? resolve(b) : reject(new Error("The image could not be made")), mime, 0.95));
+            return await new Promise<Blob>((resolve, reject) => out.toBlob(b => b ? resolve(b) : reject(new Error(game.i18n.localize("pczm.export.failed"))), mime, 0.95));
         } finally {
             for (const [sprite, resolution] of resolutions) if (!sprite.destroyed) sprite.resolution = resolution;
             this.exportScale = 1;

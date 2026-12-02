@@ -256,7 +256,9 @@ export class MapApi {
      * the scene by default), `scale` 1, 2 or 4, `background` "transparent", "white" or "scene", `hidden`
      * (include hidden objects), `type` "image/png" or "image/webp".
      */
-    exportImage(options: any = {}): Promise<Blob> {
+    async exportImage(options: any = {}): Promise<Blob> {
+        // A client with the canvas turned off has no map to draw.
+        if (!canvas?.pczm) throw new Error(game.i18n.localize("pczm.export.notDrawn"));
         return canvas.pczm.exportImage(options);
     }
 
