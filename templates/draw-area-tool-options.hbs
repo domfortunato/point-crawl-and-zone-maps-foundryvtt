@@ -1,0 +1,13 @@
+<div id="pczm-tool-options">
+    <div class="pczm-tool-shelf">
+        {{#each styles as |style styleName|}}
+            <a class="pczm-style-select area {{#if (eq styleName ../activePattern)}}active{{/if}}" data-action="set-area-pattern" data-area-pattern="{{styleName}}" aria-label="{{#if style.label}}{{localize style.label}}{{else}}{{styleName}}{{/if}}" data-tooltip="{{#if style.label}}{{style.label}}{{else}}{{styleName}}{{/if}}">
+                {{#if style.texture}}
+                    <img src="{{style.texture}}" alt="" />
+                {{else}}
+                    <div class="pczm-area-placeholder" style="height: {{style.lineWidth}}px"></div>
+                {{/if}}
+            </a>
+        {{/each}}
+    </div>
+</div>

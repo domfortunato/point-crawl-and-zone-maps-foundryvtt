@@ -1,0 +1,373 @@
+#pczm-tool-options {
+    float: left;
+    margin-top: 20px;
+    pointer-events: all;
+}
+
+.pczm-tool-ui {
+    align-self: start;
+}
+
+.pczm-tool-shelf {
+    display: flex;
+    gap: 3px;
+
+    a {
+        flex: 0 0 55px;
+        height: 55px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid black;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.5);
+
+        img {
+            border: 0;
+
+            &.symbol {
+                scale: 0.5;
+            }
+        }
+
+        .pczm-area-placeholder {
+            width: 100%;
+            background: black;
+            scale: 1.0 0.5;
+        }
+    }
+
+    a.pczm-freehand i {
+        color: black;
+        font-size: 22px;
+    }
+
+    a.active {
+        border: 2px solid var(--color-warm-2);
+        box-shadow: 0 0 4px var(--color-warm-3);
+    }
+
+    a.area {
+        img {
+            position: absolute;
+            transform: scale(0.4);
+            clip-path: circle(60px at center);
+        }
+        // Solid is a wash: shown at its default opacity, not as a black disc.
+        img[src$="solid.svg"] { opacity: 0.35; }
+    }
+
+    .spacer {
+        flex: 0 0 3px;
+        width: 3px;
+    }
+}
+
+.pczm-menu {
+    position: absolute;
+    overflow: initial;
+    background: none;
+    border: 0;
+    box-shadow: none;
+
+    > div {
+        position: absolute;
+        width: 100px;
+        height: 100px;
+        margin-left: -50px;
+        margin-top: -50px;
+        background: rgba(0, 0, 0, 0.3);
+        border-radius: 50%;
+        overflow: initial;
+    }
+
+    .pczm-menu-item {
+        position: absolute;
+        top: 20px;
+        left: 20px;
+        background: rgba(0, 0, 0, .8);
+        border-radius: 50%;
+        color: white;
+        width: 60px;
+        height: 60px;
+        text-align: center;
+        line-height: 61px;
+        font-size: 23px;
+    
+        &.pczm-menu-item-left {
+            margin-left: -50px;
+        }
+        
+        &.pczm-menu-item-right {
+            margin-left: 50px;
+        }
+    }
+
+    // Above the two buttons, centred on the click like them.
+    .pczm-menu-extras {
+        position: absolute;
+        top: -22px;
+        left: -30px;
+        width: 160px;
+        display: flex;
+        justify-content: center;
+        gap: 6px;
+    }
+
+    .pczm-menu-extra {
+        background: rgba(0, 0, 0, .8);
+        border-radius: 50%;
+        color: white;
+        width: 36px;
+        height: 36px;
+        text-align: center;
+        line-height: 37px;
+        font-size: 15px;
+    }
+
+    // Under the two buttons, centred on the click, touching the circle so the pointer can reach it
+    // without leaving the menu: the size slider, then the row of looks.
+    .pczm-menu-below {
+        position: absolute;
+        top: 86px;
+        left: 50px;
+        transform: translateX(-50%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .pczm-menu-look {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 3px;
+        width: max-content;
+        max-width: 360px;
+        margin-top: 2px;
+        padding: 4px;
+        background: rgba(0, 0, 0, .8);
+        border-radius: 12px;
+
+        a {
+            flex: 0 0 34px;
+            height: 34px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            border: 1px solid black;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, .6);
+
+            img {
+                width: 26px;
+                height: 26px;
+                object-fit: contain;
+                border: 0;
+            }
+
+            &.area img {
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+            }
+
+            &.area img[src$="solid.svg"] { opacity: 0.35; }
+
+            // Line styles are wide strips: a pill, not a circle.
+            &.wide {
+                flex-basis: 64px;
+                border-radius: 17px;
+
+                img {
+                    width: 56px;
+                    height: 16px;
+                }
+            }
+
+            .pczm-area-placeholder {
+                width: 100%;
+                background: black;
+                scale: 1.0 0.5;
+            }
+
+            &.active {
+                border: 2px solid var(--color-warm-2);
+                box-shadow: 0 0 4px var(--color-warm-3);
+            }
+        }
+    }
+
+    .pczm-menu-colors {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 3px;
+        width: max-content;
+        max-width: 360px;
+        margin-top: 2px;
+        padding: 4px;
+        background: rgba(0, 0, 0, .8);
+        border-radius: 12px;
+
+        .pczm-menu-color {
+            flex: 0 0 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid rgba(255, 255, 255, .6);
+            border-radius: 50%;
+            font-size: 11px;
+
+            i {
+                color: white;
+                text-shadow: 0 0 2px black;
+            }
+
+            &.active {
+                border: 2px solid var(--color-warm-2);
+                box-shadow: 0 0 4px var(--color-warm-3);
+            }
+        }
+
+        .pczm-menu-color-custom {
+            background: conic-gradient(#e33, #ec3, #3c3, #3cc, #33e, #c3c, #e33);
+        }
+    }
+
+    .pczm-menu-slider {
+        width: 140px;
+        align-items: center;
+        gap: 6px;
+        margin-bottom: 2px;
+        color: white;
+        font-size: 11px;
+        padding: 4px 10px;
+        background: rgba(0, 0, 0, .8);
+        border-radius: 14px;
+        display: flex;
+
+        input[type="range"] {
+            flex: 1;
+            margin: 0;
+        }
+    }
+}
+
+textarea.pczm-text-content {
+    padding: 0.3rem;
+    text-align: center;
+}
+
+// Document links: over a linked object, on any layer, the board shows a pointer (core sets the
+// board's cursor inline on every pointer move, so this one has to be !important).
+body.pczm-link-hover #board {
+    cursor: pointer !important;
+}
+
+#pczm-link-anchor {
+    position: fixed;
+    pointer-events: none;
+}
+
+// The Layers window: a row per group, its eye and lock on the right.
+.pczm-layers {
+    .pczm-layers-list {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .pczm-layers-row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+
+        .pczm-layers-name {
+            flex: 1;
+        }
+
+        button {
+            flex: 0 0 32px;
+            width: 32px;
+            height: 28px;
+            opacity: 0.6;
+
+            &.active {
+                opacity: 1;
+                color: var(--color-warm-1, #ee9b3a);
+            }
+        }
+    }
+
+    .hint {
+        margin: 6px 0 0;
+    }
+}
+
+// The Export map window.
+.pczm-export {
+    .pczm-export-area {
+        flex-wrap: wrap;
+        gap: 4px 12px;
+
+        label {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            flex: 0 0 auto;
+        }
+
+        button {
+            flex: 1 0 100%;
+        }
+    }
+
+    .pczm-export-pixels {
+        margin: 2px 0 0;
+    }
+}
+
+// The floating tool palette, and the left bar's tools column hidden while it shows.
+body.pczm-palette-on #scene-controls-tools {
+    display: none;
+}
+
+.pczm-palette {
+    .window-content {
+        padding: 6px;
+    }
+
+    .pczm-palette-rows {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .pczm-palette-row {
+        display: flex;
+        gap: 4px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        li {
+            margin: 0;
+        }
+
+        button {
+            width: 34px;
+            height: 34px;
+            margin: 0;
+            font-size: 15px;
+
+            &.active {
+                color: var(--color-warm-1, #ee9b3a);
+                border-color: var(--color-warm-2, #ee9b3a);
+                box-shadow: 0 0 4px var(--color-warm-3, #c0530d);
+            }
+        }
+    }
+}

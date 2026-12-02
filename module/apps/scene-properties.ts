@@ -1,0 +1,87 @@
+const { api } = foundry.applications;
+
+export class ScenePropertiesApp extends api.HandlebarsApplicationMixin(
+	api.ApplicationV2
+) {
+	static DEFAULT_OPTIONS = {
+		id: 'pczm-scene-properties',
+        classes: ['pczm-scene-properties'],
+        tag: 'form',
+        window: {
+            title: 'pczm.ui.propertiesTitle'
+        },
+        form: {
+            submitOnChange: true,
+            handler: ScenePropertiesApp.handleSubmit
+        }
+	};
+
+	static PARTS = {
+		main: {
+			template: "modules/point-crawls-and-zone-maps/templates/scene-properties.hbs"
+		}
+	};
+
+    _prepareContext(options: any) {
+        const color = canvas.pczm.color;
+        const symbolScale = canvas.pczm.symbolScale;
+        const labelFont = canvas.pczm.labelFont;
+        const labelFonts = Object.fromEntries((CONFIG.pczm.labelFonts as string[]).map(f => [f, f]));
+
+        const halo = canvas.pczm.halo;
+        const haloColor = canvas.pczm.haloColorShown;
+
+        const theme = canvas.pczm.theme ?? "";
+        const themes = {
+            "": "pczm.themes.none",
+            ...Object.fromEntries(Object.entries(CONFIG.pczm.themes ?? {}).map(([id, t]: [string, any]) => [id, t.label ?? id]))
+        };
+
+        return { color, symbolScale, labelFont, labelFonts, halo, haloColor, theme, themes };
+    }
+
+    static async handleSubmit(event, form, formData) {
+        // A theme picked: it sets the other fields, which still show the values from before.
+        const theme = String(form.elements.theme?.value ?? "");
+        if (theme && theme !== canvas.pczm.theme && CONFIG.pczm.themes?.[theme]) {
+            await canvas.pczm.applyTheme(theme);
+            this.render();
+            return;
+        }
+        if (!theme) canvas.pczm.theme = null;
+        // An unfinished entry in the picker's text box is not a colour: keep the one there was.
+        // The halo colour shown is the automatic one until another is picked: it stays automatic
+        // (following the content colour) unless the picker now holds a colour it did not show.
+        const shownHalo = canvas.pczm.haloColorShown;
+        const color = String(form.elements.color?.value ?? "");
+        if (/^#[0-9a-f]{6}$/i.test(color)) canvas.pczm.color = color.toLowerCase();
+        if (form.elements.halo) canvas.pczm.halo = !!form.elements.halo.checked;
+        const haloColor = String(form.elements.haloColor?.value ?? "").toLowerCase();
+        if (/^#[0-9a-f]{6}$/.test(haloColor) && haloColor !== shownHalo) canvas.pczm.haloColor = haloColor;
+        // parseFloat gives NaN, never null, so `?? 1.0` could not fall back: check and clamp instead.
+        const scale = Number(form.elements.symbolScale.value);
+        canvas.pczm.symbolScale = Number.isFinite(scale) ? Math.min(Math.max(scale, 1), 2) : 1.0;
+        const font = form.elements.labelFont?.value;
+        if (CONFIG.pczm.labelFonts.includes(font)) canvas.pczm.labelFont = font;
+        canvas.pczm.redraw();
+        await canvas.pczm.dataChanged();
+
+        this.render();
+    }
+
+    static instance: ScenePropertiesApp;
+
+    /**
+     * Show the viewed Scene's settings again: after a canvas draw (another Scene, maybe) or another
+     * user's save of them. Each change saves every field, so a window left showing a Scene's old
+     * values wrote them into the Scene now viewed, or over another Gamemaster's change.
+     */
+    static refresh() {
+        if (this.instance?.rendered) this.instance.render();
+    }
+
+    static activate() {
+        this.instance = this.instance ?? new ScenePropertiesApp();
+        this.instance.render(true);
+    }
+}

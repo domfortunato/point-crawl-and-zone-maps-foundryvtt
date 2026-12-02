@@ -1,0 +1,39 @@
+<section>
+    <div class="form-group">
+        <label>{{localize "pczm.ui.theme"}}</label>
+        <div class="form-fields">
+            <select name="theme">
+                {{selectOptions themes selected=theme localize=true}}
+            </select>
+        </div>
+        <p class="hint">{{localize "pczm.ui.themeHint"}}</p>
+    </div>
+    <div class="form-group">
+        <label>{{localize "pczm.ui.contentColor"}}</label>
+        <div class="form-fields">
+            <color-picker name="color" value="{{color}}"></color-picker>
+        </div>
+    </div>
+    <div class="form-group">
+        <label>{{localize "pczm.ui.symbolScale"}}</label>
+        <div class="form-fields">
+            <range-picker name="symbolScale" value="{{symbolScale}}" min="1" max="2" step="0.1"></range-picker>
+        </div>
+    </div>
+    <div class="form-group">
+        <label>{{localize "pczm.ui.halo"}}</label>
+        <div class="form-fields">
+            <input type="checkbox" name="halo" {{checked halo}}>
+            <color-picker name="haloColor" value="{{haloColor}}"></color-picker>
+        </div>
+        <p class="hint">{{localize "pczm.ui.haloHint"}}</p>
+    </div>
+    <div class="form-group">
+        <label>{{localize "pczm.ui.labelFont"}}</label>
+        <div class="form-fields">
+            <select name="labelFont">
+                {{selectOptions labelFonts selected=labelFont}}
+            </select>
+        </div>
+    </div>
+</section>

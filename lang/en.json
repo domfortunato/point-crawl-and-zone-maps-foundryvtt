@@ -1,0 +1,188 @@
+{
+    "pczm": {
+        "tools": {
+            "selectObject": "Select/move objects",
+            "adjustObject": "Adjust objects",
+            "drawLine": "Draw lines",
+            "drawSymbol": "Draw symbols",
+            "drawWaypoint": "Draw waypoints",
+            "drawArea": "Draw areas: drag a rectangle, or click corner by corner (double-click or Enter to finish)",
+            "drawText": "Draw text",
+            "drawImage": "Place images",
+            "trash": "Delete all objects",
+            "newObjectsRevealed": "Created objects are revealed",
+            "adjustLinked": "Adjusting linked points preserves links",
+            "settings": "Scene settings",
+            "layers": "Layers: hide or lock a kind of object while you edit",
+            "export": "Export the map as an image or PDF",
+            "control": "Point Crawls and Zone Maps"
+        },
+        "export": {
+            "title": "Export map",
+            "area": "Area",
+            "scene": "The whole scene",
+            "picked": "The area you selected",
+            "pick": "Select an area",
+            "pickHint": "Drag a rectangle on the map. Escape cancels.",
+            "format": "Format",
+            "png": "PNG image",
+            "webp": "WebP image",
+            "pdf": "PDF (through the print dialog)",
+            "scale": "Size",
+            "background": "Background",
+            "transparent": "Transparent",
+            "white": "White",
+            "sceneBackground": "The scene's background picture",
+            "hidden": "Include hidden objects",
+            "hiddenHint": "Off: hidden objects are left out, so the image can go to players. Layers you hide in the Layers window are left out too.",
+            "pixels": "{width} × {height} pixels",
+            "tooBig": "That is bigger than this computer's graphics card can draw: choose a smaller size or area.",
+            "export": "Export",
+            "printTitle": "Map",
+            "popupBlocked": "The print window was blocked: allow pop-ups for this site to save a PDF."
+        },
+        "palette": {
+            "title": "Point Crawls and Zone Maps",
+            "setting": "Floating tool palette",
+            "settingHint": "Show the Point Crawls and Zone Maps tools in a small window you can drag anywhere, instead of the column on the left bar. Close the palette to put them back."
+        },
+        "layers": {
+            "title": "Layers",
+            "images": "Images",
+            "areas": "Areas",
+            "lines": "Lines",
+            "symbols": "Symbols and waypoints",
+            "labels": "Labels",
+            "hide": "Hide (for you only)",
+            "lock": "Lock: can't be clicked or moved",
+            "hint": "For you only, while you edit: players see the whole map."
+        },
+        "keybindings": {
+            "finishArea": "Finish an area drawn corner by corner",
+            "redo": "Redo",
+            "nudgeUp": "Nudge the selected objects up (Shift: ten pixels)",
+            "nudgeDown": "Nudge the selected objects down (Shift: ten pixels)",
+            "nudgeLeft": "Nudge the selected objects left (Shift: ten pixels)",
+            "nudgeRight": "Nudge the selected objects right (Shift: ten pixels)",
+            "selectTool": "Activate the select tool",
+            "adjustTool": "Activate the adjust tool",
+            "drawLineTool": "Activate the draw lines tool",
+            "drawSymbolTool": "Activate the draw symbols tool",
+            "drawWaypointTool": "Activate the draw waypoints tool",
+            "drawAreaTool": "Activate the draw areas tool",
+            "drawTextTool": "Activate the draw text tool",
+            "drawImageTool": "Activate the place images tool",
+            "revealObjects": "Reveal selected objects (select tool)",
+            "hideObjects": "Hide selected objects (select tool)",
+            "reverseWaypointDirection": "Reverse waypoint direction (select tool)",
+            "deleteSelected": "Delete selected objects",
+            "boldText": "Bold text",
+            "italicText": "Italic text",
+            "growObjects": "Make selected symbols, waypoints and labels bigger (select and text tools)",
+            "shrinkObjects": "Make selected symbols, waypoints and labels smaller (select and text tools)",
+            "toggleLinked": "Toggle whether adjusting linked points preserves links"
+        },
+        "route": {
+            "one": "{n} waypoint",
+            "other": "{n} waypoints",
+            "none": "No route"
+        },
+        "ui": {
+            "enterTextTitle": "Text",
+            "imageNotLoaded": "Point Crawls and Zone Maps could not load the image {path}.",
+            "enterTextButton": "Create text",
+            "updateTextButton": "Update text",
+            "propertiesTitle": "Map settings",
+            "contentColor": "Content color",
+            "symbolScale": "Symbol scale",
+            "labelFont": "Label font",
+            "linkHint": "Paste the UUID of a journal entry, page, scene or other document (copy it from its sheet's header), or drop the document from the sidebar onto the object. Players who may see it open it with a double-click on the map.",
+            "linkNotFound": "No document has the UUID {uuid}.",
+            "copied": "Copied {count} Point Crawls and Zone Maps objects. Paste them with Ctrl+V, in this scene or another.",
+            "theme": "Theme",
+            "themeHint": "Picking a theme sets the color, label font, halo and background picture, and the symbols and lines the tools offer. Everything it sets can still be changed.",
+            "halo": "Halo",
+            "haloHint": "An outline in this color behind symbols and labels, to set them apart from what lies under the map.",
+            "confirmDelete": "Delete all scene content?",
+            "confirmDeleteTitle": "Delete all objects",
+            "freehand": "Freehand: draw a curve as you drag"
+        },
+        "error": {
+            "cyclicConstraint": "Attempted to make a cyclic link. The point was not linked.",
+            "saveFailed": "Point Crawls and Zone Maps could not save the last change. The map now shows what the scene holds."
+        },
+        "menu": {
+            "reveal": "Reveal objects",
+            "hide": "Hide objects",
+            "size": "Size (double-click: back to 1)",
+            "scale": "Area size (double-click: as it was)",
+            "opacity": "Fill opacity (double-click: the pattern's own)",
+            "rotation": "Rotation (double-click: back to 0)",
+            "fitToScene": "Fit to scene",
+            "bringForward": "Bring forward",
+            "sendBack": "Send back",
+            "overLines": "Draw over lines",
+            "underLines": "Draw under lines",
+            "bringToFront": "Bring to front (within its kind: areas stay under lines)",
+            "sendToBack": "Send to back (within its kind)",
+            "duplicate": "Duplicate",
+            "color": {
+                "label": "Colour",
+                "default": "The scene's colour",
+                "custom": "Another colour…"
+            },
+            "linkDocument": "Link document",
+            "look": {
+                "line": "Line style",
+                "symbol": "Symbol",
+                "waypoint": "Waypoint",
+                "area": "Pattern"
+            },
+            "unlinkDocument": "Unlink document"
+        },
+        "lineStyles": {
+            "major": "Major path",
+            "minor": "Minor path",
+            "rough": "Rough path",
+            "barrier": "Barrier",
+            "dotted": "Dotted path",
+            "lane": "Lane",
+            "jump": "Jump"
+        },
+        "symbols": {
+            "major-settlement": "Major settlement",
+            "minor-settlement": "Minor settlement",
+            "major-site": "Major site",
+            "minor-site": "Minor site",
+            "major-danger": "Major danger",
+            "minor-danger": "Minor danger",
+            "curiosity": "Curiosity",
+            "scifi-station": "Station",
+            "scifi-planet": "Planet",
+            "scifi-starport": "Starport",
+            "scifi-asteroid": "Asteroid field",
+            "scifi-jump-gate": "Jump gate",
+            "scifi-derelict": "Derelict"
+        },
+        "themes": {
+            "none": "None",
+            "fantasy": "Fantasy",
+            "scifi": "Sci-fi",
+            "terminal": "Terminal"
+        },
+        "waypoints": {
+            "waypoint": "Waypoint",
+            "pass": "Pass",
+            "elevation-left": "Elevation change (left)",
+            "elevation-right": "Elevation change (right)"
+        },
+        "patterns": {
+            "diagonal1": "Diagonal lines",
+            "diagonal2": "Diagonal lines, crossed",
+            "dots": "Dots",
+            "waves": "Waves",
+            "solid": "Solid",
+            "barrier": "Barrier outline"
+        }
+    }
+}

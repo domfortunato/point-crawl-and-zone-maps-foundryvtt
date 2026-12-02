@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg width="417px" height="417px" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xml:space="preserve" xmlns:serif="http://www.serif.com/" style="fill-rule:evenodd;clip-rule:evenodd;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:1.5;">
+    <rect id="diagonal2" x="0" y="0" width="416.667" height="416.667" style="fill:none;"/>
+    <clipPath id="_clip1">
+        <rect x="0" y="0" width="416.667" height="416.667"/>
+    </clipPath>
+    <g clip-path="url(#_clip1)">
+        <path d="M333.333,-20.833l104.167,104.166" style="fill:none;stroke:black;stroke-width:4.17px;"/>
+        <path d="M250,-20.833l187.5,187.5" style="fill:none;stroke:black;stroke-width:4.17px;"/>
+        <path d="M166.667,-20.833l270.833,270.833" style="fill:none;stroke:black;stroke-width:4.17px;"/>
+        <path d="M83.333,-20.833l354.167,354.166" style="fill:none;stroke:black;stroke-width:4.17px;"/>
+        <path d="M-0,-20.833l437.5,437.5" style="fill:none;stroke:black;stroke-width:4.17px;"/>
+        <path d="M-20.833,41.667l395.833,395.833" style="fill:none;stroke:black;stroke-width:4.17px;"/>
+        <path d="M-20.833,125l312.5,312.5" style="fill:none;stroke:black;stroke-width:4.17px;"/>
+        <path d="M-20.833,208.333l229.166,229.167" style="fill:none;stroke:black;stroke-width:4.17px;"/>
+        <path d="M-20.833,291.667l145.833,145.833" style="fill:none;stroke:black;stroke-width:4.17px;"/>
+        <path d="M-20.833,375l62.5,62.5" style="fill:none;stroke:black;stroke-width:4.17px;"/>
+    </g>
+</svg>

@@ -1,0 +1,10 @@
+<section class="pczm-layers-list">
+    {{#each groups}}
+        <div class="pczm-layers-row" data-group="{{group}}">
+            <span class="pczm-layers-name">{{localize label}}</span>
+            <button type="button" class="icon fas {{#if hidden}}fa-eye-slash active{{else}}fa-eye{{/if}}" data-action="toggleHidden" aria-pressed="{{#if hidden}}true{{else}}false{{/if}}" data-tooltip="pczm.layers.hide" aria-label="{{localize 'pczm.layers.hide'}}"></button>
+            <button type="button" class="icon fas {{#if locked}}fa-lock active{{else}}fa-lock-open{{/if}}" data-action="toggleLocked" aria-pressed="{{#if locked}}true{{else}}false{{/if}}" data-tooltip="pczm.layers.lock" aria-label="{{localize 'pczm.layers.lock'}}"></button>
+        </div>
+    {{/each}}
+    <p class="hint">{{localize "pczm.layers.hint"}}</p>
+</section>
