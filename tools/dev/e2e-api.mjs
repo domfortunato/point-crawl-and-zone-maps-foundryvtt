@@ -8,7 +8,8 @@
 // - A Scene that is not viewed can be read and edited; its map is saved without an undo record.
 // - Hooks: `pczmReady` when the layer has drawn a Scene's map, `pczmObjectsChanged` when a map's
 //   objects change, by this API, by the tools, or by another user.
-// - A player cannot edit through the API, and data the module does not know is refused, unsaved.
+// - A player cannot edit through the API, and data the module does not know is refused, unsaved; so is an
+//   id that is not letters and digits (a dot, a "-=", only digits), which the save would split.
 import { PROBE_TAG, clickAt, moduleWarnings, probe, probeScene, scaled, sweep, tool, until, viewScene } from './lib.mjs'
 
 const p = probe('dev:api', { watchdogMs: 360000 })
@@ -132,6 +133,26 @@ try {
     return out
   })
   p.check(!!bad.type && !!bad.point && (await saved(gm)).length === s.length, 'add refuses an unknown type and a symbol with no point, saving nothing', bad)
+
+  // An id that is not letters and digits is refused, unsaved; one that is, is kept.
+  const badIds = await gm.evaluate(async () => {
+    const api = game.modules.get('point-crawl-and-zone-maps').api
+    const out = {}
+    for (const id of ['a.b', '-=x', '123', 'two words']) {
+      try { await api.add(api.symbol({ x: 300, y: 300, id })); out[id] = null } catch (err) { out[id] = String(err?.message ?? err) }
+    }
+    return out
+  })
+  const afterBad = await saved(gm)
+  p.check(Object.values(badIds).every(e => !!e) && afterBad.length === s.length && !afterBad.some(o => /[^A-Za-z0-9]/.test(o.id)),
+    'add refuses an id with a dot, a "-=", only digits or a space, saving nothing', { badIds, count: afterBad.length, ids: afterBad.map(o => o.id) })
+  const [kept] = await gm.evaluate(async () => {
+    const api = game.modules.get('point-crawl-and-zone-maps').api
+    return api.add(api.symbol({ x: 300, y: 300, id: 'Market7' }))
+  })
+  p.check(kept === 'Market7' && (await saved(gm)).some(o => o.id === 'Market7'), 'an id of letters and digits is kept', kept)
+  await gm.evaluate(async () => { await game.modules.get('point-crawl-and-zone-maps').api.delete('Market7') })
+  await until(gm, () => !(canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).some(o => o.id === 'Market7'))
 
   // delete pins what was linked to the deleted object.
   await gm.evaluate(async (b) => { await game.modules.get('point-crawl-and-zone-maps').api.delete(b) }, ids.b)

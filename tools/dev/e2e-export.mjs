@@ -7,7 +7,9 @@
 // - A hidden symbol is left out unless asked for. A white background leaves no transparent pixel.
 // - WebP is WebP. The window's Export downloads the file; PDF opens the image for the print dialog.
 // - No texture is left behind by an export.
-import { clickAt, dragThrough, moduleWarnings, probe, probeScene, scaled, sweep, tool, until } from './lib.mjs'
+// - An area picked on one Scene is not the export's area on another; a pick under way ends when the
+//   Gamemaster leaves the layer.
+import { PROBE_TAG, clickAt, dragThrough, moduleWarnings, probe, probeScene, scaled, sweep, tool, until, viewScene } from './lib.mjs'
 
 const p = probe('dev:export', { watchdogMs: 360000 })
 
@@ -136,6 +138,39 @@ try {
     return img && { src: img.src.slice(0, 5), page: /@page/.test(d.querySelector('style')?.textContent ?? '') }
   })
   p.check(!!pdf && pdf.src === 'blob:' && pdf.page, 'PDF opens the image alone on a page, for the print dialog', pdf)
+
+  // Another Scene, the window still open: the area picked on the first is not this one's.
+  const otherId = await gm.evaluate(async (name) => (await foundry.documents.Scene.create({
+    name, width: 4000, height: 2500, padding: 0, grid: { type: 0 }, navigation: false, ownership: { default: 2 }
+  })).id, `${PROBE_TAG} export other`)
+  p.cleanup(() => gm.evaluate(async (id) => { await game.scenes.get(id)?.delete() }, otherId))
+  await viewScene(gm, otherId)
+  await tool(gm, 'selectObject')
+  await gm.waitForTimeout(scaled(800))
+  const other = await gm.evaluate(() => {
+    const app = foundry.applications.instances.get('pczm-export')
+    const r = app?.area
+    return {
+      open: !!app?.rendered,
+      area: r && { width: r.width, height: r.height },
+      picked: document.querySelector('#pczm-export input[name="area"][value="picked"]')?.checked ?? null,
+      pixels: document.querySelector('#pczm-export .pczm-export-pixels')?.textContent?.trim()
+    }
+  })
+  p.check(other.open && other.area?.width === 4000 && other.area?.height === 2500 && !other.picked && /4000\D+2500/.test(other.pixels ?? ''),
+    'on another Scene the export is of that whole Scene, not the area picked on the first', other)
+
+  // A pick under way ends when the Gamemaster leaves the layer, and the window comes back.
+  await gm.locator('#pczm-export [data-action="pick"]').first().click()
+  await gm.waitForTimeout(scaled(600))
+  const picking = await gm.evaluate(() => !!canvas.pczm.capture)
+  await gm.evaluate(() => ui.controls.activate({ control: 'tokens' }))
+  await gm.waitForTimeout(scaled(800))
+  const left = await gm.evaluate(() => ({
+    capture: !!canvas.pczm.capture,
+    minimized: !!foundry.applications.instances.get('pczm-export')?.minimized
+  }))
+  p.check(picking && !left.capture && !left.minimized, 'leaving the layer ends a pick under way, and the window comes back', { picking, ...left })
 
   p.check(moduleWarnings(p.warnings).length === 0, 'no deprecation warning from this module in the whole probe', moduleWarnings(p.warnings))
 } catch (err) {
