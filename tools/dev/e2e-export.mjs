@@ -6,7 +6,7 @@
 // - A red line's pixels are red where the line is (selected or not).
 // - A hidden symbol is left out unless asked for. A white background leaves no transparent pixel.
 // - WebP is WebP. The window's Export downloads the file; PDF opens the image for the print dialog.
-// - No texture is left behind by an export.
+// - No texture is left behind by an export. Its errors are translated (an empty area: nothing to export).
 // - An area picked on one Scene is not the export's area on another; a pick under way ends when the
 //   Gamemaster leaves the layer.
 import { PROBE_TAG, clickAt, dragThrough, moduleWarnings, probe, probeScene, scaled, sweep, tool, until } from './lib.mjs'
@@ -87,6 +87,13 @@ try {
     return { before, after: count() }
   })
   p.check(leak.after <= leak.before, 'exports leave no texture behind', leak)
+
+  // An empty area: the error is a translated string.
+  const empty = await gm.evaluate(async () => {
+    try { await game.modules.get('point-crawl-and-zone-maps').api.exportImage({ rect: { x: 0, y: 0, width: 0, height: 0 } }); return null } catch (err) { return String(err?.message ?? err) }
+  })
+  const emptyKey = await gm.evaluate(() => game.i18n.has('pczm.export.nothing') ? game.i18n.localize('pczm.export.nothing') : null)
+  p.check(!!emptyKey && empty === emptyKey, "an empty area's error is a translated string", { empty, emptyKey })
 
   // The window: a dragged area, then Export downloads a PNG.
   const button = gm.locator('#scene-controls [data-tool="pczmExport"]').first()

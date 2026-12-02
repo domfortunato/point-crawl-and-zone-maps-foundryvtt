@@ -5,6 +5,7 @@
 //   screen reader, not just with an icon.
 // - Text typed into the label dialog is not written to the console.
 // - With the canvas turned off (core's "Disable Game Canvas"), the module's keys raise no error.
+//   An export through the API says the map is not drawn.
 import { at, clickAt, dismissChrome, probe, probeScene, scaled, sweep, tool, writeLabel } from './lib.mjs'
 
 const p = probe('dev:ui', { watchdogMs: 300000 })
@@ -72,6 +73,11 @@ try {
   }
   await page.waitForTimeout(500)
   p.check(state.noCanvas === true && p.errors.length === e0, "with the canvas off, the module's keys raise no error", { state, errors: p.errors.slice(e0, e0 + 3) })
+  const noCanvasExport = await page.evaluate(async () => {
+    try { await game.modules.get('point-crawl-and-zone-maps').api.exportImage(); return null } catch (err) { return String(err?.message ?? err) }
+  })
+  const notDrawn = await page.evaluate(() => game.i18n.has('pczm.export.notDrawn') ? game.i18n.localize('pczm.export.notDrawn') : null)
+  p.check(!!notDrawn && noCanvasExport === notDrawn, 'with the canvas off, an export through the API says the map is not drawn', { noCanvasExport, notDrawn })
   await page.evaluate(() => game.settings.set('core', 'noCanvas', false))
 } catch (err) {
   await p.threw(err)

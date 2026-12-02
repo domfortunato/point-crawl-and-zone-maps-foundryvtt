@@ -10,6 +10,9 @@
 //   objects change, by this API, by the tools, or by another user.
 // - A player cannot edit through the API, and data the module does not know is refused, unsaved; so is an
 //   id that is not letters and digits (a dot, a "-=", only digits), which the save would split.
+// - Wrong kinds of data are refused rather than quietly dropped: a zone's tags that are not a list (as
+//   built, or as an update, which wiped them), a sort that is not a number. A tag longer than a zone
+//   keeps is removed by the text it was added with.
 import { PROBE_TAG, clickAt, moduleWarnings, probe, probeScene, scaled, sweep, tool, until, viewScene } from './lib.mjs'
 
 const p = probe('dev:api', { watchdogMs: 360000 })
@@ -153,6 +156,29 @@ try {
   p.check(kept === 'Market7' && (await saved(gm)).some(o => o.id === 'Market7'), 'an id of letters and digits is kept', kept)
   await gm.evaluate(async () => { await game.modules.get('point-crawl-and-zone-maps').api.delete('Market7') })
   await until(gm, () => !(canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).some(o => o.id === 'Market7'))
+
+  // Wrong kinds of data refused; a long tag removed by the text it was added with.
+  const kinds = await gm.evaluate(async () => {
+    const api = game.modules.get('point-crawl-and-zone-maps').api
+    const err = async (fn) => { try { await fn(); return null } catch (e) { return String(e?.message ?? e) } }
+    const points = [[100, 100], [400, 100], [400, 400]]
+    const long = 'a very long tag that goes past forty characters'
+    const out = {}
+    out.builtTags = await err(() => api.add(api.zone({ points, name: 'Str', tags: 'slippery' })))
+    const [z] = await api.add(api.zone({ points, name: 'Long', tags: [long] }))
+    out.updateTags = await err(() => api.update({ id: z, tags: 'oops' }))
+    out.tagsKept = api.get(z)?.tags
+    out.sort = await err(() => api.update({ id: z, sort: 'top' }))
+    out.sortKept = typeof api.get(z)?.sort
+    out.removed = await api.removeTag(z, long)
+    out.tagsAfter = api.get(z)?.tags
+    await api.delete(z)
+    out.strays = api.objects().filter(o => o.name === 'Str').length
+    return out
+  })
+  p.check(!!kinds.builtTags && !!kinds.updateTags && kinds.tagsKept?.length === 1 && !!kinds.sort && kinds.sortKept === 'number' && kinds.strays === 0,
+    "a zone's tags that are not a list, built or updated, and a sort that is not a number are refused, changing nothing", kinds)
+  p.check(kinds.removed === true && kinds.tagsAfter?.length === 0, 'a tag longer than a zone keeps is removed by the text it was added with', kinds)
 
   // delete pins what was linked to the deleted object.
   await gm.evaluate(async (b) => { await game.modules.get('point-crawl-and-zone-maps').api.delete(b) }, ids.b)

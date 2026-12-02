@@ -5,7 +5,8 @@
 //   shape asks for the zone's name. A zone is saved as type "zone" with its points, name and tags.
 // - The name is drawn inside the zone (inside an L-shaped one too), the tags under it.
 // - The right-click menu renames a zone and adds and removes tags, each one undo step. A name typed
-//   without Enter is kept when the pointer leaves the menu and it closes.
+//   without Enter is kept when the pointer leaves the menu and it closes. A tag the zone has already
+//   (in any case) is refused with a warning, the text left in the field.
 // - A player sees names and tags, and a tag added in play without reloading; a hidden zone is not drawn
 //   for them and is dimmed for the GM.
 // - Hovering a zone from the token layer shows its name and tags; a linked document opens on a
@@ -308,6 +309,24 @@ try {
   }
   p.check(hasLeaveField && !left.menuOpen && left.saved === 'Back Yard' && left.drawn === 'Back Yard',
     'a name typed in the menu without Enter is saved when the pointer leaves the menu', left)
+
+  // 12. A tag the zone has already is refused with a warning, and the text stays in the field.
+  await gm.evaluate(() => {
+    window.__warnings = []
+    const warn = ui.notifications.warn.bind(ui.notifications)
+    ui.notifications.warn = (msg, ...rest) => { window.__warnings.push(String(msg)); return warn(msg, ...rest) }
+  })
+  await openMenu(gm, { x: 2100, y: 1200 })
+  await menuEnter(gm, 'zoneTag', 'muddy')
+  await menuEnter(gm, 'zoneTag', 'MUDDY')
+  const refused = {
+    tags: (await saved(gm, pk.yard))?.tags ?? null,
+    field: await menuInput(gm, 'zoneTag').inputValue().catch(() => null),
+    warnings: await gm.evaluate(() => window.__warnings)
+  }
+  await gm.mouse.move(5, 5, { steps: 4 })
+  p.check(JSON.stringify(refused.tags) === JSON.stringify(['muddy']) && refused.field === 'MUDDY' && refused.warnings.length === 1,
+    'a tag the zone has already is refused with a warning, its text left in the field', refused)
 
   p.check(moduleWarnings(p.warnings).length === 0, 'no deprecation warning from this module in the whole probe', moduleWarnings(p.warnings))
 } catch (err) {
