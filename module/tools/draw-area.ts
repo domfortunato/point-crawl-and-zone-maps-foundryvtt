@@ -8,6 +8,9 @@ import { AdjustTool } from "./adjust-tool.js";
 const { getTemplate } = foundry.applications.handlebars;
 
 export class DrawAreaTool extends Tool {
+    /** The narrowest a dragged rectangle may be, in map pixels: anything thinner is a wobble. */
+    static MinDragSize = 8;
+
     optionsElement: any;
     optionsTemplate: any;
 
@@ -298,7 +301,8 @@ export class DrawAreaTool extends Tool {
             this.updateIndicators();
         } else {
             this.layer.clearPreview();
-
+            // A drag only a few pixels wide or high (a wobble) is no shape: nothing to place or name.
+            if (Math.min(Math.abs(d[0]), Math.abs(d[1])) < DrawAreaTool.MinDragSize) return;
             await this.place([pt1, [pt2[0], pt1[1]], pt2, [pt1[0], pt2[1]]]);
         }
     }
