@@ -78,7 +78,6 @@
             "revealObjects": "Reveal selected objects (select tool)",
             "hideObjects": "Hide selected objects (select tool)",
             "reverseWaypointDirection": "Reverse waypoint direction (select tool)",
-            "deleteSelected": "Delete selected objects",
             "boldText": "Bold text",
             "italicText": "Italic text",
             "growObjects": "Make selected symbols, waypoints and labels bigger (select and text tools)",

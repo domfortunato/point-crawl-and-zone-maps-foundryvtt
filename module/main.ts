@@ -266,20 +266,6 @@ Hooks.on("init", () => {
         },
         precedence: CONST.KEYBINDING_PRECEDENCE.PRIORITY
     });
-    game.keybindings.register("point-crawl-and-zone-maps", "deleteSelected", {
-        restricted: true,
-        name: "pczm.keybindings.deleteSelected",
-        editable: [
-            { key: "Delete" },
-            { key: "Backspace" }
-        ],
-        onDown: (event: any) => {
-            if (canvas.pczm?.active) {
-                canvas.pczm._onDeleteKey(event);
-                return true;
-            }
-        }
-    });
     game.keybindings.register("point-crawl-and-zone-maps", "undo", {
         restricted: true,
         name: "KEYBINDINGS.Undo",

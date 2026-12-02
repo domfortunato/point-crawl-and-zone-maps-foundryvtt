@@ -1507,8 +1507,15 @@ export class MapLayer extends layers.InteractionLayer {
         this.cancelDrag();
     }
 
-    async _onDeleteKey(event) {
-        await this.tools[game.activeTool]?.onDeleteKey(event);
+    /**
+     * Core's Delete binding (Delete, Backspace; rebindable as core's) on this layer: the tool deletes
+     * what it has selected. Core reads the answer as handled or not, so it is not a promise.
+     */
+    _onDeleteKey(event) {
+        const tool = this.tools[game.activeTool];
+        if (!tool) return false;
+        tool.onDeleteKey(event)?.catch?.((err: any) => console.error(err));
+        return true;
     }
 
     /**
