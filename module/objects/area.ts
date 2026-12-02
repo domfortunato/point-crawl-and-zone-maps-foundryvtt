@@ -106,7 +106,7 @@ export class Area extends ObjectType {
                 const tintColor = this._currentColor;
                 // A custom shader ignores the mesh's alpha: the fill's opacity (and a hidden area's
                 // dimming) goes in as a uniform.
-                const fillAlpha = (this.isRevealed ? 1.0 : 0.2) * this.fillOpacity;
+                const fillAlpha = (this.shownRevealed ? 1.0 : 0.2) * this.fillOpacity;
                 const shader = PIXI.Shader.from(`
                     precision highp float;
                     attribute vec2 aVertexPosition;
@@ -147,7 +147,7 @@ export class Area extends ObjectType {
             const gfx = new PIXI.Graphics()
                 .lineStyle(lineWidth, this._currentColorHex)
                 .drawPolygon(poly);
-            gfx.alpha = this.isRevealed ? 1.0 : 0.2;
+            gfx.alpha = this.shownRevealed ? 1.0 : 0.2;
             target?.addChild(gfx);
         }
     }

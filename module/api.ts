@@ -291,7 +291,8 @@ export class MapApi {
     }
 
     _viewed(scene: any): boolean {
-        return scene === canvas.scene && !!canvas.pczm?.objectContainer;
+        // Not before the layer has read the Scene: while it is drawn again it holds no objects.
+        return scene === canvas.scene && !!canvas.pczm?.loaded;
     }
 
     /** A Scene's map as saved, or as the canvas holds it when viewed (with edits not yet saved). */

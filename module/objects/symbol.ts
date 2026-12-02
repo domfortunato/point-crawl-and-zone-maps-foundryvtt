@@ -107,14 +107,14 @@ export class Symbol extends ObjectType {
             sprite.y = pt[1];
             sprite.rotation = this.orientation;
             sprite.scale = { x: scale, y: scale };
-            sprite.alpha = this.isRevealed ? 1.0 : 0.4;
+            sprite.alpha = this.shownRevealed ? 1.0 : 0.4;
 
             if (canvas.pczm.halo) {
-                canvas.pczm.stampHalo(layers, icon, footprint, pt[0], pt[1], scale, this.orientation, this.isRevealed);
+                canvas.pczm.stampHalo(layers, icon, footprint, pt[0], pt[1], scale, this.orientation, this.shownRevealed);
             }
 
             // Tinted by the container it goes in: the selection colour, its own, or the map's.
-            const container = this.isSelected ? layers.selectedSymbols : (layers.tinted?.(this.color ?? null) ?? layers.symbols);
+            const container = this.shownSelected ? layers.selectedSymbols : (layers.tinted?.(this.color ?? null) ?? layers.symbols);
             container?.addChild(sprite);
             this.sprite = sprite;
 

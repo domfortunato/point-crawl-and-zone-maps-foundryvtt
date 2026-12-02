@@ -117,7 +117,7 @@ export class Line extends ObjectType {
     }
 
     _place(layers: ObjectDrawLayers, gfx: any) {
-        gfx.alpha = this.isRevealed ? 1.0 : this.hiddenAlpha;
+        gfx.alpha = this.shownRevealed ? 1.0 : this.hiddenAlpha;
         layers.lines?.addChild(gfx);
     }
 

@@ -203,7 +203,7 @@ export class Text extends ObjectType {
             t.anchor.set(0.5);
             return t;
         });
-        text.alpha = this.isRevealed ? 1.0 : 0.4;
+        text.alpha = this.shownRevealed ? 1.0 : 0.4;
 
         const [offset, orientation] = this._transformedProperties;
         text.x = pt[0] + offset[0];

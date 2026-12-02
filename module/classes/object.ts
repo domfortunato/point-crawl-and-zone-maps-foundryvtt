@@ -97,13 +97,26 @@ export class ObjectType {
         this.color = this.colorable ? ObjectType.colorOf(data.color) : null;
     }
 
+    /**
+     * Revealed and selected as drawn. An export draws without the selection, and hidden objects as
+     * revealed when asked, only while it builds its picture: the objects' own state is never changed,
+     * since a save or merge made during an export (it awaits art and the background) would read it.
+     */
+    get shownRevealed(): boolean {
+        return this.isRevealed || !!canvas.pczm?.exportView?.revealAll;
+    }
+
+    get shownSelected(): boolean {
+        return this.isSelected && !canvas.pczm?.exportView;
+    }
+
     get _currentColor(): [number, number, number] {
-        if (this.isSelected) return canvas.pczm._selectionColor;
+        if (this.shownSelected) return canvas.pczm._selectionColor;
         return this.color ? foundry.utils.Color.from(this.color).rgb : canvas.pczm._objectColor;
     }
 
     get _currentColorHex(): number {
-        if (this.isSelected) return canvas.pczm._selectionColorHex;
+        if (this.shownSelected) return canvas.pczm._selectionColorHex;
         return this.color ? Number(foundry.utils.Color.from(this.color)) : canvas.pczm._objectColorHex;
     }
 
@@ -119,7 +132,7 @@ export class ObjectType {
     }
 
     get isVisible(): boolean {
-        return this.isRevealed || game.user.isGM;
+        return this.shownRevealed || game.user.isGM;
     }
 
     get pointType(): PointType {

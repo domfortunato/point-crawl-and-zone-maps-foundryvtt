@@ -74,6 +74,14 @@ export class MapLayer extends layers.InteractionLayer {
     redoHistory: HistoryEntry[] = [];
     // The map as last saved or loaded, deep-copied: an edit is the difference from it.
     baseline: LayerData;
+    /**
+     * Whether the viewed Scene's map is loaded, so an edit can be told from it. False from the layer's
+     * tear-down until _draw has read the Scene again: in between the layer holds no objects, and the
+     * same Scene drawn again (a level, a theme, another module's canvas.draw) keeps it so across the
+     * texture load, so an edit confirmed then (a dialog, the scene settings, the API) was the whole
+     * map deleted.
+     */
+    loaded = false;
     /** The save running or last run, which the next one waits for, and how many are queued or running. */
     saveQueue: Promise<void> = Promise.resolve();
     pendingSaves = 0;
@@ -886,6 +894,7 @@ export class MapLayer extends layers.InteractionLayer {
 
         await this._texturesLoaded();
         this.fetchData();
+        this.loaded = true;
         this.redraw();
 
         this.visible = true;
@@ -1071,6 +1080,8 @@ export class MapLayer extends layers.InteractionLayer {
 
     /** Symbol art and label text are rasterised this many times finer (an export at 2× or 4×). */
     exportScale = 1;
+    /** While an export builds its picture: drawn without the selection, and hidden objects revealed if `revealAll`. */
+    exportView: { revealAll: boolean } | null = null;
 
     /** The background picture of the level being viewed (Foundry 14 keeps it on the Level, not the Scene). */
     get sceneBackground(): string | null {
@@ -1100,10 +1111,18 @@ export class MapLayer extends layers.InteractionLayer {
         if (Math.max(width, height) > this.maxExportSize) throw new Error(game.i18n.localize("pczm.export.tooBig"));
         const mime = type === "image/webp" ? "image/webp" : "image/png";
 
-        const selected = this.objects.filter(o => o.isSelected);
-        const unrevealed = hidden ? this.objects.filter(o => !o.isRevealed) : [];
         const groupsHidden = this.groups.hidden;
         const include = (o: ObjectType) => (hidden || o.isRevealed) && !groupsHidden.includes(MapLayer.groupOf(o));
+        // Built without the selection, hidden objects as revealed if asked: set only while building,
+        // which awaits nothing, so the live canvas and any save in the meantime see the objects as they are.
+        const build = () => {
+            this.exportView = { revealAll: hidden };
+            try {
+                return this._buildDraw(include);
+            } finally {
+                this.exportView = null;
+            }
+        };
         // Text rasterised at the export's scale: labels', and zones' names and tags.
         const textSprites = () => this.objects.flatMap(o => o instanceof Text ? [o.sprite] : o instanceof Zone ? [o.nameSprite, o.tagsSprite] : []);
         const resolutions = new Map<any, number>();
@@ -1116,18 +1135,16 @@ export class MapLayer extends layers.InteractionLayer {
             containers.splice(0).forEach(c => c.destroy({ children: true }));
         };
         try {
-            selected.forEach(o => { o.isSelected = false; });
-            unrevealed.forEach(o => { o.isRevealed = true; });
             this.exportScale = s;
             // A first draw starts the finer symbol art loading; wait for it, then draw for real.
-            const warm = this._buildDraw(include);
+            const warm = build();
             containers.push(...Object.values(warm.layers).filter(c => c instanceof PIXI.Container), warm.symbols);
             dispose();
             const end = Date.now() + 8000;
             while (Date.now() < end && [...this.sharpTextures.values()].some(t => (t.icon && !t.icon.baseTexture.valid) || (t.footprint && !t.footprint.baseTexture.valid))) {
                 await new Promise(resolve => setTimeout(resolve, 50));
             }
-            const { layers, symbols } = this._buildDraw(include);
+            const { layers, symbols } = build();
             containers.push(...Object.values(layers).filter(c => c instanceof PIXI.Container), symbols);
             for (const sprite of textSprites()) {
                 if (!sprite || resolutions.has(sprite)) continue;
@@ -1164,8 +1181,6 @@ export class MapLayer extends layers.InteractionLayer {
         } finally {
             for (const [sprite, resolution] of resolutions) if (!sprite.destroyed) sprite.resolution = resolution;
             this.exportScale = 1;
-            unrevealed.forEach(o => { o.isRevealed = false; });
-            selected.forEach(o => { o.isSelected = true; });
             dispose();
             textures.forEach(t => t.destroy(true));
             this.lineFilter.uniforms.lineTexture = this.lineTexture;
@@ -1213,6 +1228,7 @@ export class MapLayer extends layers.InteractionLayer {
 
     async _tearDown(options) {
         this.recordNow();
+        this.loaded = false;
         this.links.clear();
         this.clear(false);
         // Another Scene, or this one drawn again: the record names this map's objects.
@@ -1511,6 +1527,7 @@ export class MapLayer extends layers.InteractionLayer {
     }
 
     async registerHistory() {
+        if (!this._refuseUnloaded()) return;
         const entry = this._diff(this.baseline, this.serialized);
         if (entry.changes.length) {
             this.undoHistory.push(entry);
@@ -1609,6 +1626,13 @@ export class MapLayer extends layers.InteractionLayer {
         return { objects, ...MapLayer.settingsOf(this) };
     }
 
+    /** Whether an edit can be saved now; if not (the map is being drawn again), say so and refuse it. */
+    _refuseUnloaded(): boolean {
+        if (this.loaded) return true;
+        ui.notifications.warn(game.i18n.localize("pczm.error.notLoaded"));
+        return false;
+    }
+
     /** Save a change that is not undoable (the scene settings). */
     async dataChanged() {
         await this._saveData();
@@ -1630,6 +1654,7 @@ export class MapLayer extends layers.InteractionLayer {
      *   sent.
      */
     async _saveData() {
+        if (!this._refuseUnloaded()) return;
         const scene = canvas.scene;
         const data = structuredClone(this.serialized);
         const from = this.baseline;
@@ -1685,6 +1710,8 @@ export class MapLayer extends layers.InteractionLayer {
             this.deferredMerges.push(changes);
             return;
         }
+        // Torn down, not yet read again: the draw reads the Scene, this save included, once it loads.
+        if (!this.loaded) return;
         const saved = MapLayer.readFlag(canvas.scene);
         const named = Object.keys(changes.objects ?? {}).map(k => k.replace(/^-=/, ""));
         // The whole map was replaced or removed, not single objects or the settings.

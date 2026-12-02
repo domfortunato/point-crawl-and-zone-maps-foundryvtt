@@ -114,7 +114,8 @@
         },
         "error": {
             "cyclicConstraint": "Attempted to make a cyclic link. The point was not linked.",
-            "saveFailed": "Point Crawl and Zone Maps could not save the last change. The map now shows what the scene holds."
+            "saveFailed": "Point Crawl and Zone Maps could not save the last change. The map now shows what the scene holds.",
+            "notLoaded": "The map was being drawn again, so that change was not saved. Make it again."
         },
         "menu": {
             "reveal": "Reveal objects",

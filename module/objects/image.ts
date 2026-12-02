@@ -99,11 +99,11 @@ export class MapImage extends ObjectType {
                 .moveTo(x + w, y).lineTo(x, y + h);
         }
         if (display) {
-            display.alpha = this.isRevealed ? 1.0 : 0.4;
+            display.alpha = this.shownRevealed ? 1.0 : 0.4;
             layers.images?.addChild(display);
             this.sprite = display;
         }
-        if (this.isSelected) {
+        if (this.shownSelected) {
             layers.images?.addChild(new PIXI.Graphics().lineStyle(4, canvas.pczm._selectionColorHex).drawRect(x, y, w, h));
         }
     }
