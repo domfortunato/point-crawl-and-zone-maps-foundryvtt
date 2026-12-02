@@ -429,6 +429,8 @@ export class MapLayer extends layers.InteractionLayer {
     }
 
     _deactivate() {
+        // An export area being picked is given up: the drag would go to another layer's tools.
+        this.capture?.cancel();
         this.recordNow();
         this._detachStageHandlers();
         this.interactionData = undefined;
@@ -1228,6 +1230,9 @@ export class MapLayer extends layers.InteractionLayer {
     }
 
     async _tearDown(options) {
+        this.capture?.cancel();
+        // The Export window, if open, shows the next Scene once it is drawn.
+        if (ExportApp.instance?.rendered) Hooks.once("canvasReady", () => ExportApp.refresh());
         this.recordNow();
         this.loaded = false;
         this.links.clear();

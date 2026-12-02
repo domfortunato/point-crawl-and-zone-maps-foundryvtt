@@ -36,8 +36,13 @@ export class ExportApp extends api.HandlebarsApplicationMixin(api.ApplicationV2)
 
     static instance: ExportApp;
 
-    rect: Rect | null = null;
+    /** The area dragged on the map, and the Scene it was dragged on: another Scene's export is of the whole Scene. */
+    picked: { sceneId: string, rect: Rect } | null = null;
     choices = { area: "scene", format: "png", scale: 1, background: "transparent", hidden: false };
+
+    get rect(): Rect | null {
+        return this.picked && this.picked.sceneId === canvas.scene?.id ? this.picked.rect : null;
+    }
 
     /** The area exported, in map coordinates. */
     get area(): Rect {
@@ -45,6 +50,7 @@ export class ExportApp extends api.HandlebarsApplicationMixin(api.ApplicationV2)
     }
 
     async _prepareContext(options: any) {
+        if (!this.rect) this.choices.area = "scene";
         const area = this.area;
         const max = canvas.pczm.maxExportSize;
         const c = this.choices;
@@ -80,8 +86,8 @@ export class ExportApp extends api.HandlebarsApplicationMixin(api.ApplicationV2)
         ui.notifications.info(game.i18n.localize("pczm.export.pickHint"));
         const rect = await canvas.pczm.pickRect();
         await this.maximize();
-        if (rect) {
-            this.rect = rect;
+        if (rect && canvas.scene) {
+            this.picked = { sceneId: canvas.scene.id, rect };
             this.choices.area = "picked";
             canvas.pczm.showRect(rect);
         }
@@ -142,6 +148,11 @@ export class ExportApp extends api.HandlebarsApplicationMixin(api.ApplicationV2)
         canvas.pczm?.capture?.cancel();
         canvas.pczm?.clearPreview();
         return super.close(options);
+    }
+
+    /** Show the window again for the Scene now on the canvas, if it is open. */
+    static refresh() {
+        if (this.instance?.rendered) this.instance.render();
     }
 
     static activate() {
