@@ -1670,7 +1670,9 @@ export class MapLayer extends layers.InteractionLayer {
             try {
                 const update = { ...(MapLayer.flagUpdate(from, data) ?? {}), ...MapLayer.strayDeletions(scene) };
                 if (!Object.keys(update).length) return;
-                await scene.update(update, { diff: false });
+                // render: false keeps the Scene's open windows (its config, half filled in) as they are;
+                // every client's map follows through the updateScene hook.
+                await scene.update(update, { diff: false, render: false });
                 if (this.pendingSaves === 1 && scene === canvas.scene) this._takeSavedVersions(update);
             } catch (err) {
                 // The edit never reached the Scene: show the map as the Scene holds it.

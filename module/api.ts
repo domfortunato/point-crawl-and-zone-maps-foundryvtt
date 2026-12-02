@@ -366,7 +366,7 @@ export class MapApi {
         }
         const from = MapLayer.readFlag(scene);
         const update = MapLayer.flagUpdate(from, data as any);
-        if (update) await scene.update(update, { diff: false });
+        if (update) await scene.update(update, { diff: false, render: false });
     }
 
     /** Refuse an object this build cannot draw: an unknown type, or one missing what it is drawn from. */
