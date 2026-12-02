@@ -33,6 +33,8 @@ try {
       const src = await r.text()
       for (const m of src.matchAll(importRe)) queue.push(new URL(m[1] ?? m[2] ?? m[3], url).href)
       src.split('\n').forEach((line, i) => {
+        // A comment that names jQuery is not a call: `//` to the line's end, and a block comment's lines.
+        if (/^\s*(\/\*|\*)/.test(line)) return
         const code = line.replace(/\/\/.*$/, '')
         if (/(^|[^\w$.])\$\s*\(/.test(code) || /(^|[^\w$.])jQuery\b/.test(code)) jquery.push(`${url.replace(base, '')}:${i + 1}: ${line.trim().slice(0, 100)}`)
       })
