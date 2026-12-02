@@ -45,6 +45,11 @@ export class Zone extends Area {
         return String(value ?? "").replace(/\s+/g, " ").trim().slice(0, Zone.MaxNameLength);
     }
 
+    /** What a tag is matched by: cleaned and cut as a kept one is, in lower case. */
+    static tagKey(value: any): string {
+        return String(value ?? "").replace(/\s+/g, " ").trim().slice(0, Zone.MaxTagLength).toLocaleLowerCase();
+    }
+
     /** Tags as kept: each one cleaned like a name, no blanks, no repeats (in any case), at most MaxTags. */
     static cleanTags(value: any): string[] {
         const list = Array.isArray(value) ? value : [];
@@ -90,9 +95,9 @@ export class Zone extends Area {
         return true;
     }
 
-    /** Remove a tag; whether it was there. */
+    /** Remove a tag (in any case); whether it was there. */
     removeTag(tag: string): boolean {
-        const key = String(tag ?? "").replace(/\s+/g, " ").trim().toLocaleLowerCase();
+        const key = Zone.tagKey(tag);
         const next = this.tags.filter(t => t.toLocaleLowerCase() !== key);
         if (next.length === this.tags.length) return false;
         this.tags = next;

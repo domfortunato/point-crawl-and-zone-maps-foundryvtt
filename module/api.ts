@@ -144,7 +144,8 @@ export class MapApi {
     /** Remove a tag from a zone (in any case). Whether it was there. */
     async removeTag(id: string, tag: string, options: SceneOption = {}): Promise<boolean> {
         const zone = this._zoneData(id, options);
-        const key = String(tag ?? "").replace(/\s+/g, " ").trim().toLocaleLowerCase();
+        // Cut as a kept tag is, so a long one is found by the text it was added with.
+        const key = Zone.tagKey(tag);
         const before = Zone.cleanTags(zone.tags);
         const tags = before.filter(t => t.toLocaleLowerCase() !== key);
         if (tags.length === before.length) return false;
@@ -240,6 +241,7 @@ export class MapApi {
      * solid by default. `link` a document's UUID, opened by a double-click as a symbol's is.
      */
     zone({ points, name, tags, pattern, color, opacity, over, link, revealed, id }: { points: Vec2[], name?: string, tags?: string[], pattern?: string, color?: string, opacity?: number, over?: boolean, link?: string } & Common): ObjectData {
+        if (tags != null && !Array.isArray(tags)) throw new Error("Point Crawl and Zone Maps: a zone's tags are a list of words");
         return {
             ...this.area({ points, pattern: pattern ?? (CONFIG.pczm.patterns.solid ? "solid" : undefined), color, opacity, over, revealed, id }),
             type: "zone",
@@ -380,6 +382,8 @@ export class MapApi {
                 throw new Error(`Point Crawl and Zone Maps: a ${type} needs a point, or the id of an object on the map to link to`);
             }
         }
+        if (data.sort != null && !Number.isFinite(data.sort)) throw new Error("Point Crawl and Zone Maps: an object's sort is a number");
+        if (type === "zone" && data.tags != null && !Array.isArray(data.tags)) throw new Error("Point Crawl and Zone Maps: a zone's tags are a list of words");
         if (type === "line" && cps.length < 2) throw new Error("Point Crawl and Zone Maps: a line needs two points");
         if ((type === "area" || type === "zone") && !(Array.isArray(data.points) && data.points.length >= 3 && data.points.every(isPoint))) {
             throw new Error(`Point Crawl and Zone Maps: a${type === "area" ? "n" : ""} ${type} needs three or more points`);

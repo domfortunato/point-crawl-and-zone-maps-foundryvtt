@@ -343,9 +343,13 @@ await api.undo();
   it, so they follow it as it moves. Symbols are `CONFIG.pczm.symbols` keys, line styles
   `CONFIG.pczm.lineStyles` keys and patterns `CONFIG.pczm.patterns` keys. An area takes an
   `opacity` from 0.05 to 1, and `over: true` to be drawn over the lines. `zone` takes what `area`
-  takes, plus `name`, `tags` and `link`.
+  takes, plus `name`, `tags` (a list) and `link`. Each builder takes an `id`: letters and digits,
+  not only digits (a new one is made when it is left out, or the map has it already).
 - **Zone tags:** `addTag(id, tag)` and `removeTag(id, tag)` resolve to whether the zone changed;
-  tags are trimmed, and blanks and repeats (in any case) are ignored.
+  tags are trimmed and cut to 40 characters, and blanks and repeats (in any case) are ignored.
+- **Errors:** data the module cannot draw (an unknown type, a symbol with no point, tags that are
+  not a list, a sort that is not a number, an id that is not letters and digits) is refused with an
+  error, and nothing is saved.
 - **Hooks:** `pczmReady` (layer, scene) when a scene's map has been drawn, and
   `pczmObjectsChanged` (scene, { changed, deleted, settings, userId }) whenever a map is saved,
   by the API, by the tools, or by another user.
