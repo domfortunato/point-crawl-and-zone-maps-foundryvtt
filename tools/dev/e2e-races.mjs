@@ -81,11 +81,19 @@ try {
   const undo = await gm.evaluate(() => canvas.pczm.undoHistory.map(e => e.changes.length))
   p.check(undo.every(n => n < 4), 'no undo step names the whole map', undo)
 
-  // 3. A save while an export with hidden objects is running.
+  // 3. A save while an export with hidden objects is running, on objects of its own (part 1 may
+  // have lost the others).
   await tool(gm, 'selectObject')
-  const raced = await gm.evaluate(async ({ api, line, hidden }) => {
+  const raced = await gm.evaluate(async ({ api }) => {
     const a = eval(api)
     const layer = canvas.pczm
+    const sr = canvas.dimensions.sceneRect
+    const [line, hidden] = await a.add([
+      a.line({ from: [sr.x + 200, sr.y + 1700], to: [sr.x + 800, sr.y + 1700] }),
+      a.symbol({ x: sr.x + 1400, y: sr.y + 1700, symbol: 'major-settlement', revealed: false })
+    ])
+    const t1 = Date.now()
+    while (!layer.objects.find(o => o.id === hidden) && Date.now() - t1 < 10000) await new Promise(r => setTimeout(r, 50))
     // Hold the export at its background load, after hidden objects were made ready to draw.
     Object.defineProperty(layer, 'sceneBackground', { get: () => 'icons/svg/mystery-man.svg', configurable: true })
     const load = foundry.canvas.loadTexture
@@ -102,14 +110,14 @@ try {
       const whileExporting = layer.constructor.readFlag(canvas.scene).objects.find(o => o.id === hidden)?.isRevealed
       release()
       await exporting.catch(() => {})
-      return { reached, whileExporting, drawnRevealed: layer.objects.find(o => o.id === hidden)?.isRevealed }
+      return { hidden, reached, whileExporting, drawnRevealed: layer.objects.find(o => o.id === hidden)?.isRevealed }
     } finally {
       foundry.canvas.loadTexture = load
       delete layer.sceneBackground
     }
-  }, { api: API, line: ids.line, hidden: ids.hidden })
+  }, { api: API })
   await gm.waitForTimeout(scaled(800))
-  const hiddenNow = await savedOf(gm, ids.hidden)
+  const hiddenNow = await savedOf(gm, raced.hidden)
   p.check(raced.reached, 'the export was held mid-way', raced)
   p.check(hiddenNow?.isRevealed === false && raced.whileExporting === false,
     'a save during an export with hidden objects leaves the hidden symbol hidden', { raced, saved: hiddenNow?.isRevealed })
