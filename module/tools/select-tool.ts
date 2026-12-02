@@ -214,23 +214,24 @@ export class SelectTool extends Tool {
         const id = single.id;
         const layer = this.layer;
         const live = () => layer.objects.find(o => o.id === id) as Zone | undefined;
-        const edit = (change: (zone: Zone) => boolean) => {
+        const edit = (change: (zone: Zone) => boolean): boolean => {
             const zone = live();
-            if (!zone || !change(zone)) return;
+            if (!zone || !change(zone)) return false;
             layer.registerHistory();
             layer.redraw();
+            return true;
         };
         return {
             get name() { return live()?.name ?? ""; },
             get tags() { return live()?.tags ?? []; },
-            rename: (name: string) => edit(zone => {
+            rename: (name: string) => void edit(zone => {
                 const next = Zone.cleanName(name);
                 if (next === zone.name) return false;
                 zone.name = next;
                 return true;
             }),
             addTag: (tag: string) => edit(zone => zone.addTag(tag)),
-            removeTag: (tag: string) => edit(zone => zone.removeTag(tag))
+            removeTag: (tag: string) => void edit(zone => zone.removeTag(tag))
         };
     }
 

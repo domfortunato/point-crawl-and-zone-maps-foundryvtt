@@ -1,3 +1,5 @@
+import { Zone } from "../objects/zone.js";
+
 const { api } = foundry.applications;
 
 /** A row of looks under the menu (a line's styles, a symbol's kinds...): pick(key) gives the selection one. */
@@ -48,7 +50,8 @@ export interface ZoneOption {
     readonly name: string,
     readonly tags: string[],
     rename: (name: string) => void,
-    addTag: (tag: string) => void,
+    /** Whether the tag went on: not when the zone has it already (in any case) or has as many as it keeps. */
+    addTag: (tag: string) => boolean,
     removeTag: (tag: string) => void
 }
 
@@ -143,8 +146,15 @@ export class ContextMenu extends api.HandlebarsApplicationMixin(
                 if (e.key !== "Enter") return;
                 e.preventDefault();
                 if (!tagField.value.trim()) return;
-                zone.addTag(tagField.value);
-                this._show("zoneTag");
+                if (zone.addTag(tagField.value)) {
+                    this._show("zoneTag");
+                    return;
+                }
+                // Refused: say why, and leave the text to be changed.
+                const full = zone.tags.length >= Zone.MaxTags;
+                ui.notifications.warn(full
+                    ? game.i18n.format("pczm.menu.tagsFull", { max: Zone.MaxTags })
+                    : game.i18n.format("pczm.menu.tagRepeated", { tag: tagField.value.trim() }));
             });
         }
         if (this._refocus) {

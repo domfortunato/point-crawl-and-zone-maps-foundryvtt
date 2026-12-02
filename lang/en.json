@@ -147,7 +147,9 @@
             "zoneName": "Zone name",
             "zoneTags": "Tags",
             "addTag": "Add a tag (Enter)",
-            "removeTag": "Remove this tag"
+            "removeTag": "Remove this tag",
+            "tagRepeated": "This zone already has the tag “{tag}”.",
+            "tagsFull": "A zone keeps at most {max} tags."
         },
         "lineStyles": {
             "major": "Major path",
