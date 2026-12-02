@@ -10,6 +10,8 @@
 // - A line linked to an object this build does not know keeps that link when it is edited.
 // - On a map neither Gamemaster has edited yet, their first edits, made at the same moment, are both
 //   kept: each saves only its own object, so neither puts back what the other deleted.
+// - A map edit, this Gamemaster's or the other's, does not redraw the Scene's open config window, so
+//   what is typed there and not yet saved stays.
 import { PROBE_TAG, probe, probeScene, reload, sweep, until, viewScene } from './lib.mjs'
 
 const GM2 = `${PROBE_TAG} GM2`
@@ -183,6 +185,23 @@ try {
   const want = ['firstEditSym0002', added].sort()
   p.check(JSON.stringify(after.saved) === JSON.stringify(want) && JSON.stringify(after.gm) === JSON.stringify(want) && JSON.stringify(after.gm2) === JSON.stringify(want),
     "then a delete and an add made at the same moment by two Gamemasters are both kept, in the Scene and on both canvases", { want, ...after })
+
+  // The Scene's config window, open with an unsaved name typed in it, through map edits from both.
+  await gm.evaluate(async () => { await canvas.scene.sheet.render({ force: true }) })
+  await until(gm, () => !!canvas.scene.sheet.element?.querySelector('input[name="name"]'))
+  await gm.evaluate(() => { canvas.scene.sheet.element.querySelector('input[name="name"]').value = 'Typed, not saved' })
+  const sheetBefore = await savedIds(gm)
+  await addSymbol(gm, 0.3, 0.7)
+  await addSymbol(gm2, 0.7, 0.3)
+  await until(gm, (n) => (canvas.pczm.constructor.readFlag(canvas.scene)?.objects?.length ?? 0) >= n + 2, sheetBefore.length)
+  await settle(gm, 1500)
+  const typed = await gm.evaluate(() => {
+    const value = canvas.scene.sheet.element?.querySelector('input[name="name"]')?.value ?? null
+    return { value, saved: canvas.scene.name }
+  })
+  await gm.evaluate(async () => { await canvas.scene.sheet.close({ animate: false }) })
+  p.check(typed.value === 'Typed, not saved' && typed.saved !== 'Typed, not saved',
+    "map edits from both Gamemasters leave the Scene's open config window as it was, an unsaved name in it", typed)
 } catch (err) {
   await p.threw(err)
 }

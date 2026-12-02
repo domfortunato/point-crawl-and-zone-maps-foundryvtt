@@ -2,6 +2,8 @@
 // dev:polish: the smaller findings of review #2.
 // - Every Point Crawl and Zone Maps key is a Gamemaster's (restricted), so players' Configure Controls do not list
 //   actions that can never work for them.
+// - Delete is core's key (rebindable as core's): there is no second Delete binding of this module,
+//   which never ran, since core's took the key first; the layer tells core whether it handled it.
 // - The Point Crawl and Zone Maps control's title is translatable, and the "delete all" confirmation has a title.
 // - Each choice in a tool's options bar has a name, for a tooltip and a screen reader.
 // - A Scene with no map allocates no map-sized render targets (every battlemap paid for three).
@@ -32,6 +34,14 @@ try {
   await clickAt(gm, S)
   const drawn = await gm.evaluate(() => !!canvas.pczm.renderTexture && canvas.pczm.objects.length === 1)
   p.check(drawn, 'and the first symbol drawn there gets them', drawn)
+
+  // Delete: core's binding, answered by the layer synchronously.
+  await tool(gm, 'selectObject')
+  const del = await gm.evaluate((id) => (canvas.pczm.setSelection(), {
+    binding: game.keybindings.actions.has(`${id}.deleteSelected`),
+    answer: typeof canvas.pczm._onDeleteKey(new KeyboardEvent('keydown', { key: 'Delete' }))
+  }), MODULE_ID)
+  p.check(!del.binding && del.answer === 'boolean', "Delete is core's binding alone, and the layer answers it with whether it handled it", del)
 
   // Names.
   const title = await gm.evaluate(() => ({ title: ui.controls.controls.pczm?.title, has: game.i18n.has(ui.controls.controls.pczm?.title ?? '') }))

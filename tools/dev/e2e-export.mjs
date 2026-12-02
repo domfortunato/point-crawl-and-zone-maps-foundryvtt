@@ -9,7 +9,7 @@
 // - No texture is left behind by an export.
 // - An area picked on one Scene is not the export's area on another; a pick under way ends when the
 //   Gamemaster leaves the layer.
-import { PROBE_TAG, clickAt, dragThrough, moduleWarnings, probe, probeScene, scaled, sweep, tool, until, viewScene } from './lib.mjs'
+import { PROBE_TAG, clickAt, dragThrough, moduleWarnings, probe, probeScene, scaled, sweep, tool, until } from './lib.mjs'
 
 const p = probe('dev:export', { watchdogMs: 360000 })
 
@@ -144,7 +144,9 @@ try {
     name, width: 4000, height: 2500, padding: 0, grid: { type: 0 }, navigation: false, ownership: { default: 2 }
   })).id, `${PROBE_TAG} export other`)
   p.cleanup(() => gm.evaluate(async (id) => { await game.scenes.get(id)?.delete() }, otherId))
-  await viewScene(gm, otherId)
+  // Viewed directly: lib's viewScene closes every window, this one included.
+  await gm.evaluate(async (id) => { await game.scenes.get(id).view() }, otherId)
+  await until(gm, (id) => canvas.ready && canvas.scene?.id === id, otherId, { timeout: 60000 })
   await tool(gm, 'selectObject')
   await gm.waitForTimeout(scaled(800))
   const other = await gm.evaluate(() => {
