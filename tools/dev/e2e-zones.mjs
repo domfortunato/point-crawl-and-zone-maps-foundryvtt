@@ -2,7 +2,8 @@
 // dev:zones: zone maps, as in "Using Zones instead of Battlemaps": loosely drawn regions, each with a
 // name and short tags the GM adds and removes during play.
 // - The Zone tool (Z) draws as the area tool does, a dragged rectangle or corner by corner; finishing a
-//   shape asks for the zone's name. A zone is saved as type "zone" with its points, name and tags.
+//   shape asks for the zone's name. A zone is saved as type "zone" with its points, name and tags. A
+//   drag only a few pixels high (a wobble) makes no zone and asks nothing.
 // - The name is drawn inside the zone (inside an L-shaped one too), the tags under it.
 // - The right-click menu renames a zone and adds and removes tags, each one undo step. A name typed
 //   without Enter is kept when the pointer leaves the menu and it closes. A tag the zone has already
@@ -327,6 +328,19 @@ try {
   await gm.mouse.move(5, 5, { steps: 4 })
   p.check(JSON.stringify(refused.tags) === JSON.stringify(['muddy']) && refused.field === 'MUDDY' && refused.warnings.length === 1,
     'a tag the zone has already is refused with a warning, its text left in the field', refused)
+
+  // 13. A drag only a few pixels high makes no zone, and asks for no name.
+  await tool(gm, 'drawZone')
+  await gm.evaluate(() => canvas.pczm.setSelection())
+  const zonesBefore = (await zones(gm)).length
+  await dragThrough(gm, [{ x: 300, y: 1960 }, { x: 500, y: 1962 }, { x: 700, y: 1963 }])
+  await gm.waitForTimeout(scaled(1000))
+  const thinBox = (await gm.locator('textarea.pczm-text-content').count()) > 0
+  if (thinBox) await gm.keyboard.press('Escape')
+  await gm.waitForTimeout(scaled(500))
+  const zonesAfter = (await zones(gm)).length
+  p.check(!thinBox && zonesAfter === zonesBefore, 'a drag only a few pixels high makes no zone and asks for no name', { thinBox, zonesBefore, zonesAfter })
+  await tool(gm, 'selectObject')
 
   p.check(moduleWarnings(p.warnings).length === 0, 'no deprecation warning from this module in the whole probe', moduleWarnings(p.warnings))
 } catch (err) {

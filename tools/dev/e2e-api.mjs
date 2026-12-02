@@ -5,7 +5,8 @@
 //   and Ctrl+Z takes it back.
 // - Lines, labels and waypoints link to objects by id, and follow them when they move (`update`).
 // - `hide`, `reveal` and `delete` (which pins what was linked to the deleted object) are edits too.
-// - A Scene that is not viewed can be read and edited; its map is saved without an undo record.
+// - A Scene that is not viewed can be read and edited; its map is saved without an undo record. Edits
+//   made to it at the same moment are made one after the other, so none undoes another.
 // - Hooks: `pczmReady` when the layer has drawn a Scene's map, `pczmObjectsChanged` when a map's
 //   objects change, by this API, by the tools, or by another user.
 // - A player cannot edit through the API, and data the module does not know is refused, unsaved; so is an
@@ -211,6 +212,22 @@ try {
   const otherSaved = await saved(gm, otherId)
   p.check(other.viewed === sceneId && otherSaved.some(o => o.id === other.id) && other.read.includes(other.id) && other.get === 'curiosity',
     'add and objects work on a Scene that is not viewed, by document or id', { other, otherSaved })
+  const both = await gm.evaluate(async ({ otherId, id }) => {
+    const api = game.modules.get('point-crawl-and-zone-maps').api
+    await Promise.all([
+      api.update({ id, size: 2 }, { scene: otherId }),
+      api.update({ id, color: '#ff0000' }, { scene: otherId }),
+      api.add(api.symbol({ x: 900, y: 400, symbol: 'curiosity' }), { scene: otherId })
+    ])
+    const o = api.get(id, { scene: otherId })
+    const [zone] = await api.add(api.zone({ points: [[100, 900], [600, 900], [600, 1300]], name: 'Yard' }), { scene: otherId })
+    const added = await Promise.all([api.addTag(zone, 'muddy', { scene: otherId }), api.addTag(zone, 'dark', { scene: otherId })])
+    const tags = api.get(zone, { scene: otherId })?.tags
+    await api.delete(zone, { scene: otherId })
+    return { size: o?.size, color: o?.color, count: api.objects(otherId).length, added, tags }
+  }, { otherId, id: other.id })
+  p.check(both.size === 2 && both.color === '#ff0000' && both.count === 2 && both.added.every(Boolean) && both.tags?.length === 2,
+    'edits to a Scene not viewed, made at the same moment, are all kept (two tags added at once too)', both)
   await viewScene(gm, otherId)
   const ready = await until(gm, (id) => window.__lm?.ready?.some(r => r.scene === id && r.layer), otherId)
   const shownThere = await gm.evaluate((id) => !!canvas.pczm.objects.find(o => o.id === id)?.sprite, other.id)
