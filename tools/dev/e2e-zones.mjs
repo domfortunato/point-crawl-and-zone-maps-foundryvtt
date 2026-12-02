@@ -1,0 +1,264 @@
+#!/usr/bin/env node
+// dev:zones: zone maps, as in "Using Zones instead of Battlemaps": loosely drawn regions, each with a
+// name and short tags the GM adds and removes during play.
+// - The Zone tool (Z) draws as the area tool does, a dragged rectangle or corner by corner; finishing a
+//   shape asks for the zone's name. A zone is saved as type "zone" with its points, name and tags.
+// - The name is drawn inside the zone (inside an L-shaped one too), the tags under it.
+// - The right-click menu renames a zone and adds and removes tags, each one undo step.
+// - A player sees names and tags, and a tag added in play without reloading; a hidden zone is not drawn
+//   for them and is dimmed for the GM.
+// - Hovering a zone from the token layer shows its name and tags; a linked document opens on a
+//   double-click. The API builds zones and adds and removes tags. Export draws names and tags.
+import { PROBE_TAG, clickAt, dragThrough, moduleWarnings, probe, probeScene, reload, scaled, sweep, tool, until, viewScene } from './lib.mjs'
+
+const p = probe('dev:zones', { watchdogMs: 480000 })
+const PLAYER = `${PROBE_TAG} Zones Player`
+const API = "game.modules.get('point-crawl-and-zone-maps').api"
+
+const zones = (page) => page.evaluate(() => (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).filter(o => o.type === 'zone'))
+const saved = async (page, id) => (await zones(page)).find(z => z.id === id) ?? null
+const round = (pts) => (pts ?? []).map(pt => pt.map(Math.round))
+const newZone = (page, before) => until(page, (n) => {
+  const z = (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).filter(o => o.type === 'zone')
+  return z.length > n ? z[z.length - 1] : null
+}, before, { timeout: 10000 }).catch(() => null)
+/** Type a zone's name into the box finishing a shape opens. */
+const nameBox = async (page, name) => {
+  await page.waitForSelector('textarea.pczm-text-content', { timeout: scaled(10000) })
+  await page.fill('textarea.pczm-text-content', name)
+  await page.keyboard.press('Enter')
+  await page.waitForTimeout(scaled(800))
+}
+/** What a zone draws, on this client: its name and tags text, whether they are inside it, their alpha. */
+const drawn = (page, id) => page.evaluate((id) => {
+  const z = canvas.pczm.objects.find(o => o.id === id)
+  if (!z) return null
+  const poly = z._polygon
+  const centre = (s) => s && !s.destroyed ? { x: s.x, y: s.y } : null
+  const n = centre(z.nameSprite), t = centre(z.tagsSprite)
+  return {
+    name: z.nameSprite && !z.nameSprite.destroyed ? z.nameSprite.text : null,
+    tags: z.tagsSprite && !z.tagsSprite.destroyed ? z.tagsSprite.text : null,
+    nameInside: !!n && poly.contains(n.x, n.y),
+    tagsInside: !t || poly.contains(t.x, t.y),
+    tagsBelow: !t || !n || t.y > n.y,
+    alpha: z.nameSprite && !z.nameSprite.destroyed ? z.nameSprite.alpha : null
+  }
+}, id)
+const outlines = (page) => page.evaluate(() => (canvas.pczm.drawn?.[0]?.children ?? []).filter(c => c instanceof PIXI.Graphics).length)
+const menuInput = (page, name) => page.locator(`.pczm-menu input[name="${name}"]`).first()
+/** Open the right-click menu on a zone with the select tool. */
+const openMenu = async (page, pt) => {
+  await tool(page, 'selectObject')
+  await clickAt(page, pt)
+  await clickAt(page, pt, { button: 'right' })
+  await page.waitForTimeout(scaled(400))
+}
+/** Type into one of the menu's fields and press Enter. */
+const menuEnter = async (page, name, text) => {
+  const input = menuInput(page, name)
+  await input.waitFor({ timeout: scaled(8000) })
+  await input.fill(text)
+  await input.press('Enter')
+  await page.waitForTimeout(scaled(700))
+}
+const screenOf = async (page, pt) => {
+  await page.evaluate((pt) => canvas.pan({ x: pt.x, y: pt.y, scale: 1 }), pt)
+  await page.waitForTimeout(scaled(300))
+  return page.evaluate((pt) => canvas.clientCoordinatesFromCanvas(pt), pt)
+}
+const hover = async (page, pt) => {
+  const s = await screenOf(page, pt)
+  await page.mouse.move(s.x - 40, s.y - 40)
+  await page.mouse.move(s.x, s.y, { steps: 4 })
+  await page.waitForTimeout(scaled(500))
+  return page.evaluate(() => {
+    const t = document.getElementById('tooltip')
+    return { cursor: getComputedStyle(canvas.app.view).cursor, tooltip: t?.classList.contains('active') ? t.textContent.replace(/\s+/g, ' ').trim() : null }
+  })
+}
+const openSheets = (page) => page.evaluate(() => [...foundry.applications.instances.values()]
+  .filter(a => a.rendered && a.document?.documentName === 'JournalEntry').map(a => a.document.name))
+
+try {
+  const gm = await p.gmPage()
+  await sweep(gm)
+  const docs = await gm.evaluate(async (tag) => {
+    for (const j of game.journal.filter(j => j.name.startsWith(tag))) await j.delete()
+    const entry = await foundry.documents.JournalEntry.create({ name: `${tag} Zone Notes`, ownership: { default: 2 } })
+    const [page] = await entry.createEmbeddedDocuments('JournalEntryPage', [{ name: 'The Market', type: 'text', text: { content: '<p>Stalls and awnings.</p>' } }])
+    return { page: page.uuid, entryId: entry.id }
+  }, PROBE_TAG)
+  p.cleanup(() => gm.evaluate(async (id) => { await game.journal.get(id)?.delete() }, docs.entryId))
+  const sceneId = await probeScene(p, gm, 'zones')
+  await gm.addStyleTag({ content: '#pause { display: none !important; }' })
+  await gm.evaluate(async (name) => { await foundry.documents.User.create({ name, role: 1 }) }, PLAYER)
+  p.cleanup(() => gm.evaluate(async (name) => { await game.users.getName(name)?.delete() }, PLAYER))
+
+  // 1. The tool, and its hotkey.
+  const control = await gm.evaluate(() => !!ui.controls.controls?.pczm?.tools?.drawZone)
+  p.check(control, 'the Point Crawl and Zone Maps control has a Zone tool')
+  await tool(gm, 'selectObject')
+  await gm.mouse.move(800, 500)
+  await gm.keyboard.press('z')
+  await gm.waitForTimeout(scaled(500))
+  const active = await gm.evaluate(() => game.activeTool)
+  p.check(active === 'drawZone', 'Z selects the Zone tool', active)
+  if (!control) throw new Error('there is no Zone tool')
+  await tool(gm, 'drawZone')
+
+  // 2. A dragged zone and one drawn corner by corner, each named as it is finished.
+  let n = (await zones(gm)).length
+  await dragThrough(gm, [{ x: 300, y: 300 }, { x: 700, y: 550 }, { x: 1100, y: 800 }])
+  await nameBox(gm, 'Market Square')
+  const market = await newZone(gm, n)
+  const isRect = !!market && market.points.length === 4 && new Set(market.points.map(pt => Math.round(pt[0]))).size === 2
+  p.check(isRect && market.name === 'Market Square' && market.pattern === 'solid',
+    'a dragged zone is saved as a "zone" rectangle with its name, solid by default', market && { points: round(market.points), name: market.name, pattern: market.pattern })
+
+  n = (await zones(gm)).length
+  const pentagon = [[1400, 300], [2300, 300], [2400, 600], [1900, 850], [1400, 700]]
+  await gm.evaluate(() => canvas.pczm.setSelection())
+  for (const [x, y] of pentagon.slice(0, 4)) await clickAt(gm, { x, y })
+  await clickAt(gm, { x: pentagon[4][0], y: pentagon[4][1] }, { clicks: 2 })
+  await nameBox(gm, 'The Alley')
+  const alley = await newZone(gm, n)
+  p.check(!!alley && JSON.stringify(round(alley.points)) === JSON.stringify(pentagon) && alley.name === 'The Alley',
+    'a zone drawn corner by corner is saved with exactly those corners and its name', alley && { points: round(alley.points), name: alley.name })
+  const undoSteps = await gm.evaluate(() => canvas.pczm.history?.length ?? null)
+
+  // 3. The name is drawn inside the zone, an L-shaped one included.
+  const bend = await gm.evaluate(async (api) => {
+    const a = eval(api)
+    const [id] = await a.add(a.zone({ points: [[300, 1100], [1300, 1100], [1300, 1300], [600, 1300], [600, 1900], [300, 1900]], name: 'Bend', tags: ['narrow'] }))
+    return id
+  }, API)
+  await until(gm, (id) => !!canvas.pczm.objects.find(o => o.id === id)?.nameSprite, bend)
+  const d1 = await drawn(gm, market?.id)
+  const dBend = await drawn(gm, bend)
+  p.check(d1?.name === 'Market Square' && d1.nameInside, "the zone's name is drawn inside it", d1)
+  p.check(dBend?.name === 'Bend' && dBend.nameInside && dBend.tags?.includes('narrow') && dBend.tagsInside && dBend.tagsBelow,
+    'in an L-shaped zone the name and the tags under it are drawn inside the shape', dBend)
+
+  // 4. The menu: rename, add tags, remove one; each one undo step.
+  const M = { x: 700, y: 650 }
+  await openMenu(gm, M)
+  const hasFields = (await menuInput(gm, 'zoneName').count()) > 0 && (await menuInput(gm, 'zoneTag').count()) > 0
+  p.check(hasFields, "a zone's right-click menu has a name field and a tag field")
+  if (!hasFields) throw new Error('the menu has no zone fields')
+  await menuEnter(gm, 'zoneName', 'Grand Market')
+  await until(gm, (id) => (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).find(o => o.id === id)?.name === 'Grand Market', market.id)
+  await menuEnter(gm, 'zoneTag', 'slippery')
+  await menuEnter(gm, 'zoneTag', 'objects on fire')
+  let z = await saved(gm, market.id)
+  const d2 = await drawn(gm, market.id)
+  p.check(z?.name === 'Grand Market' && JSON.stringify(z?.tags) === JSON.stringify(['slippery', 'objects on fire']) && d2?.name === 'Grand Market' && d2?.tags?.includes('slippery') && d2?.tags?.includes('objects'),
+    'the menu renames the zone and adds tags, saved and drawn', { saved: z && { name: z.name, tags: z.tags }, drawn: d2 })
+  const remove = gm.locator('.pczm-menu [data-action="removeTag"][data-tag="slippery"]').first()
+  const canRemove = await remove.count()
+  if (canRemove) await remove.click()
+  await gm.waitForTimeout(scaled(700))
+  z = await saved(gm, market.id)
+  const d3 = await drawn(gm, market.id)
+  p.check(!!canRemove && JSON.stringify(z?.tags) === JSON.stringify(['objects on fire']) && !d3?.tags?.includes('slippery'),
+    "a tag's × in the menu removes it", { tags: z?.tags, drawn: d3?.tags })
+  await gm.mouse.move(5, 5)
+  await gm.keyboard.press('Escape')
+  await gm.evaluate(async (api) => { await eval(api).undo() }, API)
+  await gm.waitForTimeout(scaled(500))
+  const u1 = (await saved(gm, market.id))?.tags
+  await gm.evaluate(async (api) => { await eval(api).undo() }, API)
+  await gm.waitForTimeout(scaled(500))
+  const u2 = (await saved(gm, market.id))?.tags
+  await gm.evaluate(async (api) => { const a = eval(api); await a.redo(); await a.redo() }, API)
+  await gm.waitForTimeout(scaled(500))
+  const r2 = (await saved(gm, market.id))?.tags
+  p.check(JSON.stringify(u1) === JSON.stringify(['slippery', 'objects on fire']) && JSON.stringify(u2) === JSON.stringify(['slippery']) && JSON.stringify(r2) === JSON.stringify(['objects on fire']),
+    'each tag change is one undo step, and redo makes them again', { u1, u2, r2, undoSteps })
+
+  // 5. A player sees names and tags, and a tag added in play without reloading.
+  const pl = await p.pageAs(PLAYER)
+  await viewScene(pl, sceneId)
+  await until(pl, (id) => !!canvas.pczm?.objects?.find(o => o.id === id)?.nameSprite, market.id, { timeout: 20000 })
+  const pd = await drawn(pl, market.id)
+  p.check(pd?.name === 'Grand Market' && pd?.tags?.includes('objects'), 'a player sees the zone\'s name and tags', pd)
+  await gm.evaluate(async ({ api, id }) => { await eval(api).addTag(id, 'dark') }, { api: API, id: market.id })
+  const live = await until(pl, (id) => {
+    const z = canvas.pczm.objects.find(o => o.id === id)
+    return z?.tags?.includes('dark') && z.tagsSprite?.text?.includes('dark')
+  }, market.id, { timeout: 15000 })
+  p.check(!!live, 'a tag the GM adds in play appears for the player without a reload')
+
+  // 6. A hidden zone: not drawn for the player, dimmed for the GM.
+  const plOutlines = await outlines(pl)
+  await gm.evaluate(async ({ api, id }) => { await eval(api).hide(id) }, { api: API, id: alley.id })
+  await until(pl, (id) => canvas.pczm.objects.find(o => o.id === id)?.isRevealed === false, alley.id)
+  await pl.waitForTimeout(scaled(400))
+  const plHidden = await drawn(pl, alley.id)
+  const plOutlinesHidden = await outlines(pl)
+  const gmHidden = await drawn(gm, alley.id)
+  p.check(plHidden?.name === null && plOutlinesHidden === plOutlines - 1, 'a hidden zone is not drawn for the player, name nor outline', { plHidden, plOutlines, plOutlinesHidden })
+  p.check(gmHidden?.name === 'The Alley' && gmHidden.alpha < 1, 'a hidden zone is dimmed for the GM', gmHidden)
+
+  // 7. Hover from the token layer, and a linked document.
+  await gm.evaluate(async ({ api, id, uuid }) => { await eval(api).update({ id, link: uuid }) }, { api: API, id: market.id, uuid: docs.page })
+  await until(pl, ({ id, uuid }) => canvas.pczm.objects.find(o => o.id === id)?.link === uuid, { id: market.id, uuid: docs.page })
+  const H = { x: 450, y: 420 }
+  const h = await hover(pl, H)
+  p.check(!!h.tooltip && h.tooltip.includes('Grand Market') && h.tooltip.includes('objects on fire') && h.tooltip.includes('dark') && h.tooltip.includes('The Market') && h.cursor === 'pointer',
+    "hovering the zone from the token layer shows its name, its tags and the linked page's name, with a pointer", h)
+  const s = await screenOf(pl, H)
+  await pl.mouse.dblclick(s.x, s.y)
+  const opened = await until(pl, (name) => [...foundry.applications.instances.values()].some(a => a.rendered && a.document?.name === name), `${PROBE_TAG} Zone Notes`)
+  p.check(!!opened, "a double-click on the zone opens the linked journal for the player", await openSheets(pl))
+  const hHidden = await hover(pl, { x: 1700, y: 500 })
+  p.check(hHidden.tooltip === null, 'a hidden zone shows the player no tooltip', hHidden)
+
+  // 8. The API builds zones and adds and removes tags (trimmed, no blanks, no repeats); a reload keeps everything.
+  const tagsApi = await gm.evaluate(async ({ api, id }) => {
+    const a = eval(api)
+    await a.addTag(id, '  muddy  ')
+    await a.addTag(id, 'muddy')
+    await a.addTag(id, '   ')
+    await a.removeTag(id, 'narrow')
+    return (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).find(o => o.id === id)?.tags
+  }, { api: API, id: bend })
+  p.check(JSON.stringify(tagsApi) === JSON.stringify(['muddy']), 'the API adds a tag (trimmed, once, never blank) and removes one', tagsApi)
+  await reload(gm)
+  await viewScene(gm, sceneId)
+  await until(gm, (id) => !!canvas.pczm.objects.find(o => o.id === id)?.nameSprite, market.id, { timeout: 20000 })
+  const after = await gm.evaluate(() => canvas.pczm.objects.filter(o => o.constructor.type === 'zone').map(z => ({ name: z.name, tags: z.tags, link: z.link ?? null })))
+  const kept = after.find(z => z.name === 'Grand Market')
+  p.check(after.length === 3 && JSON.stringify(kept?.tags) === JSON.stringify(['objects on fire', 'dark']) && kept?.link === docs.page && after.some(z => z.name === 'Bend' && z.tags?.[0] === 'muddy'),
+    'after a reload the zones keep their names, tags and link', after)
+  const layers = await gm.evaluate((id) => ({ group: canvas.pczm.constructor.groupOf(canvas.pczm.objects.find(o => o.id === id)), groups: canvas.pczm.constructor.Groups }), market.id)
+  p.check(layers.group === 'zones' && layers.groups.includes('zones'), 'zones are a group of their own in the Layers window', layers)
+
+  // 9. Export draws the name and the tags (opaque text over the zone's 35% fill).
+  await gm.evaluate(async ({ api, id }) => { await eval(api).update({ id, color: '#ff0000' }) }, { api: API, id: market.id })
+  await gm.waitForTimeout(scaled(600))
+  const ex = await gm.evaluate(async ({ api, id }) => {
+    const z = canvas.pczm.objects.find(o => o.id === id)
+    const count = async (sprite) => {
+      if (!sprite) return -1
+      const b = sprite.getLocalBounds()
+      const rect = { x: sprite.x + b.x, y: sprite.y + b.y, width: b.width, height: b.height }
+      const blob = await eval(api).exportImage({ rect })
+      const bmp = await createImageBitmap(blob)
+      const c = new OffscreenCanvas(bmp.width, bmp.height)
+      const ctx = c.getContext('2d')
+      ctx.drawImage(bmp, 0, 0)
+      const d = ctx.getImageData(0, 0, bmp.width, bmp.height).data
+      let opaque = 0
+      for (let i = 3; i < d.length; i += 4) if (d[i] > 200) opaque++
+      return opaque
+    }
+    return { name: await count(z?.nameSprite), tags: await count(z?.tagsSprite) }
+  }, { api: API, id: market.id })
+  p.check(ex.name > 50 && ex.tags > 50, "an export draws the zone's name and tags", ex)
+
+  p.check(moduleWarnings(p.warnings).length === 0, 'no deprecation warning from this module in the whole probe', moduleWarnings(p.warnings))
+} catch (err) {
+  await p.threw(err)
+}
+await p.finish()
