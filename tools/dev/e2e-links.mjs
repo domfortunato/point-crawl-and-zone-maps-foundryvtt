@@ -40,7 +40,10 @@ const hover = async (page, pt) => {
 }
 const openSheets = (page) => page.evaluate(() => [...foundry.applications.instances.values()]
   .filter(a => a.rendered && a.document?.documentName === 'JournalEntry').map(a => a.document.name))
+// Two frames first: a journal sheet's heading observer (core) reports on the next frame, and reads
+// `this.element`, which is null once the sheet is closed. Closed in the frame it opened in, it threw.
 const closeSheets = (page) => page.evaluate(async () => {
+  for (let i = 0; i < 2; i++) await new Promise(resolve => requestAnimationFrame(resolve))
   for (const a of [...foundry.applications.instances.values()]) if (a.rendered && a.document) await a.close({ animate: false })
 })
 const savedLink = (page, type) => page.evaluate((type) => (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).find(o => o.type === type)?.link ?? null, type)
