@@ -4,7 +4,8 @@
 // - The Zone tool (Z) draws as the area tool does, a dragged rectangle or corner by corner; finishing a
 //   shape asks for the zone's name. A zone is saved as type "zone" with its points, name and tags.
 // - The name is drawn inside the zone (inside an L-shaped one too), the tags under it.
-// - The right-click menu renames a zone and adds and removes tags, each one undo step.
+// - The right-click menu renames a zone and adds and removes tags, each one undo step. A name typed
+//   without Enter is kept when the pointer leaves the menu and it closes.
 // - A player sees names and tags, and a tag added in play without reloading; a hidden zone is not drawn
 //   for them and is dimmed for the GM.
 // - Hovering a zone from the token layer shows its name and tags; a linked document opens on a
@@ -289,6 +290,24 @@ try {
   p.check(one(got.early, pk.early) && one(got.late, pk.late), 'a click on a label inside a zone picks the label, drawn before or after the zone', got)
   p.check(one(got.road, pk.road), 'a click on a line inside a zone picks the line', got.road)
   p.check(one(got.overlap, pk.shed) && one(got.yard, pk.yard), 'of overlapping zones the topmost is picked; elsewhere in it, the zone', got)
+
+  // 11. A name typed in the menu without Enter is kept when the pointer leaves the menu and it closes.
+  await openMenu(gm, { x: 2100, y: 1200 })
+  const leaveField = menuInput(gm, 'zoneName')
+  const hasLeaveField = await leaveField.waitFor({ timeout: scaled(8000) }).then(() => true, () => false)
+  if (hasLeaveField) {
+    await leaveField.hover()
+    await leaveField.fill('Back Yard')
+    await gm.mouse.move(5, 5, { steps: 4 })
+    await gm.waitForTimeout(scaled(800))
+  }
+  const left = {
+    menuOpen: (await gm.locator('.pczm-menu').count()) > 0,
+    saved: (await saved(gm, pk.yard))?.name ?? null,
+    drawn: (await drawn(gm, pk.yard))?.name ?? null
+  }
+  p.check(hasLeaveField && !left.menuOpen && left.saved === 'Back Yard' && left.drawn === 'Back Yard',
+    'a name typed in the menu without Enter is saved when the pointer leaves the menu', left)
 
   p.check(moduleWarnings(p.warnings).length === 0, 'no deprecation warning from this module in the whole probe', moduleWarnings(p.warnings))
 } catch (err) {

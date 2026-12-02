@@ -8,7 +8,8 @@
 //   too. A toggle flips its setting; a button runs (Layers opens its window).
 // - On another layer the palette goes and the tools column is back; back on Point Crawl and Zone Maps it returns.
 // - It is dragged by its header and stays there after a reload. Closing it turns the setting off.
-import { moduleWarnings, probe, probeScene, reload, scaled, sweep, tool, until, viewScene } from './lib.mjs'
+// - Escape leaves it open and does what it does on the layer: an area drawn corner by corner is dropped.
+import { clickAt, moduleWarnings, probe, probeScene, reload, scaled, sweep, tool, until, viewScene } from './lib.mjs'
 
 const p = probe('dev:palette', { watchdogMs: 300000 })
 
@@ -94,6 +95,29 @@ try {
   const kept = await gm.evaluate(() => { const r = document.querySelector('#pczm-palette').getBoundingClientRect(); return { left: Math.round(r.left), top: Math.round(r.top) } })
   p.check(Math.abs(moved.left - box.x - 200) < 40 && Math.abs(kept.left - moved.left) <= 4 && Math.abs(kept.top - moved.top) <= 4,
     'dragged by its header, the palette stays where it was put after a reload', { box: { x: Math.round(box.x), y: Math.round(box.y) }, moved, kept })
+
+  // Escape leaves the palette open, and reaches the layer: an area being drawn corner by corner is dropped.
+  await tool(gm, 'drawArea')
+  await clickAt(gm, { x: 1200, y: 900 })
+  await clickAt(gm, { x: 1500, y: 900 })
+  const drafting = await gm.evaluate(() => !!canvas.pczm.tools.drawArea?.drafting)
+  await gm.keyboard.press('Escape')
+  await gm.waitForTimeout(scaled(600))
+  const esc = {
+    drafting,
+    dropped: await gm.evaluate(() => !canvas.pczm.tools.drawArea?.drafting),
+    palette: await visible(gm),
+    setting: await gm.evaluate(() => game.settings.get('point-crawl-and-zone-maps', 'floatingPalette')),
+    menu: await gm.evaluate(() => !!ui.menu?.rendered)
+  }
+  if (esc.menu) await gm.keyboard.press('Escape')
+  p.check(esc.drafting && esc.dropped && esc.palette && esc.setting === true && !esc.menu,
+    'Escape leaves the palette open and drops an area being drawn corner by corner', esc)
+  await tool(gm, 'selectObject')
+  if (!esc.palette || esc.setting !== true) {
+    await setPalette(gm, true)
+    await until(gm, () => !!document.querySelector('#pczm-palette'))
+  }
 
   // Closing it turns it off.
   await gm.locator('#pczm-palette [data-action="close"]').first().click()

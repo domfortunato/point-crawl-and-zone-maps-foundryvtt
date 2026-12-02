@@ -9,6 +9,8 @@
 //   has map notes toggled off.
 // - Hover tooltips (7.3): hovering a symbol or line with labels shows their text, so a crowded map can
 //   be read; a hidden label's text is not shown.
+// - Links into a compendium the player may see: an entry and a page, neither loaded yet, show their
+//   name and open on a double-click.
 import { PROBE_TAG, clickAt, moduleWarnings, probe, probeScene, reload, scaled, sweep, tool, until, viewScene, writeLabel } from './lib.mjs'
 
 const p = probe('dev:links', { watchdogMs: 400000 })
@@ -54,6 +56,18 @@ try {
     return { open: open.uuid, page: page.uuid, secret: secret.uuid, openId: open.id, secretId: secret.id }
   }, PROBE_TAG)
   p.cleanup(() => gm.evaluate(async (ids) => { for (const id of ids) await game.journal.get(id)?.delete() }, [docs.openId, docs.secretId]))
+  const lore = await gm.evaluate(async (tag) => {
+    const { CompendiumCollection } = foundry.documents.collections
+    for (const old of game.packs.filter(k => k.metadata.label.startsWith(tag))) await old.deleteCompendium()
+    const pack = await CompendiumCollection.createCompendium({ type: 'JournalEntry', label: `${tag} Lore` })
+    await pack.configure({ ownership: { PLAYER: 'OBSERVER', ASSISTANT: 'OWNER' }, locked: false })
+    const [book, atlas] = await foundry.documents.JournalEntry.create([
+      { name: 'Lore Book', pages: [{ name: 'Duskmoor', type: 'text', text: { content: '<p>A moor at dusk.</p>' } }] },
+      { name: 'Atlas', pages: [{ name: 'Roads', type: 'text', text: { content: '<p>The roads.</p>' } }] }
+    ], { pack: pack.collection })
+    return { pack: pack.collection, page: book.pages.contents[0].uuid, atlas: atlas.uuid }
+  }, PROBE_TAG)
+  p.cleanup(() => gm.evaluate(async (id) => { await game.packs.get(id)?.deleteCompendium() }, lore.pack))
   const sceneId = await probeScene(p, gm, 'links')
   await gm.evaluate(async (name) => { await foundry.documents.User.create({ name, role: 1 }) }, PLAYER)
   p.cleanup(() => gm.evaluate(async (name) => { await game.users.getName(name)?.delete() }, PLAYER))
@@ -150,6 +164,31 @@ try {
   await pl.evaluate(async () => { await game.settings.set('core', 'notesDisplayToggle', true) })
   h = await hover(pl, SYMBOL)
   p.check(h.tooltip === 'Greyhaven', 'toggled back on, it shows again', h)
+
+  // Links into a compendium the player may see, its documents not loaded on the player's client.
+  const PAGE = { x: 2400, y: 800 }, ATLAS = { x: 2400, y: 1300 }
+  const packIds = await gm.evaluate(async (lore) => {
+    const api = game.modules.get('point-crawl-and-zone-maps').api
+    return api.add([api.symbol({ x: 2400, y: 800, link: lore.page }), api.symbol({ x: 2400, y: 1300, link: lore.atlas })])
+  }, lore)
+  await until(pl, (ids) => ids.every(id => !!canvas.pczm.objects.find(o => o.id === id)?.sprite), packIds, { timeout: 15000 })
+  const unloaded = await pl.evaluate((pack) => game.packs.get(pack)?.contents?.length ?? null, lore.pack)
+  h = await hover(pl, PAGE)
+  s = await screenOf(pl, PAGE)
+  await pl.mouse.dblclick(s.x, s.y)
+  const pageOpened = await until(pl, () => [...foundry.applications.instances.values()].some(a => a.rendered && a.document?.name === 'Lore Book' && a.element?.textContent?.includes('A moor at dusk.')), null, { timeout: 10000 }).catch(() => false)
+  p.check(unloaded === 0 && h.cursor === 'pointer' && !!h.tooltip && !!pageOpened,
+    'a link to a page in a compendium shows a pointer and a name, and a double-click opens the journal at that page', { unloaded, h, opened: !!pageOpened, sheets: await openSheets(pl) })
+  await closeSheets(pl)
+  h = await hover(pl, ATLAS)
+  s = await screenOf(pl, ATLAS)
+  await pl.mouse.dblclick(s.x, s.y)
+  const atlasOpened = await until(pl, () => [...foundry.applications.instances.values()].some(a => a.rendered && a.document?.name === 'Atlas'), null, { timeout: 10000 }).catch(() => false)
+  p.check(h.cursor === 'pointer' && h.tooltip === 'Atlas' && !!atlasOpened,
+    "a link to a compendium entry shows the entry's name, and a double-click opens it", { h, opened: !!atlasOpened })
+  await closeSheets(pl)
+  await gm.evaluate(async (ids) => { await game.modules.get('point-crawl-and-zone-maps').api.delete(ids) }, packIds)
+  await until(pl, (ids) => !canvas.pczm.objects.some(o => ids.includes(o.id)), packIds)
 
   // Hidden: nothing for the player.
   await gm.evaluate(async () => {
