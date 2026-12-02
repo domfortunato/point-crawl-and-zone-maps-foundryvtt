@@ -756,7 +756,12 @@ export class MapLayer extends layers.InteractionLayer {
         const selection = this.selection;
         if (!selection.length) return false;
         MapClipboard.objects = MapClipboard.copyOf(this, selection);
-        ui.notifications.info(game.i18n.format("pczm.ui.copied", { count: selection.length }));
+        // The Paste key as bound (core's; Cmd on a Mac, or rebound).
+        const binding = game.keybindings.get("core", "paste")?.[0];
+        const key = binding ? foundry.applications.sidebar.apps.ControlsConfig.humanizeBinding(binding) : game.i18n.localize("pczm.ui.pasteKey");
+        ui.notifications.info(selection.length === 1
+            ? game.i18n.format("pczm.ui.copiedOne", { key })
+            : game.i18n.format("pczm.ui.copied", { count: selection.length, key }));
         return true;
     }
 
