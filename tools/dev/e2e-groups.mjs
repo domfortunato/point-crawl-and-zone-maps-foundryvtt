@@ -7,6 +7,8 @@
 // - Locking lines keeps them drawn but unclickable: a click on one selects nothing, a box over a line
 //   and a symbol selects the symbol only, and the adjust tool doesn't grab its ends.
 // - Hiding or locking a group deselects its objects. The state survives a reload.
+// - A hidden group keeps no destroyed sprite: hover from the token layer and a label's snap to a hidden
+//   symbol throw nothing.
 import { PROBE_TAG, clickAt, dragThrough, moduleWarnings, probe, probeScene, reload, scaled, sweep, tool, until, viewScene } from './lib.mjs'
 
 const p = probe('dev:groups', { watchdogMs: 360000 })
@@ -136,6 +138,49 @@ try {
   await closeLayers(gm)
   await clickAt(gm, { x: 850, y: LINE_Y })
   p.check(JSON.stringify(await selected(gm)) === JSON.stringify([ids.line]), 'unlocked, a click selects the line again', await selected(gm))
+
+  // A hidden group keeps nothing of its last drawing: hovering from the token layer with map notes
+  // shown, and a label snapped to a hidden symbol, read no destroyed sprite.
+  const notes = await gm.evaluate(() => game.settings.get('core', 'notesDisplayToggle'))
+  p.cleanup(() => gm.evaluate((v) => game.settings.set('core', 'notesDisplayToggle', v), notes).catch(() => {}))
+  const label = await gm.evaluate(async (sym) => {
+    const api = game.modules.get('point-crawl-and-zone-maps').api
+    const [id] = await api.add(api.label({ text: 'Fort', on: sym }))
+    return id
+  }, ids.sym)
+  await until(gm, (id) => !!canvas.pczm.objects.find(o => o.id === id)?.sprite, label)
+  await gm.evaluate(async () => {
+    await canvas.pczm.setGroup('symbols', 'hidden', true)
+    await canvas.pczm.setGroup('labels', 'hidden', true)
+    await game.settings.set('core', 'notesDisplayToggle', true)
+    canvas.tokens.activate()
+  })
+  await gm.waitForTimeout(scaled(600))
+  const stale = await gm.evaluate(({ sym, label }) => {
+    const L = canvas.pczm
+    const s = L.objects.find(o => o.id === sym)
+    const t = L.objects.find(o => o.id === label)
+    const out = { symbol: !!s.sprite?.destroyed, label: !!t.sprite?.destroyed, errors: [] }
+    const pt = s.point.point
+    for (const [what, fn] of [['hover', () => L.links.hoverAt(pt)], ['linkable', () => L.links.linkableAt(pt)], ['textAscent', () => s.textAscent]]) {
+      try { fn() } catch (e) { out.errors.push(`${what}: ${String(e?.message ?? e)}`) }
+    }
+    return out
+  }, { sym: ids.sym, label })
+  p.check(!stale.symbol && !stale.label, 'a hidden symbol and label hold no destroyed sprite', stale)
+  p.check(stale.errors.length === 0, 'hovering a hidden symbol and snapping a label to it throw nothing', stale.errors)
+  const before = p.errors.length
+  const sc = await gm.evaluate((pt) => { canvas.pan({ x: pt.x, y: pt.y, scale: 1 }); return canvas.clientCoordinatesFromCanvas(pt) }, SYMBOL)
+  await gm.waitForTimeout(scaled(300))
+  await gm.mouse.move(sc.x - 60, sc.y - 60)
+  await gm.mouse.move(sc.x, sc.y, { steps: 6 })
+  await gm.mouse.move(sc.x + 60, sc.y + 20, { steps: 6 })
+  await gm.waitForTimeout(scaled(400))
+  p.check(p.errors.length === before, 'moving the pointer over hidden symbols from the token layer raises no error', p.errors.slice(before))
+  await gm.evaluate(async () => {
+    await game.settings.set('point-crawl-and-zone-maps', 'groups', { hidden: [], locked: [] })
+  })
+  await tool(gm, 'selectObject')
 
   p.check(moduleWarnings(p.warnings).length === 0, 'no deprecation warning from this module in the whole probe', moduleWarnings(p.warnings))
 } catch (err) {
