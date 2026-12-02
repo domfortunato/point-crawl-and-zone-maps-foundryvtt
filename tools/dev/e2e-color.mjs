@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// dev:color: any content colour (ROADMAP.md, feature 1). The scene settings take a colour instead of
+// dev:color: any content color (ROADMAP.md, feature 1). The scene settings take a color instead of
 // black or white. A Gamemaster picks one in the settings window, and the map's symbols, lines, labels
 // and areas are drawn in it: read back from the pixels the layer rendered, not from its settings. The
-// colour is saved in the Scene's flag, with the nearest of black and white beside it for builds that
-// know only those, and survives a reload. A player is shown the same colour, and a change reaches the
+// color is saved in the Scene's flag, with the nearest of black and white beside it for builds that
+// know only those, and survives a reload. A player is shown the same color, and a change reaches the
 // player without a reload. A map saved before the setting existed keeps its black or white. When the
-// colour is the selection colour, selection shows in another.
+// color is the selection color, selection shows in another.
 import { PROBE_TAG, at, clickAt, dragThrough, moduleWarnings, probe, probeScene, reload, sweep, tool, until, viewScene, writeLabel } from './lib.mjs'
 
 const p = probe('dev:color', { watchdogMs: 400000 })
@@ -16,13 +16,13 @@ const BLUE = '#3060a0' // dark
 
 /**
  * Per object type on a page, the opaque pixels the layer rendered around one object of that type, and
- * how many are the wanted colour. Selection is cleared first, so nothing is in the selection colour.
+ * how many are the wanted color. Selection is cleared first, so nothing is in the selection color.
  */
-const rendered = (page, colour) => page.evaluate((colour) => {
+const rendered = (page, color) => page.evaluate((color) => {
   const L = canvas.pczm
   L.setSelection()
   L.redraw()
-  const want = [1, 3, 5].map(i => parseInt(colour.slice(i, i + 2), 16))
+  const want = [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16))
   const near = (pt, r) => {
     const rect = new PIXI.Rectangle(Math.round(pt[0] - r), Math.round(pt[1] - r), 2 * r, 2 * r)
     const px = canvas.app.renderer.extract.pixels(L.renderTexture, rect)
@@ -43,8 +43,8 @@ const rendered = (page, colour) => page.evaluate((colour) => {
     text: of('text')?.sprite ? near([of('text').sprite.x, of('text').sprite.y], 24) : null,
     area: of('area')?.points ? near(of('area').points[0], 8) : null
   }
-}, colour)
-/** Every sampled type has opaque pixels, and most of them are the colour. */
+}, color)
+/** Every sampled type has opaque pixels, and most of them are the color. */
 const allIn = (r, types = ['symbol', 'line', 'text', 'area']) =>
   types.every(t => r[t] && r[t].opaque > 0 && r[t].match >= r[t].opaque * 0.6)
 const saved = (page) => page.evaluate(() => {
@@ -60,14 +60,14 @@ const openSettings = async (page) => {
 const closeSettings = (page) => page.evaluate(async () => {
   for (const app of [...foundry.applications.instances.values()]) if (app.id === 'pczm-scene-properties') await app.close({ animate: false })
 })
-/** Pick a colour in the open settings window, as the picker does; false when it has no colour field. */
-const pickColour = (page, colour) => page.evaluate(({ FORM, colour }) => {
+/** Pick a color in the open settings window, as the picker does; false when it has no color field. */
+const pickColor = (page, color) => page.evaluate(({ FORM, color }) => {
   const el = document.querySelector(`${FORM} color-picker[name="color"]`)
   if (!el) return false
-  el.value = colour
+  el.value = color
   return true
-}, { FORM, colour })
-const savedAs = (page, colour) => until(page, (c) => canvas.pczm.constructor.readFlag(canvas.scene)?.color === c, colour)
+}, { FORM, color })
+const savedAs = (page, color) => until(page, (c) => canvas.pczm.constructor.readFlag(canvas.scene)?.color === c, color)
 
 try {
   const gm = await p.gmPage()
@@ -91,47 +91,47 @@ try {
   const w0 = p.warnings.length
   await openSettings(gm)
   const field = await gm.evaluate((FORM) => document.querySelector(`${FORM} color-picker[name="color"]`)?.value ?? null, FORM)
-  p.check(field === '#000000', 'the settings window has a colour field, black for a new map', field)
-  p.check(await pickColour(gm, TEAL), 'a colour can be picked in it')
+  p.check(field === '#000000', 'the settings window has a color field, black for a new map', field)
+  p.check(await pickColor(gm, TEAL), 'a color can be picked in it')
   let s = (await savedAs(gm, TEAL)) && await saved(gm)
-  p.check(s && s.color === TEAL, "the picked colour is saved in the Scene's flag", s || await saved(gm))
+  p.check(s && s.color === TEAL, "the picked color is saved in the Scene's flag", s || await saved(gm))
   p.check(s && s.isLightMode === true, 'beside it, white is saved as its nearest of black and white, for older builds', s || await saved(gm))
   await closeSettings(gm)
   p.check(moduleWarnings(p.warnings, w0).length === 0, 'the settings window raises no deprecation warning from this module', moduleWarnings(p.warnings, w0))
 
   r = await rendered(gm, TEAL)
-  p.check(allIn(r, ['symbol']), 'the symbol is drawn in the colour', r.symbol)
-  p.check(allIn(r, ['line']), 'the line is drawn in the colour', r.line)
-  p.check(allIn(r, ['text']), 'the label is drawn in the colour', r.text)
-  p.check(allIn(r, ['area']), "the area's outline is drawn in the colour", r.area)
+  p.check(allIn(r, ['symbol']), 'the symbol is drawn in the color', r.symbol)
+  p.check(allIn(r, ['line']), 'the line is drawn in the color', r.line)
+  p.check(allIn(r, ['text']), 'the label is drawn in the color', r.text)
+  p.check(allIn(r, ['area']), "the area's outline is drawn in the color", r.area)
 
   // A reload brings the canvas back to the active Scene, and the probe's own is only viewed: view it again.
   await reload(gm)
   await viewScene(gm, sceneId)
   r = await rendered(gm, TEAL)
-  p.check(allIn(r), 'after a reload the map is still drawn in the colour', r)
+  p.check(allIn(r), 'after a reload the map is still drawn in the color', r)
 
   const pl = await p.pageAs(PLAYER)
   await viewScene(pl, sceneId)
   await until(pl, () => canvas.pczm?.objects?.length === 4, null, { timeout: 20000 })
   r = await rendered(pl, TEAL)
-  p.check(allIn(r), 'a player is shown the map in the colour', r)
+  p.check(allIn(r), 'a player is shown the map in the color', r)
 
   // Changed while the player watches: their client redraws from the Scene update.
   await openSettings(gm)
-  await pickColour(gm, BLUE)
+  await pickColor(gm, BLUE)
   await savedAs(gm, BLUE)
   await closeSettings(gm)
   s = await saved(gm)
-  p.check(s.color === BLUE && s.isLightMode === false, 'a dark colour saves black as its nearest', s)
+  p.check(s.color === BLUE && s.isLightMode === false, 'a dark color saves black as its nearest', s)
   const live = await until(pl, (c) => canvas.pczm.color === c, BLUE, { timeout: 15000 })
   r = await rendered(pl, BLUE)
-  p.check(!!live && allIn(r), "a new colour reaches the player's canvas without a reload", r)
+  p.check(!!live && allIn(r), "a new color reaches the player's canvas without a reload", r)
 
-  // When the content is the selection colour, selection must still show.
+  // When the content is the selection color, selection must still show.
   await openSettings(gm)
   const controlled = await gm.evaluate(() => '#' + CONFIG.Canvas.dispositionColors.CONTROLLED.toString(16).padStart(6, '0'))
-  await pickColour(gm, controlled)
+  await pickColor(gm, controlled)
   await savedAs(gm, controlled)
   await closeSettings(gm)
   const sel = await gm.evaluate(() => {
@@ -140,9 +140,9 @@ try {
     const [a, b] = [rgb(L._objectColorHex), rgb(L._selectionColorHex)]
     return { content: L._objectColorHex, selection: L._selectionColorHex, distance: Math.hypot(...a.map((v, i) => v - b[i])) }
   })
-  p.check(sel.distance > 0.3, 'with the content in the selection colour, selection shows in another colour', sel)
+  p.check(sel.distance > 0.3, 'with the content in the selection color, selection shows in another color', sel)
 
-  // A map saved before the setting: black or white only, no colour.
+  // A map saved before the setting: black or white only, no color.
   const oldId = await gm.evaluate(async (name) => {
     const scene = await foundry.documents.Scene.create({
       name, width: 3000, height: 2000, padding: 0, grid: { type: 0 }, navigation: false, ownership: { default: 2 },

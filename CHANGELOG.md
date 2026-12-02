@@ -9,7 +9,7 @@ below and publishes it as the release's notes, so write it before releasing.
   can be installed beside it.
 - **Point crawls**, as before: lines (straight or freehand), symbols, waypoints, areas, labels and
   images; snapping and linking; hiding and revealing; themes (fantasy, sci-fi, terminal), a halo
-  and per-object colours and sizes; document links and hover tooltips; travel routes; undo, redo,
+  and per-object colors and sizes; document links and hover tooltips; travel routes; undo, redo,
   copy and paste; a Layers window, a floating tool palette, export to PNG, WebP or PDF, and a
   scripting API.
 - **Zone maps.** A new **Zone** tool (Z) draws named zones, each with up to 12 short tags. The name

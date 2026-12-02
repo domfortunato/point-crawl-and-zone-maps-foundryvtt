@@ -6,7 +6,7 @@ export interface ObjectData {
     id: string;
     type: string;
     isRevealed: boolean;
-    /** A colour of its own (#rrggbb); null or absent: the scene's content colour. */
+    /** A color of its own (#rrggbb); null or absent: the scene's content color. */
     color?: string | null;
     /** Drawing order, lowest first; set once when the object is made. */
     sort?: number;
@@ -18,13 +18,13 @@ export interface ObjectDrawLayers {
     areas?: any;
     lines?: any;
     footprints?: any;
-    // Halos behind revealed and hidden symbols, each painted in the halo colour as a whole.
+    // Halos behind revealed and hidden symbols, each painted in the halo color as a whole.
     halos?: any;
     hiddenHalos?: any;
-    // Symbols in the map colour and in the selection colour: each container is tinted as a whole.
+    // Symbols in the map color and in the selection color: each container is tinted as a whole.
     symbols?: any;
     selectedSymbols?: any;
-    /** The container for the next symbol in drawing order, in its own colour or (null) the map's: runs of one colour, each tinted as a whole. */
+    /** The container for the next symbol in drawing order, in its own color or (null) the map's: runs of one color, each tinted as a whole. */
     /** Areas drawn over the lines (still under symbols and labels). */
     overAreas?: any;
     tinted?: (color: string | null) => any;
@@ -44,15 +44,15 @@ export class ObjectType {
     isSelected = false;
     isRevealed = false;
     sort = 0;
-    /** A colour of its own (#rrggbb), or null for the scene's content colour. */
+    /** A color of its own (#rrggbb), or null for the scene's content color. */
     color: string | null = null;
 
-    /** Whether this type takes a colour of its own (lines, symbols, waypoints, areas, labels; not images). */
+    /** Whether this type takes a color of its own (lines, symbols, waypoints, areas, labels; not images). */
     get colorable(): boolean {
         return false;
     }
 
-    /** A saved colour, or null when there is none or it is not a #rrggbb colour. */
+    /** A saved color, or null when there is none or it is not a #rrggbb color. */
     static colorOf(value: any): string | null {
         return typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value) ? value.toLowerCase() : null;
     }
@@ -126,7 +126,7 @@ export class ObjectType {
             type: (this.constructor as typeof ObjectType).type,
             isRevealed: this.isRevealed,
             sort: this.sort,
-            // Null when it follows the scene's colour: a save merges each object into the saved one.
+            // Null when it follows the scene's color: a save merges each object into the saved one.
             ...(this.colorable ? { color: this.color } : {})
         };
     }

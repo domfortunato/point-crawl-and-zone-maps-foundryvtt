@@ -199,7 +199,7 @@ try {
   }
   const b = await gm.evaluate(() => ({ saved: canvas.pczm.constructor.readFlag(canvas.scene)?.color ?? null, shown: canvas.pczm.color }))
   p.check(stillOpen, 'the settings window is still open after another Scene is viewed', stillOpen)
-  p.check(b.saved !== '#00aa00' && b.shown !== '#00aa00', "and a change in it never gives that Scene the first Scene's colour", b)
+  p.check(b.saved !== '#00aa00' && b.shown !== '#00aa00', "and a change in it never gives that Scene the first Scene's color", b)
   await gm.evaluate(async () => { for (const app of [...foundry.applications.instances.values()]) if (app.id === 'pczm-scene-properties') await app.close({ animate: false }) })
 } catch (err) {
   await p.threw(err)

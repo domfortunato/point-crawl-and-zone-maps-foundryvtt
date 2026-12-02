@@ -2,8 +2,8 @@ import { ColorOption } from "../apps/context-menu.js";
 import { ObjectType } from "./object.js";
 
 /**
- * Per-object colours (the right-click menu's row of colours). An object with no colour of its own
- * (null) is drawn in the scene's content colour and follows it when it changes.
+ * Per-object colors (the right-click menu's row of colors). An object with no color of its own
+ * (null) is drawn in the scene's content color and follows it when it changes.
  */
 export function colorOption(layer: any, selection: ObjectType[]): ColorOption | undefined {
     const colorable = selection.filter(o => o.colorable);
@@ -25,7 +25,7 @@ export function colorOption(layer: any, selection: ObjectType[]): ColorOption | 
     };
 }
 
-/** Give objects a colour (null: the scene's), as one edit. */
+/** Give objects a color (null: the scene's), as one edit. */
 export function setColor(layer: any, objects: ObjectType[], color: string | null) {
     const c = color === null ? null : ObjectType.colorOf(color);
     if (color !== null && !c) return;
@@ -36,7 +36,7 @@ export function setColor(layer: any, objects: ObjectType[], color: string | null
     layer.redraw();
 }
 
-/** Ask for any colour (a dialog: the browser's own picker would close the menu), and give it. */
+/** Ask for any color (a dialog: the browser's own picker would close the menu), and give it. */
 async function promptColor(layer: any, objects: ObjectType[], current: string | null) {
     const ids = new Set(objects.map(o => o.id));
     const result = await foundry.applications.api.DialogV2.input({

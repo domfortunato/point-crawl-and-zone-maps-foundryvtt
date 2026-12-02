@@ -41,7 +41,7 @@ the tags change as play goes.
 
 - **Drawing:** pick the **Zone** tool (Z) and drag a box, or click corner by corner and press
   Enter, as with an area. Foundry asks for the zone's name; closing the box keeps the zone without
-  one. Zones are drawn with a light wash by default; any area pattern, colour and opacity can be
+  one. Zones are drawn with a light wash by default; any area pattern, color and opacity can be
   used.
 - **Name and tags:** the name is drawn inside the zone, at the point furthest from its edges, so it
   stays inside an L-shaped or narrow zone; the tags go under it, smaller, and wrap between tags,
@@ -117,7 +117,7 @@ With the area tool (hotkey P), draw an area either way:
 Either way, an area can be reshaped afterwards: move its corners with the adjust tool (hotkey A), or
 with the area tool double-click on an edge to add a corner, or on a corner to delete it.
 
-Besides the hatched, dotted and wavy patterns, an area can be **Solid**: an even wash in its colour,
+Besides the hatched, dotted and wavy patterns, an area can be **Solid**: an even wash in its color,
 35% opaque by default, for a lake, a kingdom or a blighted region. A selected area's right-click menu
 has a **fill opacity** slider, from 5% to 100%, for any pattern: a faint hatch, or a solid sea that
 hides what is under it. A double-click on the slider puts the area back to its pattern's own.
@@ -158,7 +158,7 @@ double-click puts them back. **]** and **[** grow an area by a quarter and shrin
 an area's shape instead, move its corners with the adjust tool (hotkey A), or double-click its edge
 with the area tool to add or take away a corner.
 
-### Colours
+### Colors
 
 The scene's content color (see *Other settings*) colors the whole map, and any line, symbol,
 waypoint, area or label can have a color of its own: a brown road, a blue river, a red border, one
@@ -259,7 +259,7 @@ Access other scene specific settings using the settings layer control button.
 
 - Change the icon scale from 100% to 200% to represent lower or higher levels of scale detail
 - Pick the content color, any color, for contrast with the scene background (objects can also have
-  their own: see *Colours*). Selected objects show
+  their own: see *Colors*). Selected objects show
   in Foundry's selection color, or in the content color's opposite when the two are close
 - Choose the label font: Alegreya (the default), IM Fell English, Orbitron or VT323
 - Turn on the halo: an outline behind symbols, waypoints and labels that sets them apart from an

@@ -157,7 +157,7 @@ export function findRoute(objects: ObjectType[], from: ObjectType, to: ObjectTyp
 
 /**
  * The route between the two symbols or waypoints the Gamemaster has selected, drawn over the map in
- * the selection colour with the count of waypoints it passes. It is this client's alone: nothing is
+ * the selection color with the count of waypoints it passes. It is this client's alone: nothing is
  * saved, and it shows only while the Point Crawl and Zone Maps tools are in use.
  */
 export class TravelRoutes {

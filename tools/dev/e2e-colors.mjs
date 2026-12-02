@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-// dev:colors: per-object colours. The right-click menu has a row of colours for the selection: lines,
-// symbols, waypoints, areas and labels can each take their own; the "scene colour" swatch puts them
-// back to following the scene's content colour.
-// - A line picked red is drawn red, saved as "#b3261e"; another line stays in the content colour.
-// - A symbol, a label and an area take their colours too (read back from the drawn map).
-// - The custom swatch asks for any colour. Several objects change as one edit, which one undo takes back.
-// - Changing the scene's content colour moves the uncoloured objects only.
-// - Duplicating keeps the colour, and so does changing a line's style. It survives a reload; players
+// dev:colors: per-object colors. The right-click menu has a row of colors for the selection: lines,
+// symbols, waypoints, areas and labels can each take their own; the "scene color" swatch puts them
+// back to following the scene's content color.
+// - A line picked red is drawn red, saved as "#b3261e"; another line stays in the content color.
+// - A symbol, a label and an area take their colors too (read back from the drawn map).
+// - The custom swatch asks for any color. Several objects change as one edit, which one undo takes back.
+// - Changing the scene's content color moves the uncolored objects only.
+// - Duplicating keeps the color, and so does changing a line's style. It survives a reload; players
 //   see it.
 import { PROBE_TAG, clickAt, moduleWarnings, probe, probeScene, reload, scaled, sweep, tool, until, viewScene } from './lib.mjs'
 
@@ -22,7 +22,7 @@ const LABEL_TEXT = 'Greyhaven'
 const AREA = { x: 1900, y: 1300 }
 
 const saved = (page, id) => page.evaluate((id) => (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).find(o => o.id === id), id)
-/** The colour of the drawn map's opaque pixels in a box (the most common one, as #rrggbb), or null. */
+/** The color of the drawn map's opaque pixels in a box (the most common one, as #rrggbb), or null. */
 const colorIn = (page, box) => page.evaluate((box) => {
   const L = canvas.pczm
   const px = canvas.app.renderer.extract.pixels(L.renderTexture, new PIXI.Rectangle(Math.round(box.x), Math.round(box.y), box.w, box.h))
@@ -36,7 +36,7 @@ const colorIn = (page, box) => page.evaluate((box) => {
   for (const [k, c] of counts) if (c > n) { best = k; n = c }
   return best
 }, box)
-/** Whether a drawn colour is near a #rrggbb one. */
+/** Whether a drawn color is near a #rrggbb one. */
 const near = (drawn, want, tol = 24) => {
   if (!drawn) return false
   const a = [1, 3, 5].map(i => parseInt(drawn.slice(i, i + 2), 16))
@@ -91,14 +91,14 @@ try {
   const row = await swatches(gm)
   await p.shot(gm, 'menu')
   p.check(row.some(([c]) => c === RED) && row.some(([c, active]) => c === 'default' && active) && row.some(([c]) => c === 'custom'),
-    "a selected line's menu has a row of colours, the scene colour marked, and a custom one", row)
+    "a selected line's menu has a row of colors, the scene color marked, and a custom one", row)
   await pickColor(gm, RED)
   await until(gm, ({ id, RED }) => (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).find(o => o.id === id)?.color === RED, { id: ids.road, RED })
   await deselect(gm)
   const roadColor = await colorIn(gm, roadBox)
   const riverColor = await colorIn(gm, riverBox)
   p.check((await saved(gm, ids.road))?.color === RED && near(roadColor, RED) && near(riverColor, content),
-    'the road is drawn red and saved so; the other line keeps the content colour', { roadColor, riverColor, content })
+    'the road is drawn red and saved so; the other line keeps the content color', { roadColor, riverColor, content })
 
   // A symbol, a label and an area.
   await select(gm, ids.sym)
@@ -115,9 +115,9 @@ try {
   const symColor = await colorIn(gm, { x: SYMBOL.x - 40, y: SYMBOL.y - 40, w: 80, h: 80 })
   const labelColor = await colorIn(gm, { x: 1300, y: 470, w: 200, h: 60 })
   const areaColor = await colorIn(gm, { x: AREA.x - 150, y: AREA.y - 150, w: 300, h: 300 })
-  p.check(near(symColor, BLUE) && (await saved(gm, ids.sym))?.color === BLUE, 'a symbol is drawn in its colour', symColor)
-  p.check(near(labelColor, GREEN) && (await saved(gm, ids.label))?.color === GREEN, 'a label is drawn in its colour', labelColor)
-  p.check(near(areaColor, GOLD) && (await saved(gm, ids.area))?.color === GOLD, "an area's pattern is drawn in its colour", areaColor)
+  p.check(near(symColor, BLUE) && (await saved(gm, ids.sym))?.color === BLUE, 'a symbol is drawn in its color', symColor)
+  p.check(near(labelColor, GREEN) && (await saved(gm, ids.label))?.color === GREEN, 'a label is drawn in its color', labelColor)
+  p.check(near(areaColor, GOLD) && (await saved(gm, ids.area))?.color === GOLD, "an area's pattern is drawn in its color", areaColor)
   await p.shot(gm, 'colors')
 
   // Custom.
@@ -129,9 +129,9 @@ try {
   await input.fill('#123456')
   await gm.locator('.application.dialog button[data-action="ok"]').first().click()
   const custom = await until(gm, (id) => (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).find(o => o.id === id)?.color === '#123456', ids.river)
-  p.check(!!custom, 'the custom swatch asks for any colour, and the line takes it')
+  p.check(!!custom, 'the custom swatch asks for any color, and the line takes it')
 
-  // Two at once back to the scene colour, one edit; one undo.
+  // Two at once back to the scene color, one edit; one undo.
   await select(gm, ids.road, ids.river)
   await menuAt(gm, { x: 1000, y: 900 })
   await pickColor(gm, 'default')
@@ -139,12 +139,12 @@ try {
     const o = canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []
     return ids.every(id => o.find(x => x.id === id)?.color === null)
   }, [ids.road, ids.river])
-  p.check(!!both, 'the scene-colour swatch puts both selected lines back (saved as null)')
+  p.check(!!both, 'the scene-color swatch puts both selected lines back (saved as null)')
   await gm.evaluate(async () => { await game.modules.get('point-crawl-and-zone-maps').api.undo() })
   await until(gm, ({ id, RED }) => (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).find(o => o.id === id)?.color === RED, { id: ids.road, RED })
-  p.check((await saved(gm, ids.road))?.color === RED && (await saved(gm, ids.river))?.color === '#123456', 'one undo gives both their colours back')
+  p.check((await saved(gm, ids.road))?.color === RED && (await saved(gm, ids.river))?.color === '#123456', 'one undo gives both their colors back')
 
-  // The scene's content colour moves the uncoloured objects only.
+  // The scene's content color moves the uncolored objects only.
   await gm.evaluate(async (ids) => {
     const api = game.modules.get('point-crawl-and-zone-maps').api
     await api.update({ id: ids.river, color: null })
@@ -157,16 +157,16 @@ try {
   await gm.waitForTimeout(scaled(500))
   const roadNow = await colorIn(gm, roadBox)
   const riverNow = await colorIn(gm, riverBox)
-  p.check(near(roadNow, RED) && near(riverNow, '#7a4a1e'), 'a new content colour moves the uncoloured line, not the red one', { roadNow, riverNow })
+  p.check(near(roadNow, RED) && near(riverNow, '#7a4a1e'), 'a new content color moves the uncolored line, not the red one', { roadNow, riverNow })
 
-  // Duplicate, and a change of style, keep the colour.
+  // Duplicate, and a change of style, keep the color.
   await select(gm, ids.road)
   await menuAt(gm, { x: 1000, y: 900 })
   const dup = gm.locator('.pczm-menu [data-option="duplicate"]').first()
   if (await dup.count()) await dup.click()
   await gm.waitForTimeout(scaled(600))
   const copy = await gm.evaluate((ids) => (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).find(o => o.type === 'line' && !Object.values(ids).includes(o.id)), ids)
-  p.check(copy?.color === RED, 'a duplicate keeps the colour', copy?.color)
+  p.check(copy?.color === RED, 'a duplicate keeps the color', copy?.color)
   await select(gm, ids.road)
   await menuAt(gm, { x: 1000, y: 900 })
   const rough = gm.locator('.pczm-menu [data-look="rough"]').first()
@@ -177,7 +177,7 @@ try {
   await reload(gm)
   await viewScene(gm, sceneId)
   await until(gm, (id) => !!canvas.pczm.objects.find(o => o.id === id)?.sprite, ids.label)
-  p.check(near(await colorIn(gm, { x: SYMBOL.x - 40, y: SYMBOL.y - 40, w: 80, h: 80 }), BLUE), 'the colours are the same after a reload')
+  p.check(near(await colorIn(gm, { x: SYMBOL.x - 40, y: SYMBOL.y - 40, w: 80, h: 80 }), BLUE), 'the colors are the same after a reload')
 
   const pl = await p.pageAs(PLAYER)
   await viewScene(pl, sceneId)
@@ -185,7 +185,7 @@ try {
   p.check(near(await colorIn(pl, { x: 1300, y: 470, w: 200, h: 60 }), GREEN), 'a player sees the label green')
 
   const api = await gm.evaluate(() => game.modules.get('point-crawl-and-zone-maps').api.line({ from: [0, 0], to: [10, 0], color: '#ff0000' }).color)
-  p.check(api === '#ff0000', 'the API builders take a colour', api)
+  p.check(api === '#ff0000', 'the API builders take a color', api)
 
   p.check(moduleWarnings(p.warnings).length === 0, 'no deprecation warning from this module in the whole probe', moduleWarnings(p.warnings))
 } catch (err) {

@@ -15,7 +15,7 @@ const GREEN = '#2e7d32'
 const rect = (x1, y1, x2, y2) => [[x1, y1], [x2, y1], [x2, y2], [x1, y2]]
 
 const sortOf = (page, id) => page.evaluate((id) => (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).find(o => o.id === id)?.sort, id)
-/** The most common opaque colour of the drawn map in a small box. */
+/** The most common opaque color of the drawn map in a small box. */
 const colorAt = (page, pt, r = 4) => page.evaluate(({ pt, r }) => {
   const px = canvas.app.renderer.extract.pixels(canvas.pczm.renderTexture, new PIXI.Rectangle(Math.round(pt.x - r), Math.round(pt.y - r), 2 * r, 2 * r))
   const counts = new Map()
@@ -132,7 +132,7 @@ try {
   await deselect(gm)
   p.check(near(await colorAt(gm, crossing, 3), RED), 'a newer area is still drawn under the lines (order is within a group)')
 
-  // Symbols: an uncoloured one brought in front of a newer red one (each colour is painted apart).
+  // Symbols: an uncolored one brought in front of a newer red one (each color is painted apart).
   const syms = await gm.evaluate(async (RED) => {
     const api = game.modules.get('point-crawl-and-zone-maps').api
     const [plain] = await api.add(api.symbol({ x: 1800, y: 1500, symbol: 'major-settlement', size: 3 }))
@@ -149,7 +149,7 @@ try {
   await sortChanged(gm, syms.plain, plainSort)
   await deselect(gm)
   const symAfter = await colorAt(gm, symPt, 6)
-  p.check(symFront && near(symBefore, RED) && near(symAfter, content), 'an uncoloured symbol brought to front is drawn over a red one', { symBefore, symAfter, content })
+  p.check(symFront && near(symBefore, RED) && near(symAfter, content), 'an uncolored symbol brought to front is drawn over a red one', { symBefore, symAfter, content })
 
   await gm.evaluate(() => canvas.pan({ x: 1200, y: 1100, scale: 0.5 }))
   await gm.waitForTimeout(scaled(500))

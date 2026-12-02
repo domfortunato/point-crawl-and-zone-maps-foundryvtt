@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // dev:themes: themes shipped with the module (ROADMAP step 6). A theme is a preset: picking one in
-// the scene settings sets the map's colour, label font, halo and background picture, and the symbol
+// the scene settings sets the map's color, label font, halo and background picture, and the symbol
 // and line sets its tools show. The values it sets stay editable.
 // - Sci-fi: a starfield background, Orbitron labels, its own symbols (namespaced `scifi:` keys) and
 //   lane and jump lines. Its symbols draw, and lines link to them.
@@ -39,7 +39,7 @@ const map = (page) => page.evaluate(() => {
   const lowest = Math.min(...L.objects.map(o => o.sort))
   return { saved: m, color: L.color, labelFont: L.labelFont, halo: L.halo, backgrounds, lowest, count: L.objects.length, sceneRect: [canvas.dimensions.sceneRect.x, canvas.dimensions.sceneRect.y, canvas.dimensions.sceneRect.width, canvas.dimensions.sceneRect.height] }
 })
-/** The colour the map rendered at an empty spot of the Scene, and its luma. */
+/** The color the map rendered at an empty spot of the Scene, and its luma. */
 const backdrop = (page) => page.evaluate(() => {
   const L = canvas.pczm
   L.setSelection()
@@ -52,7 +52,7 @@ const backdrop = (page) => page.evaluate(() => {
   const rgb = [r / n, g / n, b / n]
   return { rgb: rgb.map(Math.round), alpha: Math.round(a / n), luma: Math.round(0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) }
 })
-/** How many pixels around each symbol are near the map's colour (the symbol drawn over the background). */
+/** How many pixels around each symbol are near the map's color (the symbol drawn over the background). */
 const symbolsDrawn = (page) => page.evaluate(() => {
   const L = canvas.pczm
   L.setSelection()
@@ -98,7 +98,7 @@ try {
   let m = await map(gm)
   const scifi = await gm.evaluate(() => CONFIG.pczm.themes.scifi)
   p.check(applied && m.saved.theme === 'scifi', "picking sci-fi saves it as the Scene's theme", m.saved)
-  p.check(m.color === scifi.color && m.labelFont === 'Orbitron' && m.halo === true, 'it sets the colour, the Orbitron label font and the halo', m)
+  p.check(m.color === scifi.color && m.labelFont === 'Orbitron' && m.halo === true, 'it sets the color, the Orbitron label font and the halo', m)
   const bg = m.backgrounds.find(b => b.src === scifi.background)
   p.check(!!bg && JSON.stringify(bg.rect) === JSON.stringify(m.sceneRect) && bg.sort === m.lowest, 'and puts its starfield under the map, covering the Scene', m)
   const dark = await until(gm, () => {
@@ -142,7 +142,7 @@ try {
   p.check(JSON.stringify(linked.symbols) === JSON.stringify(['scifi:station', 'scifi:planet']), 'the sci-fi symbols are placed with their keys', linked)
   p.check(linked.style === 'lane' && JSON.stringify(linked.ends) === JSON.stringify(['scifi:station', 'scifi:planet']), 'a lane drawn between them links to both', linked)
   let drawn = await symbolsDrawn(gm)
-  p.check(drawn.length === 2 && drawn.every(d => d.pixels > 40), 'the sci-fi symbols draw in the map colour over the starfield', drawn)
+  p.check(drawn.length === 2 && drawn.every(d => d.pixels > 40), 'the sci-fi symbols draw in the map color over the starfield', drawn)
   const orbitron = await labelInfo(gm)
   p.check(orbitron.family === 'Orbitron' && orbitron.loaded, 'labels are set in Orbitron, loaded', orbitron)
   await tool(gm, 'selectObject')

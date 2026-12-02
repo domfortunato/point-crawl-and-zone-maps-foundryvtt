@@ -30,7 +30,7 @@ tokens stand anywhere inside a zone.
   asks for its name.
 - A zone shows its **name and tags** on the map. The Gamemaster adds and removes tags from the
   zone's right-click menu during play, and players see them change.
-- Zones take colour, pattern, opacity, size, hiding, stacking and the Layers window as areas do,
+- Zones take color, pattern, opacity, size, hiding, stacking and the Layers window as areas do,
   and document links and hover tooltips as symbols do.
 - Probe `dev:zones`.
 

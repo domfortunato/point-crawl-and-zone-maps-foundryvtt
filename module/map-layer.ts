@@ -27,15 +27,15 @@ const { layers } = foundry.canvas;
 
 interface LayerData {
     objects: ObjectData[];
-    // The content colour, "#rrggbb". Maps saved before it existed have only isLightMode.
+    // The content color, "#rrggbb". Maps saved before it existed have only isLightMode.
     color?: string;
-    // Saved beside the colour as its nearest of white (true) and black, for builds that know only those.
+    // Saved beside the color as its nearest of white (true) and black, for builds that know only those.
     isLightMode: boolean;
     symbolScale: number;
     labelFont?: string;
     /** The halo behind symbols and labels: true when on, null when off. */
     halo?: boolean | null;
-    /** The halo's colour, "#rrggbb", or null for the content colour's opposite. */
+    /** The halo's color, "#rrggbb", or null for the content color's opposite. */
     haloColor?: string | null;
     /** The theme last picked (a CONFIG.pczm.themes key), or null for none. */
     theme?: string | null;
@@ -116,20 +116,20 @@ export class MapLayer extends layers.InteractionLayer {
     /** How far the halo reaches beyond a symbol's art and a label's glyphs, in Scene pixels. */
     static haloWidth = 4;
 
-    /** A saved map's colour: its own, or, saved before there was one, the black or white it had. */
+    /** A saved map's color: its own, or, saved before there was one, the black or white it had. */
     static colorOf(data: { color?: string, isLightMode?: boolean } | undefined): string {
         const c = data?.color;
         if (typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c)) return c.toLowerCase();
         return data?.isLightMode ? "#ffffff" : MapLayer.defaultColor;
     }
 
-    /** Whether a colour is nearer white than black, by its luma. */
+    /** Whether a color is nearer white than black, by its luma. */
     static isLight(color: string): boolean {
         const [r, g, b] = foundry.utils.Color.from(color).rgb;
         return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.5;
     }
 
-    /** A saved halo colour, or null (automatic) when there is none or it is not a colour. */
+    /** A saved halo color, or null (automatic) when there is none or it is not a color. */
     static haloColorOf(c: any): string | null {
         return typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c) ? c.toLowerCase() : null;
     }
@@ -163,7 +163,7 @@ export class MapLayer extends layers.InteractionLayer {
     }
 
     /**
-     * Pick a theme: its colour, label font, halo and background picture, as one edit. A background
+     * Pick a theme: its color, label font, halo and background picture, as one edit. A background
      * picture a theme put in before is replaced, so switching does not stack them; the values stay
      * editable afterwards.
      */
@@ -194,7 +194,7 @@ export class MapLayer extends layers.InteractionLayer {
         if (this.active && this.activeTool) this.activateTool(game.activeTool);
     }
 
-    /** The halo's colour as drawn: the picked one, or the content colour's opposite of black and white. */
+    /** The halo's color as drawn: the picked one, or the content color's opposite of black and white. */
     get haloColorShown(): string {
         return this.haloColor ?? (this.isLightMode ? "#000000" : "#ffffff");
     }
@@ -214,10 +214,10 @@ export class MapLayer extends layers.InteractionLayer {
     // The display objects of the last redraw: destroyed at the start of the next one (objects read
     // their sprite's size between redraws, so they cannot be destroyed straight after rendering).
     drawn: any[] = [];
-    // The two symbol tints, one pass each over every symbol of that colour (made in _draw).
+    // The two symbol tints, one pass each over every symbol of that color (made in _draw).
     symbolFilter: any;
     selectedSymbolFilter: any;
-    // The halo's colour over every revealed symbol's halo, and over hidden ones' at the hidden alpha.
+    // The halo's color over every revealed symbol's halo, and over hidden ones' at the hidden alpha.
     haloFilter: any;
     hiddenHaloFilter: any;
     // Label sprites and line graphics kept across redraws, by object id. A drag redraws on every
@@ -849,7 +849,7 @@ export class MapLayer extends layers.InteractionLayer {
             }
         `, { screenDimensions: [canvas.dimensions.width, canvas.dimensions.height] });
 
-        // Symbols are painted in one colour each: one filter per colour, over a container of every
+        // Symbols are painted in one color each: one filter per color, over a container of every
         // symbol in it. A filter per sprite cost a render pass per symbol on every redraw.
         const tint = this.tintShader = `
             varying vec2 vTextureCoord;
@@ -959,7 +959,7 @@ export class MapLayer extends layers.InteractionLayer {
         this.renderSprite.texture = this.renderTexture;
     }
 
-    /** The symbols' tint shader, and one filter per colour of its own in use, kept for the canvas's life. */
+    /** The symbols' tint shader, and one filter per color of its own in use, kept for the canvas's life. */
     tintShader: string;
     tintFilters = new Map<string, any>();
 
@@ -1009,13 +1009,13 @@ export class MapLayer extends layers.InteractionLayer {
     /**
      * Draw the objects `include` accepts into a fresh set of containers, in drawing order, each painted
      * by its filter: images, areas, areas over lines, lines and the symbols' footprints, and "symbols"
-     * (halos, symbols in runs of one colour, the selected ones, then labels). The caller renders and
+     * (halos, symbols in runs of one color, the selected ones, then labels). The caller renders and
      * disposes of them.
      */
     _buildDraw(include: (obj: ObjectType) => boolean): { layers: any, symbols: any } {
-        // Symbols, in drawing order, as runs of one colour (null: the map's), each run a container painted
-        // by its colour's filter: a new run starts at each change of colour, so a symbol brought to front
-        // is drawn above the others whatever their colours.
+        // Symbols, in drawing order, as runs of one color (null: the map's), each run a container painted
+        // by its color's filter: a new run starts at each change of color, so a symbol brought to front
+        // is drawn above the others whatever their colors.
         const runs: { color: string | null, container: any }[] = [];
         const layers = {
             tinted: (color: string | null) => {
@@ -1284,7 +1284,7 @@ export class MapLayer extends layers.InteractionLayer {
     }
 
     /**
-     * Core's colour for controlled objects, unless the content is near it: then the content's
+     * Core's color for controlled objects, unless the content is near it: then the content's
      * opposite, so a selection still shows.
      */
     get _selectionColorHex(): number {
@@ -1305,7 +1305,7 @@ export class MapLayer extends layers.InteractionLayer {
 
     /**
      * A symbol's halo: its art stamped in rings of copies around it, and its footprint, where it has
-     * one, filling its gaps; under every symbol, and painted in the halo colour as a whole.
+     * one, filling its gaps; under every symbol, and painted in the halo color as a whole.
      */
     stampHalo(layers: any, icon: any, footprint: any, x: number, y: number, scale: number, rotation: number, revealed: boolean) {
         const target = revealed ? layers.halos : layers.hiddenHalos;
@@ -1792,7 +1792,7 @@ export class MapLayer extends layers.InteractionLayer {
             this.theme = MapLayer.settingsOf(data).theme;
         } else {
             // A scene with no drawing yet starts from the defaults. The layer outlives scenes, so
-            // without this the previous scene's colour and scale showed here and were saved into
+            // without this the previous scene's color and scale showed here and were saved into
             // this scene on its first edit.
             this.objects = [];
             this.color = MapLayer.defaultColor;

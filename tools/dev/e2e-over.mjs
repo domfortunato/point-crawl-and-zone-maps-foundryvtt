@@ -14,7 +14,7 @@ const AREA = { x: 1000, y: 800 }
 const SYMBOL = { x: 1100, y: 700 }
 
 const saved = (page, id) => page.evaluate((id) => (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).find(o => o.id === id), id)
-/** The most common opaque colour of the drawn map in a small box. */
+/** The most common opaque color of the drawn map in a small box. */
 const colorAt = (page, pt, r = 4) => page.evaluate(({ pt, r }) => {
   const px = canvas.app.renderer.extract.pixels(canvas.pczm.renderTexture, new PIXI.Rectangle(Math.round(pt.x - r), Math.round(pt.y - r), 2 * r, 2 * r))
   const counts = new Map()

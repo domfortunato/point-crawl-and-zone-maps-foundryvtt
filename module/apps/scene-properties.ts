@@ -49,9 +49,9 @@ export class ScenePropertiesApp extends api.HandlebarsApplicationMixin(
             return;
         }
         if (!theme) canvas.pczm.theme = null;
-        // An unfinished entry in the picker's text box is not a colour: keep the one there was.
-        // The halo colour shown is the automatic one until another is picked: it stays automatic
-        // (following the content colour) unless the picker now holds a colour it did not show.
+        // An unfinished entry in the picker's text box is not a color: keep the one there was.
+        // The halo color shown is the automatic one until another is picked: it stays automatic
+        // (following the content color) unless the picker now holds a color it did not show.
         const shownHalo = canvas.pczm.haloColorShown;
         const color = String(form.elements.color?.value ?? "");
         if (/^#[0-9a-f]{6}$/i.test(color)) canvas.pczm.color = color.toLowerCase();

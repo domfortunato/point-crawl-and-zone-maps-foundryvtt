@@ -3,7 +3,7 @@
 // terminal (VT323, SIL OFL), and a Terminal theme: phosphor green on a near-black screen with faint
 // scanlines, a dark glow behind symbols and labels, the sci-fi symbols and lines.
 // - VT323 is in the scene settings' label fonts, and the Terminal theme in its themes.
-// - Picking Terminal sets the colour, VT323, the halo and the screen background; the map is dark.
+// - Picking Terminal sets the color, VT323, the halo and the screen background; the map is dark.
 // - The font is really loaded: it is monospaced, so "iiii" and "MMMM" measure the same (a fallback
 //   serif would not), and a label is drawn in it, its pixels green.
 import { moduleWarnings, probe, probeScene, scaled, sweep, tool, until } from './lib.mjs'

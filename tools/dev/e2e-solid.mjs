@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // dev:solid: a solid fill for areas, with a fill opacity. The area tool's shelf and the right-click
-// menu's row of patterns have a "Solid" one, drawn as an even wash in the area's colour; a selected
+// menu's row of patterns have a "Solid" one, drawn as an even wash in the area's color; a selected
 // area's menu has a fill opacity slider (any pattern), saved as null at the pattern's default.
 // - Drawn with the area tool after picking Solid: saved with pattern "solid", filled at 35% by default.
 // - The opacity slider fills it at 80%, saved as 0.8; a double-click puts it back (null, 35%).
@@ -16,7 +16,7 @@ const HATCH = { x: 1800, y: 700 }
 const REDAREA = { x: 1800, y: 1400 }
 
 const saved = (page, id) => page.evaluate((id) => (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).find(o => o.id === id), id)
-/** The drawn map's pixels in a box inside an area, away from its outline: the most common alpha and colour, and the greatest alpha. */
+/** The drawn map's pixels in a box inside an area, away from its outline: the most common alpha and color, and the greatest alpha. */
 const fill = (page, box) => page.evaluate((box) => {
   const px = canvas.app.renderer.extract.pixels(canvas.pczm.renderTexture, new PIXI.Rectangle(Math.round(box.x), Math.round(box.y), box.w, box.h))
   const alphas = new Map(), colors = new Map()
@@ -75,7 +75,7 @@ try {
   const box = { x: 800, y: 650, w: 100, h: 100 }
   const plain = await fill(gm, box)
   p.check(plain.covered > 0.95 && Math.abs(plain.alpha - 0.35 * 255) <= 16 && near(plain.color, await gm.evaluate(() => canvas.pczm.color)),
-    'it is filled evenly in the content colour, 35% opaque', plain)
+    'it is filled evenly in the content color, 35% opaque', plain)
 
   // The fill opacity slider.
   await select(gm, drawnId)
@@ -104,7 +104,7 @@ try {
   const reset = await savedField(gm, drawnId, 'opacity', null)
   p.check(!!reset, 'a double-click on the slider puts it back to the default, saved as null')
 
-  // Colour, and a hatched area at 50%.
+  // Color, and a hatched area at 50%.
   const ids = await gm.evaluate(async ({ hatch, red, RED }) => {
     const api = game.modules.get('point-crawl-and-zone-maps').api
     const [hatched, redArea] = await api.add([

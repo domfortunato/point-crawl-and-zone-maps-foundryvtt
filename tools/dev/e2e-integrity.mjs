@@ -47,12 +47,12 @@ try {
     await canvas.pczm.dataChanged()
   })
   await settle(gm, 1500)
-  p.check((await saved(gm))?.color === '#ff0000', 'a colour set on a Scene with nothing drawn reads back from the Scene', await saved(gm))
+  p.check((await saved(gm))?.color === '#ff0000', 'a color set on a Scene with nothing drawn reads back from the Scene', await saved(gm))
   const live = await until(gm2, () => canvas.pczm.color === '#ff0000', null, { timeout: 5000 })
   p.check(live && p.errors.length === e0, 'and another Gamemaster takes it live, with no error', { color: await gm2.evaluate(() => canvas.pczm.color), errors: p.errors.slice(e0, e0 + 2) })
   await reload(gm)
   await viewScene(gm, sceneId)
-  p.check(await gm.evaluate(() => canvas.pczm.color) === '#ff0000', 'and it is still the colour after a reload', await gm.evaluate(() => canvas.pczm.color))
+  p.check(await gm.evaluate(() => canvas.pczm.color) === '#ff0000', 'and it is still the color after a reload', await gm.evaluate(() => canvas.pczm.color))
 
   // 2. An edit and its undo inside one round trip.
   const fast = await gm.evaluate(async () => {

@@ -137,9 +137,9 @@
             "sendToBack": "Send to back (within its kind)",
             "duplicate": "Duplicate",
             "color": {
-                "label": "Colour",
-                "default": "The scene's colour",
-                "custom": "Another colour…"
+                "label": "Color",
+                "default": "The scene's color",
+                "custom": "Another color…"
             },
             "linkDocument": "Link document",
             "look": {

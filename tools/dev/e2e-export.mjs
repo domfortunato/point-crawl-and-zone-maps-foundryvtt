@@ -59,7 +59,7 @@ try {
   const whole = await exported(gm, {}, [[500, 300], [1000, 300]])
   p.check(whole.type === 'image/png' && whole.width === whole.scene[0] && whole.height === whole.scene[1],
     'a whole-scene PNG has the scene\'s size', { type: whole.type, size: [whole.width, whole.height], scene: whole.scene })
-  p.check(isRed(whole.at[0]), 'the selected red line is drawn red where it is (not in the selection colour)', whole.at[0])
+  p.check(isRed(whole.at[0]), 'the selected red line is drawn red where it is (not in the selection color)', whole.at[0])
   p.check(whole.at[1][3] < 30, 'the hidden symbol is left out', whole.at[1])
 
   // 2×, and hidden objects asked for.

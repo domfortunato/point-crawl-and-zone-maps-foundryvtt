@@ -34,7 +34,7 @@ export interface SliderOption {
 
 export type SizeOption = SliderOption;
 
-/** A row of colours under the menu: pick(key) gives the selection one ("default": the scene's; "custom": ask). */
+/** A row of colors under the menu: pick(key) gives the selection one ("default": the scene's; "custom": ask). */
 export interface ColorOption {
     label: string,
     options: { key: string, color: string, label: string, icon: string, active: boolean }[],

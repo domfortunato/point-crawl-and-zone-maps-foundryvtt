@@ -117,7 +117,7 @@ export class Symbol extends ObjectType {
                 canvas.pczm.stampHalo(layers, icon, footprint, pt[0], pt[1], scale, this.orientation, this.shownRevealed);
             }
 
-            // Tinted by the container it goes in: the selection colour, its own, or the map's.
+            // Tinted by the container it goes in: the selection color, its own, or the map's.
             const container = this.shownSelected ? layers.selectedSymbols : (layers.tinted?.(this.color ?? null) ?? layers.symbols);
             container?.addChild(sprite);
             this.sprite = sprite;

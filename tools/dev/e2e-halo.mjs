@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 // dev:halo: a contrasting outline behind symbols and labels (ROADMAP step 6, the halo first). With
 // images under the map, a dark symbol on a dark picture is lost; the halo sets it apart.
-// - The scene settings have a Halo switch and a halo colour. A new map has the halo off; on, its
-//   colour is the content's opposite (white for black content) until one is picked.
+// - The scene settings have a Halo switch and a halo color. A new map has the halo off; on, its
+//   color is the content's opposite (white for black content) until one is picked.
 // - Read back from the pixels the layer rendered, over a picture covering the Scene: with the halo
-//   on, the pixels just outside a symbol's art and a label's glyphs are the halo colour; with it off
+//   on, the pixels just outside a symbol's art and a label's glyphs are the halo color; with it off
 //   they are the picture.
 // - The setting is saved in the Scene's flag (null when off or automatic), survives a reload, and a
 //   player is shown it, except around a hidden symbol, which the player is not shown at all.
@@ -18,8 +18,8 @@ const PARCHMENT = '#f2e6c8'
 
 /**
  * Around the symbol and the label, the pixels 1.5 to 2.5 px outside their art: what the map draws
- * there, compared with the halo colour and with the picture. The art is found by drawing once with
- * the halo off (in this client only, not saved): its pixels are those nearer the content colour than
+ * there, compared with the halo color and with the picture. The art is found by drawing once with
+ * the halo off (in this client only, not saved): its pixels are those nearer the content color than
  * the picture's. Then the map is drawn as set and the band is read.
  */
 const bands = (page, halo) => page.evaluate(({ halo, BACK }) => {
@@ -142,20 +142,20 @@ try {
   await openSettings(gm)
   let f = await fields(gm)
   p.check(f.halo === false, 'the settings window has a Halo switch, off for a new map', f)
-  p.check(f.haloColor === '#ffffff', 'and a halo colour, white for black content', f)
+  p.check(f.haloColor === '#ffffff', 'and a halo color, white for black content', f)
   await gm.locator(`${FORM} input[name="halo"]`).first().check()
   const on = await until(gm, () => canvas.scene.flags?.['point-crawl-and-zone-maps']?.map?.halo === true)
   let s = await saved(gm)
-  p.check(!!on && s.haloColor === null, "the halo is saved as on in the Scene's flag, its colour as automatic (null)", s)
+  p.check(!!on && s.haloColor === null, "the halo is saved as on in the Scene's flag, its color as automatic (null)", s)
 
   b = await bands(gm, '#ffffff')
-  p.check(isHalo(b.symbol), "with the halo on, the pixels just outside the symbol's art are the halo colour", b.symbol)
+  p.check(isHalo(b.symbol), "with the halo on, the pixels just outside the symbol's art are the halo color", b.symbol)
   p.check(isHalo(b.label), "and just outside the label's glyphs", b.label)
 
   await gm.evaluate(({ FORM, PARCHMENT }) => { document.querySelector(`${FORM} color-picker[name="haloColor"]`).value = PARCHMENT }, { FORM, PARCHMENT })
   const picked = await until(gm, (c) => canvas.scene.flags?.['point-crawl-and-zone-maps']?.map?.haloColor === c, PARCHMENT)
   await closeSettings(gm)
-  p.check(!!picked, 'a picked halo colour is saved', await saved(gm))
+  p.check(!!picked, 'a picked halo color is saved', await saved(gm))
   b = await bands(gm, PARCHMENT)
   p.check(isHalo(b.symbol) && isHalo(b.label), 'and the halo is drawn in it', b)
   p.check(moduleWarnings(p.warnings, w0).length === 0, 'the settings window raises no deprecation warning from this module', moduleWarnings(p.warnings, w0))

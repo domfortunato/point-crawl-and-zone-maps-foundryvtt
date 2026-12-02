@@ -355,7 +355,7 @@ Hooks.on("init", () => {
     if (module) module.api = new MapApi();
 
     CONFIG.pczm = {
-        // The right-click menu's colours for objects, besides the scene's own and a custom one.
+        // The right-click menu's colors for objects, besides the scene's own and a custom one.
         colors: ["#000000", "#ffffff", "#7a4a1e", "#b3261e", "#d9822b", "#c9a227", "#2e7d32", "#00838f", "#1f5fa8", "#6a3d9a", "#777777"],
         // The scene setting's choices; the first is the default.
         labelFonts: ["Alegreya", "IM Fell English", "Orbitron", "VT323"],
@@ -485,7 +485,7 @@ Hooks.on("init", () => {
                 reverse: 'elevation-left'
             }
         },
-        // Presets picked in the scene settings. Picking one sets the map's colour, label font, halo and
+        // Presets picked in the scene settings. Picking one sets the map's color, label font, halo and
         // background picture; its symbol and line styles are the ones the tools show. A map with no
         // theme shows the first theme's.
         themes: {
@@ -538,7 +538,7 @@ Hooks.on("init", () => {
                 label: 'pczm.patterns.waves',
                 texture: 'modules/point-crawl-and-zone-maps/assets/patterns/waves.svg'
             },
-            // An even wash in the area's colour; `opacity` is a pattern's fill opacity when the area sets none.
+            // An even wash in the area's color; `opacity` is a pattern's fill opacity when the area sets none.
             solid: {
                 label: 'pczm.patterns.solid',
                 texture: 'modules/point-crawl-and-zone-maps/assets/patterns/solid.svg',
