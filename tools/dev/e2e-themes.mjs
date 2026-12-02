@@ -171,6 +171,29 @@ try {
   drawn = await symbolsDrawn(gm)
   p.check(m.count === 5 && drawn.every(d => d.pixels > 40), 'the sci-fi symbols still draw after switching to fantasy', { count: m.count, drawn })
 
+  // A theme is a Scene setting, not undoable as other Scene settings are not: Ctrl+Z after picking it
+  // takes back the edit before it (here the last object drawn), and the theme, its values and its
+  // parchment stay. Redo puts that edit back for what follows.
+  const savedState = () => gm.evaluate(() => {
+    const f = canvas.pczm.constructor.readFlag(canvas.scene)
+    const others = JSON.stringify((f?.objects ?? []).filter(o => o.type !== 'image').sort((x, y) => x.id < y.id ? -1 : 1))
+    const images = (f?.objects ?? []).filter(o => o.type === 'image').map(o => o.src)
+    return { theme: f?.theme ?? null, color: f?.color ?? null, labelFont: f?.labelFont ?? null, others, images }
+  })
+  const flagJson = () => JSON.stringify(canvas.pczm.constructor.readFlag(canvas.scene))
+  const beforeUndo = await savedState()
+  const beforeJson = await gm.evaluate(flagJson)
+  await gm.evaluate(() => game.modules.get('point-crawl-and-zone-maps').api.undo())
+  await until(gm, (j) => JSON.stringify(canvas.pczm.constructor.readFlag(canvas.scene)) !== j, beforeJson, { timeout: 8000 }).catch(() => false)
+  await gm.waitForTimeout(scaled(500))
+  const afterUndo = await savedState()
+  p.check(afterUndo.theme === 'fantasy' && afterUndo.color === fantasy.color && afterUndo.labelFont === 'IM Fell English' &&
+    JSON.stringify(afterUndo.images) === JSON.stringify([fantasy.background]) && afterUndo.others !== beforeUndo.others,
+    'undo after a theme keeps the theme, its values and its parchment, and takes back the edit before it',
+    { before: { ...beforeUndo, others: undefined }, after: { ...afterUndo, others: undefined }, othersChanged: afterUndo.others !== beforeUndo.others })
+  await gm.evaluate(() => game.modules.get('point-crawl-and-zone-maps').api.redo())
+  await until(gm, (o) => JSON.stringify((canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).filter(x => x.type !== 'image').sort((x, y) => x.id < y.id ? -1 : 1)) === o, beforeUndo.others, { timeout: 8000 }).catch(() => false)
+
   // The values a theme sets stay editable.
   await openSettings(gm)
   await gm.evaluate((FORM) => { document.querySelector(`${FORM} color-picker[name="color"]`).value = '#203040' }, FORM)
