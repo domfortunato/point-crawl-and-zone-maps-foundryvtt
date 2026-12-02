@@ -18,7 +18,10 @@ type PointOrId = Vec2 | string;
 interface Common {
     /** Whether players see the object; true when left out. */
     revealed?: boolean;
-    /** The object's id; a new one is made when left out. */
+    /**
+     * The object's id: letters and digits, not only digits (the save keys objects by id, and a dot or a
+     * "-=" in one would split it); a new one is made when left out, or when the map has it already.
+     */
     id?: string;
 }
 
@@ -65,6 +68,11 @@ export class MapApi {
         return route ? { waypoints: route.waypoints, lines: route.lines, length: route.length } : null;
     }
 
+    /** Whether an id may key an object in the save: letters and digits, not only digits. */
+    static validId(id: unknown): boolean {
+        return typeof id === "string" && /^[A-Za-z0-9]{1,64}$/.test(id) && !/^\d+$/.test(id);
+    }
+
     // ---- editing
 
     /** Put objects (data from the builders, or saved data) on a map; their ids, in the order given. */
@@ -76,6 +84,7 @@ export class MapApi {
             let sort = objects.reduce((m, o) => Math.max(m, o.sort ?? 0), 0);
             for (const d of list) {
                 if (!d || typeof d !== "object") throw new Error("Point Crawl and Zone Maps: add takes an object's data");
+                if (d.id != null && d.id !== "" && !MapApi.validId(d.id)) throw new Error(`Point Crawl and Zone Maps: an object's id is letters and digits, not only digits (got ${JSON.stringify(d.id)})`);
                 if (!d.id || taken.has(d.id)) d.id = generateId();
                 taken.add(d.id);
                 d.sort = ++sort;
