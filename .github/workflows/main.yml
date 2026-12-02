@@ -49,17 +49,17 @@ jobs:
             exit 1
           fi
 
-      # "latest" moves only for a tag push of the highest version tag, never for a rebuild or an
-      # older tag (GitHub would otherwise make the newest-created release latest). "Highest" counts
-      # this fork's releases and this tag only: the repo also carries upstream's tags (v0.12.0,
-      # v0.13.0), and a higher one of theirs would have kept every release here from being latest.
+      # Only the highest version tag is latest, never an older one (GitHub would otherwise make the
+      # newest-created release latest). A rebuild of the highest one says so too: "false" sent for the
+      # release that is latest could take latest away from it. "Highest" counts this repo's releases
+      # and this tag only.
       - name: Whether this release becomes latest
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           released=$(gh release list --repo "${{ github.repository }}" --limit 200 --json tagName --jq '.[].tagName')
           highest=$(printf '%s\n' $released "$RELEASE_TAG" | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
-          if [ "${{ github.event_name }}" = "push" ] && [ "$RELEASE_TAG" = "$highest" ]; then
+          if [ "$RELEASE_TAG" = "$highest" ]; then
             echo "MAKE_LATEST=true" >> "$GITHUB_ENV"
           else
             echo "MAKE_LATEST=false" >> "$GITHUB_ENV"
