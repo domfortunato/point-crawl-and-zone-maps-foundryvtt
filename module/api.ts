@@ -134,23 +134,33 @@ export class MapApi {
      * has as many as it keeps. Whether it was added.
      */
     async addTag(id: string, tag: string, options: SceneOption = {}): Promise<boolean> {
-        const zone = this._zoneData(id, options);
-        const tags = Zone.cleanTags([...(zone.tags ?? []), tag]);
-        if (tags.length === Zone.cleanTags(zone.tags).length) return false;
-        await this.update({ id, tags } as any, options);
-        return true;
+        this._zoneData(id, options);
+        return this._retag(id, options, tags => Zone.cleanTags([...tags, tag]));
     }
 
     /** Remove a tag from a zone (in any case). Whether it was there. */
     async removeTag(id: string, tag: string, options: SceneOption = {}): Promise<boolean> {
-        const zone = this._zoneData(id, options);
+        this._zoneData(id, options);
         // Cut as a kept tag is, so a long one is found by the text it was added with.
         const key = Zone.tagKey(tag);
-        const before = Zone.cleanTags(zone.tags);
-        const tags = before.filter(t => t.toLocaleLowerCase() !== key);
-        if (tags.length === before.length) return false;
-        await this.update({ id, tags } as any, options);
-        return true;
+        return this._retag(id, options, tags => tags.filter(t => t.toLocaleLowerCase() !== key));
+    }
+
+    /**
+     * Change a zone's tags within the edit, from the tags it has then (another edit queued before this
+     * one may have changed them); whether they changed.
+     */
+    async _retag(id: string, options: SceneOption, change: (tags: string[]) => string[]): Promise<boolean> {
+        let changed = false;
+        await this._edit(options, (objects) => objects.map(o => {
+            if (o.id !== id) return o;
+            if ((o as any).type !== "zone") throw new Error(`Point Crawl and Zone Maps: there is no zone ${id}`);
+            const before = Zone.cleanTags((o as any).tags);
+            const tags = change(before);
+            changed = tags.length !== before.length;
+            return changed ? { ...o, tags } as any : o;
+        }));
+        return changed;
     }
 
     /** Take back this user's last edit on the viewed Scene, as Ctrl+Z does. */
@@ -315,14 +325,32 @@ export class MapApi {
         return structuredClone(saved ?? { objects: [], ...MapLayer.settingsOf({}) });
     }
 
+    /** Edits waiting on a Scene that is not viewed, by Scene id: the last of each Scene's chain. */
+    static _queues = new Map<string, Promise<void>>();
+
+    /**
+     * Change a Scene's objects. The viewed Scene's map takes the edit at once; a Scene not viewed is read
+     * from its flag and written back, one edit at a time, so an edit reads what the one before wrote
+     * (made at the same moment, the second wrote its object over the first's change).
+     */
+    async _edit(options: SceneOption, change: (objects: ObjectData[]) => ObjectData[], gone?: Set<string>) {
+        const scene = this._scene(options);
+        if (this._viewed(scene)) return this._editNow(scene, change, gone);
+        const queues = MapApi._queues;
+        const run = (queues.get(scene.id) ?? Promise.resolve()).then(() => this._editNow(scene, change, gone));
+        const last = run.catch(() => {});
+        queues.set(scene.id, last);
+        last.then(() => { if (queues.get(scene.id) === last) queues.delete(scene.id); });
+        return run;
+    }
+
     /**
      * One edit of a map: `change` takes the objects' data and gives the new list. `gone` names
      * objects being removed, whose linked points are pinned first. The result is built into objects
      * and checked before anything is saved; then the viewed Scene's layer takes it (drawn, recorded
      * for undo, saved), or another Scene's flag is updated.
      */
-    async _edit(options: SceneOption, change: (objects: ObjectData[]) => ObjectData[], gone?: Set<string>) {
-        const scene = this._scene(options);
+    async _editNow(scene: any, change: (objects: ObjectData[]) => ObjectData[], gone?: Set<string>) {
         if (!scene.canUserModify(game.user, "update")) {
             throw new Error(`Point Crawl and Zone Maps: ${game.user.name} may not edit the map of ${scene.name}`);
         }
