@@ -39,6 +39,19 @@ export interface ColorOption {
     pick: (key: string) => void
 }
 
+/**
+ * A zone's fields in the menu: its name (saved on Enter or when the field is left) and its tags, each
+ * with a × to remove it, and a field that adds one on Enter. Each change is one edit, and the menu
+ * stays open showing it.
+ */
+export interface ZoneOption {
+    readonly name: string,
+    readonly tags: string[],
+    rename: (name: string) => void,
+    addTag: (tag: string) => void,
+    removeTag: (tag: string) => void
+}
+
 export class ContextMenu extends api.HandlebarsApplicationMixin(
 	api.ApplicationV2
 ) {
@@ -51,7 +64,8 @@ export class ContextMenu extends api.HandlebarsApplicationMixin(
 		actions: {
 			selectOption: ContextMenu.selectOption,
 			selectLook: ContextMenu.selectLook,
-			selectColor: ContextMenu.selectColor
+			selectColor: ContextMenu.selectColor,
+			removeTag: ContextMenu.removeTag
 		}
 	};
 
@@ -69,13 +83,19 @@ export class ContextMenu extends api.HandlebarsApplicationMixin(
 
     colorOption?: ColorOption;
 
-    constructor(menuOptions: Record<string, MenuOption>, sliders: SliderOption[] = [], lookOption?: LookOption, colorOption?: ColorOption, options = {}) {
+    zoneOption?: ZoneOption;
+
+    /** The field to put the cursor back in after the menu shows a change. */
+    _refocus?: string;
+
+    constructor(menuOptions: Record<string, MenuOption>, sliders: SliderOption[] = [], lookOption?: LookOption, colorOption?: ColorOption, zoneOption?: ZoneOption, options = {}) {
         super(options);
 
         this.menuOptions = menuOptions;
         this.sliders = sliders;
         this.lookOption = lookOption;
         this.colorOption = colorOption;
+        this.zoneOption = zoneOption;
     }
 
     _prepareContext(options) {
@@ -85,7 +105,8 @@ export class ContextMenu extends api.HandlebarsApplicationMixin(
             .map(([key, option]) => ({ key, ...option }));
         const look = this.lookOption;
         const colors = this.colorOption;
-        return { menuOptions: this.menuOptions, extras, sliders: this.sliders, look, colors, below: !!(this.sliders.length || look || colors) };
+        const zone = this.zoneOption ? { name: this.zoneOption.name, tags: [...this.zoneOption.tags] } : null;
+        return { menuOptions: this.menuOptions, extras, sliders: this.sliders, look, colors, zone, below: !!(this.sliders.length || look || colors || zone) };
     }
 
     _onRender(context, options) {
@@ -101,6 +122,41 @@ export class ContextMenu extends api.HandlebarsApplicationMixin(
                 option.commit();
             });
         }
+        const zone = this.zoneOption;
+        const nameField = this.element.querySelector('input[name="zoneName"]');
+        const tagField = this.element.querySelector('input[name="zoneTag"]');
+        if (zone && nameField) {
+            const rename = () => {
+                if (nameField.value.trim() === zone.name) return;
+                zone.rename(nameField.value);
+                this._show("zoneName");
+            };
+            nameField.addEventListener("keydown", (e) => {
+                if (e.key !== "Enter") return;
+                e.preventDefault();
+                rename();
+            });
+            nameField.addEventListener("change", rename);
+        }
+        if (zone && tagField) {
+            tagField.addEventListener("keydown", (e) => {
+                if (e.key !== "Enter") return;
+                e.preventDefault();
+                if (!tagField.value.trim()) return;
+                zone.addTag(tagField.value);
+                this._show("zoneTag");
+            });
+        }
+        if (this._refocus) {
+            this.element.querySelector(`input[name="${this._refocus}"]`)?.focus();
+            this._refocus = undefined;
+        }
+    }
+
+    /** Show the menu again with a change made from it, the cursor back in the field it came from. */
+    _show(field?: string) {
+        this._refocus = field;
+        if (this.rendered) this.render();
     }
 
     /** A slide the pointer carried off the menu closes it before any change event: record it now. */
@@ -129,6 +185,11 @@ export class ContextMenu extends api.HandlebarsApplicationMixin(
     static selectColor(event, target) {
         this.close({ animate: false });
         this.colorOption?.pick(target.dataset.color);
+    }
+
+    static removeTag(event, target) {
+        this.zoneOption?.removeTag(target.dataset.tag);
+        this._show();
     }
 
 }

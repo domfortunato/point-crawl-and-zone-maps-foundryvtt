@@ -30,6 +30,29 @@ The different object types available are:
 - **Areas (hotkey P):** Larger geographic areas like lakes
 - **Text (hotkey T):** Labels to help you remember
 - **Images (hotkey G):** Pictures drawn inside the map, under its lines, symbols and labels
+- **Zones (hotkey Z):** Named places of a zone map, each with a few short tags (see *Zone maps*)
+
+## Zone maps
+
+A zone map is a handful of named places drawn roughly, with no grid and no lines between them:
+zones that touch are next to each other, and a token can stand anywhere inside one. Each zone
+carries a few short tags that say what it is like right now ("slippery", "on fire", "dark"), and
+the tags change as play goes.
+
+- **Drawing:** pick the **Zone** tool (Z) and drag a box, or click corner by corner and press
+  Enter, as with an area. Foundry asks for the zone's name; closing the box keeps the zone without
+  one. Zones are drawn with a light wash by default; any area pattern, colour and opacity can be
+  used.
+- **Name and tags:** the name is drawn inside the zone, at the point furthest from its edges, so it
+  stays inside an L-shaped or narrow zone; the tags go under it, smaller, and wrap between tags,
+  never inside one.
+- **During play:** right-click a zone with the select tool. The menu has the name, the tags (click a
+  tag's × to remove it) and a field that adds a tag on Enter. Each change is one edit for undo, and
+  players see it at once. A zone keeps up to 12 tags of up to 40 characters each; blanks and repeats
+  are ignored.
+- **Hiding:** a hidden zone, its name and its tags are not shown to players.
+- **Hovering:** on any layer, hovering a revealed zone shows its name and tags, and the name of the
+  document it links to (see *Document links*); a double-click opens that document.
 
 ### Curved lines
 
@@ -51,7 +74,7 @@ All drawing objects are visible to players by default. As the GM, you can select
 
 ## Document links
 
-A symbol, waypoint or label can open a document: a journal entry or page, a scene, an actor, or
+A symbol, waypoint, label or zone can open a document: a journal entry or page, a scene, an actor, or
 anything else with a sheet. Link one by dropping the document from the sidebar onto the object
 while the Point Crawl and Zone Maps tools are active, or by choosing **Link document** in the object's right-click
 menu and pasting the document's UUID (copy it from the sheet's header). **Unlink document** in the
@@ -197,7 +220,7 @@ Some waypoints are directional. You can flip their direction by selecting the wa
 Each key acts only while the Point Crawl and Zone Maps layer is active, and each can be changed in Configure
 Controls.
 
-- **V, A, L, S, W, P, T, G:** the select, adjust, line, symbol, waypoint, area, text and image tools
+- **V, A, L, S, W, P, Z, T, G:** the select, adjust, line, symbol, waypoint, area, zone, text and image tools
 - **R and H:** reveal and hide the selected objects (select tool)
 - **D:** flip the selected waypoints (select tool)
 - **B and I:** bold and italic for the selected label (text tool)
@@ -207,7 +230,7 @@ Controls.
   follow, and a run of presses is one edit for undo (with nothing selected, they pan the canvas)
 - **Delete or Backspace:** delete the selected objects; while drawing an area corner by corner,
   take back the last corner
-- **Enter and Escape:** finish or drop an area drawn corner by corner (area tool)
+- **Enter and Escape:** finish or drop an area or zone drawn corner by corner (area and zone tools)
 - **Ctrl+C, Ctrl+X and Ctrl+V:** copy, cut and paste the selected objects (paste puts them at the pointer)
 - **Ctrl+Z:** undo your own last edit, one edit at a time
 - **Ctrl+Y or Ctrl+Shift+Z:** redo what you undid, until you make a new edit (leaving the layer
@@ -315,11 +338,14 @@ await api.undo();
   Ctrl+Z takes it back, even if the macro ran while another layer was active.
 - **Other scenes:** pass `{ scene }` (a scene or its id) to read or edit a scene that is not being
   viewed. Its map is saved directly, with no undo.
-- **Building:** `symbol`, `waypoint`, `line`, `label`, `area` and `image` make the data `add` takes.
+- **Building:** `symbol`, `waypoint`, `line`, `label`, `area`, `zone` and `image` make the data `add` takes.
   A line's `from` and `to`, a label's `on` and a waypoint's `line` take an object's id and link to
   it, so they follow it as it moves. Symbols are `CONFIG.pczm.symbols` keys, line styles
   `CONFIG.pczm.lineStyles` keys and patterns `CONFIG.pczm.patterns` keys. An area takes an
-  `opacity` from 0.05 to 1, and `over: true` to be drawn over the lines.
+  `opacity` from 0.05 to 1, and `over: true` to be drawn over the lines. `zone` takes what `area`
+  takes, plus `name`, `tags` and `link`.
+- **Zone tags:** `addTag(id, tag)` and `removeTag(id, tag)` resolve to whether the zone changed;
+  tags are trimmed, and blanks and repeats (in any case) are ignored.
 - **Hooks:** `pczmReady` (layer, scene) when a scene's map has been drawn, and
   `pczmObjectsChanged` (scene, { changed, deleted, settings, userId }) whenever a map is saved,
   by the API, by the tools, or by another user.

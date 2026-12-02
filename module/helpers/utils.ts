@@ -234,3 +234,85 @@ export function nearestOnPath(path: Vec2[], pt: Vec2): { pt: Vec2, dist: number,
     }
     return best;
 }
+
+/** Signed distance from a point to a polygon's edge: positive inside, negative outside. */
+export function signedDistanceToPolygon(pt: Vec2, polygon: Vec2[]): number {
+    let inside = false;
+    let min = Infinity;
+    for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+        const [ax, ay] = polygon[i], [bx, by] = polygon[j];
+        if ((ay > pt[1]) !== (by > pt[1]) && pt[0] < (bx - ax) * (pt[1] - ay) / (by - ay) + ax) inside = !inside;
+        const dx = bx - ax, dy = by - ay;
+        const len = dx * dx + dy * dy;
+        const t = len ? Math.min(Math.max(((pt[0] - ax) * dx + (pt[1] - ay) * dy) / len, 0), 1) : 0;
+        min = Math.min(min, Math.hypot(pt[0] - (ax + t * dx), pt[1] - (ay + t * dy)));
+    }
+    return inside ? min : -min;
+}
+
+/**
+ * The point inside a polygon farthest from its edges (its pole of inaccessibility), and that distance:
+ * where a name fits best, inside an L-shaped or hollow-sided shape too, where the middle of its bounds
+ * may be outside it. Found by splitting the bounds into square cells and refining the promising ones
+ * (a cell can hold no point farther in than its centre's distance plus its half-diagonal), to within
+ * `precision` pixels.
+ */
+export function poleOfInaccessibility(polygon: Vec2[], precision = 1): { point: Vec2, distance: number } {
+    const xs = polygon.map(pt => pt[0]), ys = polygon.map(pt => pt[1]);
+    const minX = Math.min(...xs), minY = Math.min(...ys), maxX = Math.max(...xs), maxY = Math.max(...ys);
+    const width = maxX - minX, height = maxY - minY;
+    const size = Math.min(width, height);
+    if (!polygon.length || !(size > 0)) return { point: polygon[0] ? [...polygon[0]] as Vec2 : [0, 0], distance: 0 };
+
+    type Cell = { x: number, y: number, h: number, d: number, max: number };
+    const cell = (x: number, y: number, h: number): Cell => {
+        const d = signedDistanceToPolygon([x, y], polygon);
+        return { x, y, h, d, max: d + h * Math.SQRT2 };
+    };
+    // A max-heap on each cell's best possible distance.
+    const heap: Cell[] = [];
+    const push = (c: Cell) => {
+        heap.push(c);
+        for (let i = heap.length - 1; i > 0;) {
+            const p = (i - 1) >> 1;
+            if (heap[p].max >= heap[i].max) break;
+            [heap[p], heap[i]] = [heap[i], heap[p]];
+            i = p;
+        }
+    };
+    const pop = (): Cell => {
+        const top = heap[0];
+        const last = heap.pop();
+        if (heap.length) {
+            heap[0] = last;
+            for (let i = 0; ;) {
+                const l = 2 * i + 1, r = l + 1;
+                let m = i;
+                if (l < heap.length && heap[l].max > heap[m].max) m = l;
+                if (r < heap.length && heap[r].max > heap[m].max) m = r;
+                if (m === i) break;
+                [heap[m], heap[i]] = [heap[i], heap[m]];
+                i = m;
+            }
+        }
+        return top;
+    };
+
+    const h = size / 2;
+    for (let x = minX; x < maxX; x += size) {
+        for (let y = minY; y < maxY; y += size) push(cell(x + h, y + h, h));
+    }
+    let best = cell(minX + width / 2, minY + height / 2, 0);
+    // A guard against a pathological shape: refining stops after this many cells.
+    for (let n = 0; heap.length && n < 10000; n++) {
+        const c = pop();
+        if (c.d > best.d) best = c;
+        if (c.max - best.d <= precision) continue;
+        const q = c.h / 2;
+        push(cell(c.x - q, c.y - q, q));
+        push(cell(c.x + q, c.y - q, q));
+        push(cell(c.x - q, c.y + q, q));
+        push(cell(c.x + q, c.y + q, q));
+    }
+    return { point: [best.x, best.y], distance: Math.max(best.d, 0) };
+}

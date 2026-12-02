@@ -3,6 +3,7 @@ import { MapLayer } from "./map-layer.js";
 import { Line } from "./objects/line.js";
 import { Symbol } from "./objects/symbol.js";
 import { Area } from "./objects/area.js";
+import { Zone } from "./objects/zone.js";
 import { Text } from "./objects/text.js";
 import { SolidLine } from "./objects/line-styles/solid-line.js";
 import { DashLine } from "./objects/line-styles/dash-line.js";
@@ -124,6 +125,17 @@ Hooks.on("init", () => {
         },
         precedence: CONST.KEYBINDING_PRECEDENCE.PRIORITY
     });
+    game.keybindings.register("point-crawl-and-zone-maps", "drawZoneTool", {
+        restricted: true,
+        name: "pczm.keybindings.drawZoneTool",
+        editable: [
+            { key: "KeyZ" }
+        ],
+        onDown: () => {
+            return selectTool("drawZone");
+        },
+        precedence: CONST.KEYBINDING_PRECEDENCE.PRIORITY
+    });
     game.keybindings.register("point-crawl-and-zone-maps", "drawTextTool", {
         restricted: true,
         name: "pczm.keybindings.drawTextTool",
@@ -208,8 +220,8 @@ Hooks.on("init", () => {
             { key: "Enter" }
         ],
         onDown: () => {
-            // Only while an area is being drawn corner by corner: Enter goes on to everything else otherwise.
-            const tool = canvas.pczm?.active && game.activeTool === "drawArea" ? canvas.pczm.tools.drawArea : null;
+            // Only while an area or a zone is being drawn corner by corner: Enter goes on to everything else otherwise.
+            const tool = canvas.pczm?.active && ["drawArea", "drawZone"].includes(game.activeTool) ? canvas.pczm.tools[game.activeTool] : null;
             if (!tool?.drafting) return false;
             tool.finish();
             return true;
@@ -371,6 +383,7 @@ Hooks.on("init", () => {
             symbol: Symbol,
             waypoint: Waypoint,
             area: Area,
+            zone: Zone,
             text: Text,
             image: MapImage
         },

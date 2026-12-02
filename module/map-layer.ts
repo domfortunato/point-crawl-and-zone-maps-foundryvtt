@@ -6,6 +6,7 @@ import { DrawLineTool } from "./tools/draw-line.js";
 import { DrawSymbolTool } from "./tools/draw-symbol.js";
 import { DrawWaypointTool } from "./tools/draw-waypoint.js";
 import { DrawAreaTool } from "./tools/draw-area.js";
+import { DrawZoneTool } from "./tools/draw-zone.js";
 import { DrawTextTool } from "./tools/draw-text.js";
 import { DrawImageTool } from "./tools/draw-image.js";
 import { SelectTool } from "./tools/select-tool.js";
@@ -17,6 +18,7 @@ import { PaletteApp } from "./apps/palette.js";
 import { Text } from "./objects/text.js";
 import { MapImage } from "./objects/image.js";
 import { Area } from "./objects/area.js";
+import { Zone } from "./objects/zone.js";
 import { DocumentLinks } from "./classes/links.js";
 import { TravelRoutes } from "./classes/routes.js";
 import { MapClipboard } from "./classes/clipboard.js";
@@ -240,6 +242,7 @@ export class MapLayer extends layers.InteractionLayer {
             drawSymbol: new DrawSymbolTool(this),
             drawWaypoint: new DrawWaypointTool(this),
             drawArea: new DrawAreaTool(this),
+            drawZone: new DrawZoneTool(this),
             drawText: new DrawTextTool(this),
             drawImage: new DrawImageTool(this)
         };
@@ -596,13 +599,14 @@ export class MapLayer extends layers.InteractionLayer {
     }
 
     /** The groups the Layers window shows, bottom to top, as they are drawn. */
-    static Groups = ["images", "areas", "lines", "symbols", "labels"];
+    static Groups = ["images", "areas", "zones", "lines", "symbols", "labels"];
 
     /** An object's group: waypoints go with symbols; an unknown object has none. */
     static groupOf(obj: ObjectType): string | null {
         switch ((obj.constructor as any).type) {
             case "image": return "images";
             case "area": return "areas";
+            case "zone": return "zones";
             case "line": return "lines";
             case "symbol": case "waypoint": return "symbols";
             case "text": return "labels";
@@ -1100,7 +1104,8 @@ export class MapLayer extends layers.InteractionLayer {
         const unrevealed = hidden ? this.objects.filter(o => !o.isRevealed) : [];
         const groupsHidden = this.groups.hidden;
         const include = (o: ObjectType) => (hidden || o.isRevealed) && !groupsHidden.includes(MapLayer.groupOf(o));
-        const labels = this.objects.filter(o => o instanceof Text) as Text[];
+        // Text rasterised at the export's scale: labels', and zones' names and tags.
+        const textSprites = () => this.objects.flatMap(o => o instanceof Text ? [o.sprite] : o instanceof Zone ? [o.nameSprite, o.tagsSprite] : []);
         const resolutions = new Map<any, number>();
         const renderer = canvas.app.renderer;
         const textures: any[] = [];
@@ -1124,8 +1129,7 @@ export class MapLayer extends layers.InteractionLayer {
             }
             const { layers, symbols } = this._buildDraw(include);
             containers.push(...Object.values(layers).filter(c => c instanceof PIXI.Container), symbols);
-            for (const label of labels) {
-                const sprite = label.sprite;
+            for (const sprite of textSprites()) {
                 if (!sprite || resolutions.has(sprite)) continue;
                 resolutions.set(sprite, sprite.resolution);
                 sprite.resolution = Math.max(sprite.resolution, s);
@@ -1340,10 +1344,10 @@ export class MapLayer extends layers.InteractionLayer {
 
     /** Escape closes the right-click menu (core's Escape closes framed windows only). */
     _onDismissKey(event) {
-        // An area being drawn corner by corner is dropped.
-        const drawArea = this.tools.drawArea as DrawAreaTool;
-        if (game.activeTool === "drawArea" && drawArea?.drafting) {
-            drawArea.cancel();
+        // An area or a zone being drawn corner by corner is dropped.
+        const drafting = ["drawArea", "drawZone"].includes(game.activeTool) ? this.tools[game.activeTool] as DrawAreaTool : null;
+        if (drafting?.drafting) {
+            drafting.cancel();
             return true;
         }
         if (this.capture) {
@@ -1819,8 +1823,16 @@ export class MapLayer extends layers.InteractionLayer {
                         visible: true,
                         onChange: (event, active) => { active && canvas.pczm.activateTool("drawArea"); }
                     },
-                    drawText: {
+                    drawZone: {
                         order: 7,
+                        name: "drawZone",
+                        title: "pczm.tools.drawZone",
+                        icon: "fas fa-vector-square",
+                        visible: true,
+                        onChange: (event, active) => { active && canvas.pczm.activateTool("drawZone"); }
+                    },
+                    drawText: {
+                        order: 8,
                         name: "drawText",
                         title: "pczm.tools.drawText",
                         icon: "fas fa-text",
@@ -1828,7 +1840,7 @@ export class MapLayer extends layers.InteractionLayer {
                         onChange: (event, active) => { active && canvas.pczm.activateTool("drawText"); }
                     },
                     drawImage: {
-                        order: 8,
+                        order: 9,
                         name: "drawImage",
                         title: "pczm.tools.drawImage",
                         icon: "fas fa-image",
@@ -1836,7 +1848,7 @@ export class MapLayer extends layers.InteractionLayer {
                         onChange: (event, active) => { active && canvas.pczm.activateTool("drawImage"); }
                     },
                     clearObjects: {
-                        order: 9,
+                        order: 10,
                         name: "clearObjects",
                         title: "pczm.tools.trash",
                         icon: "fas fa-trash",
@@ -1858,7 +1870,7 @@ export class MapLayer extends layers.InteractionLayer {
                         }
                     },
                     newObjectsRevealed: {
-                        order: 10,
+                        order: 11,
                         name: "newObjectsRevealed",
                         title: "pczm.tools.newObjectsRevealed",
                         icon: "fas fa-eye",
@@ -1871,7 +1883,7 @@ export class MapLayer extends layers.InteractionLayer {
                         }
                     },
                     adjustLinked: {
-                        order: 11,
+                        order: 12,
                         name: "adjustLinked",
                         title: "pczm.tools.adjustLinked",
                         icon: "fas fa-arrows-left-right",
@@ -1885,7 +1897,7 @@ export class MapLayer extends layers.InteractionLayer {
                         }
                     },
                     pczmLayers: {
-                        order: 12,
+                        order: 13,
                         name: "pczmLayers",
                         title: "pczm.tools.layers",
                         icon: "fas fa-layer-group",
@@ -1896,7 +1908,7 @@ export class MapLayer extends layers.InteractionLayer {
                         }
                     },
                     pczmExport: {
-                        order: 13,
+                        order: 14,
                         name: "pczmExport",
                         title: "pczm.tools.export",
                         icon: "fas fa-file-export",
@@ -1907,7 +1919,7 @@ export class MapLayer extends layers.InteractionLayer {
                         }
                     },
                     pczmSettings: {
-                        order: 14,
+                        order: 15,
                         name: "pczmSettings",
                         title: "pczm.tools.settings",
                         icon: "fas fa-cog",

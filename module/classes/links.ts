@@ -22,7 +22,7 @@ export class DocumentLinks {
         this.layer = layer;
     }
 
-    /** Whether an object can hold a link (symbols, waypoints and labels). */
+    /** Whether an object can hold a link (symbols, waypoints, labels and zones). */
     static linkable(o: any): boolean {
         return !!o && "link" in o;
     }
@@ -55,38 +55,57 @@ export class DocumentLinks {
         return doc.testUserPermission(game.user, "OBSERVER") ? doc : null;
     }
 
-    /** The topmost object at a point that can hold a link, drawn for this user. */
+    static isZone(o: any): boolean {
+        return (o?.constructor as any)?.type === "zone";
+    }
+
+    /**
+     * The passes a point is looked up in, each topmost first: what is drawn small (symbols, waypoints,
+     * labels), then lines, then zones, which cover whatever stands in them.
+     */
+    static Passes = {
+        small: (o: any) => DocumentLinks.linkable(o) && !DocumentLinks.isZone(o) && !!o.sprite,
+        line: (o: any) => (o.constructor as any).type === "line",
+        zone: (o: any) => DocumentLinks.isZone(o)
+    };
+
+    /** The topmost object at a point that can hold a link, drawn for this user: a zone only where nothing smaller is. */
     linkableAt(pt: Vec2): ObjectType | null {
-        for (let i = this.layer.objects.length - 1; i >= 0; i--) {
-            const o = this.layer.objects[i];
-            if (DocumentLinks.linkable(o) && o.isVisible && (o as any).sprite && o.testSelection(pt)) return o;
+        for (const pass of [DocumentLinks.Passes.small, DocumentLinks.Passes.zone]) {
+            for (let i = this.layer.objects.length - 1; i >= 0; i--) {
+                const o = this.layer.objects[i];
+                if (pass(o) && o.isVisible && o.testSelection(pt)) return o;
+            }
         }
         return null;
     }
 
     /** The topmost linked object at a point whose document this user may see. */
     linkedAt(pt: Vec2): ObjectType | null {
-        for (let i = this.layer.objects.length - 1; i >= 0; i--) {
-            const o: any = this.layer.objects[i];
-            if (!o.link || !DocumentLinks.linkable(o) || !o.isVisible || !o.sprite || !o.testSelection(pt)) continue;
-            if (DocumentLinks.viewable(o)) return o;
+        for (const pass of [DocumentLinks.Passes.small, DocumentLinks.Passes.zone]) {
+            for (let i = this.layer.objects.length - 1; i >= 0; i--) {
+                const o: any = this.layer.objects[i];
+                if (!o.link || !pass(o) || !o.isVisible || !o.testSelection(pt)) continue;
+                if (DocumentLinks.viewable(o)) return o;
+            }
         }
         return null;
     }
 
     /**
-     * What hovering a point shows: the topmost symbol, waypoint or label (then line) with a document
-     * this user may open or labels this user sees, with that document and the labels' text.
+     * What hovering a point shows: the topmost symbol, waypoint or label (then line, then zone) with a
+     * document this user may open or text this user sees, with that document and the text: the labels
+     * on it, or a zone's name and tags.
      */
     hoverAt(pt: Vec2): { object: any, doc: any, labels: string[] } | null {
         const objects = this.layer.objects;
-        const passes = [(o: any) => DocumentLinks.linkable(o) && !!o.sprite, (o: any) => (o.constructor as any).type === "line"];
-        for (const pass of passes) {
+        const { small, line, zone } = DocumentLinks.Passes;
+        for (const pass of [small, line, zone]) {
             for (let i = objects.length - 1; i >= 0; i--) {
                 const o: any = objects[i];
                 if (!pass(o) || !o.isVisible || !o.testSelection(pt)) continue;
                 const doc = DocumentLinks.viewable(o);
-                const labels = this.labelsOf(o);
+                const labels = DocumentLinks.isZone(o) ? o.hoverText : this.labelsOf(o);
                 if (doc || labels.length) return { object: o, doc, labels };
             }
         }
@@ -139,7 +158,7 @@ export class DocumentLinks {
 
     /**
      * Over the object, its labels' text and the name of the document it opens; the pointer cue only
-     * when there is a document. A line's tooltip is at the pointer.
+     * when there is a document. A line's or a zone's tooltip is at the pointer.
      */
     _show(hit: { object: any, doc: any, labels: string[] }, pt: Vec2) {
         const { object: o, doc, labels } = hit;
@@ -219,7 +238,7 @@ export class DocumentLinks {
     }
 
     /**
-     * dropCanvasData: a document dropped from the sidebar onto a symbol, waypoint or label, by a
+     * dropCanvasData: a document dropped from the sidebar onto a symbol, waypoint, label or zone, by a
      * Gamemaster on the Point Crawl and Zone Maps layer, links it; false stops core making a map note of it.
      */
     onDrop(data: any): boolean | void {

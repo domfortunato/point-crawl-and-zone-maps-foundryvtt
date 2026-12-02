@@ -4,6 +4,7 @@ import { generateId } from "./helpers/generate-id.js";
 import { MapLayer } from "./map-layer.js";
 import { findRoute } from "./classes/routes.js";
 import { Area } from "./objects/area.js";
+import { Zone } from "./objects/zone.js";
 
 /** Where an edit or a read applies: a Scene document or its id. The viewed Scene when left out. */
 interface SceneOption {
@@ -29,8 +30,9 @@ interface Common {
  * - Editing: `add`, `update`, `delete`, `hide` and `reveal`. On the viewed Scene an edit is drawn at
  *   once and goes through the tools' undo record, so the tools see the objects and Ctrl+Z (or `undo`)
  *   takes the edit back, and Ctrl+Y (or `redo`) makes it again. Another Scene's map is saved directly, without an undo record.
- * - Building: `symbol`, `waypoint`, `line`, `label`, `area` and `image` make an object's data, for
- *   `add`. Lines, labels and waypoints link to objects by id, and follow them as they move.
+ * - Building: `symbol`, `waypoint`, `line`, `label`, `area`, `zone` and `image` make an object's data,
+ *   for `add`. Lines, labels and waypoints link to objects by id, and follow them as they move.
+ * - Zones in play: `addTag` and `removeTag` change a zone's tags, each one edit.
  *
  * Only a user who may update the Scene (a Gamemaster) can edit it; anything else is refused before
  * anything is saved.
@@ -118,6 +120,29 @@ export class MapApi {
         await this._reveal(ids, true, options);
     }
 
+    /**
+     * Add a tag to a zone: trimmed, and not added when blank, already there (in any case) or the zone
+     * has as many as it keeps. Whether it was added.
+     */
+    async addTag(id: string, tag: string, options: SceneOption = {}): Promise<boolean> {
+        const zone = this._zoneData(id, options);
+        const tags = Zone.cleanTags([...(zone.tags ?? []), tag]);
+        if (tags.length === Zone.cleanTags(zone.tags).length) return false;
+        await this.update({ id, tags } as any, options);
+        return true;
+    }
+
+    /** Remove a tag from a zone (in any case). Whether it was there. */
+    async removeTag(id: string, tag: string, options: SceneOption = {}): Promise<boolean> {
+        const zone = this._zoneData(id, options);
+        const key = String(tag ?? "").replace(/\s+/g, " ").trim().toLocaleLowerCase();
+        const before = Zone.cleanTags(zone.tags);
+        const tags = before.filter(t => t.toLocaleLowerCase() !== key);
+        if (tags.length === before.length) return false;
+        await this.update({ id, tags } as any, options);
+        return true;
+    }
+
     /** Take back this user's last edit on the viewed Scene, as Ctrl+Z does. */
     async undo(): Promise<void> {
         await canvas.pczm?.undo();
@@ -202,6 +227,20 @@ export class MapApi {
     }
 
     /**
+     * A zone: a polygon of three or more points with a `name` drawn inside it and `tags` under the name;
+     * solid by default. `link` a document's UUID, opened by a double-click as a symbol's is.
+     */
+    zone({ points, name, tags, pattern, color, opacity, over, link, revealed, id }: { points: Vec2[], name?: string, tags?: string[], pattern?: string, color?: string, opacity?: number, over?: boolean, link?: string } & Common): ObjectData {
+        return {
+            ...this.area({ points, pattern: pattern ?? (CONFIG.pczm.patterns.solid ? "solid" : undefined), color, opacity, over, revealed, id }),
+            type: "zone",
+            name: Zone.cleanName(name),
+            tags: Zone.cleanTags(tags),
+            link: link ?? null
+        } as ObjectData;
+    }
+
+    /**
      * The viewed scene's map, or a rectangle of it, as an image Blob: `rect` ({ x, y, width, height },
      * the scene by default), `scale` 1, 2 or 4, `background` "transparent", "white" or "scene", `hidden`
      * (include hidden objects), `type` "image/png" or "image/webp".
@@ -224,6 +263,13 @@ export class MapApi {
 
     _common(type: string, revealed: boolean | undefined, id: string | undefined): ObjectData {
         return { id: id ?? generateId(), type, isRevealed: revealed !== false };
+    }
+
+    /** A zone's saved data, by id; refused when there is no such zone. */
+    _zoneData(id: string, options: SceneOption): any {
+        const data: any = this.get(id, options);
+        if (data?.type !== "zone") throw new Error(`Point Crawl and Zone Maps: there is no zone ${id}`);
+        return data;
     }
 
     _point(pt: PointOrId) {
@@ -325,8 +371,8 @@ export class MapApi {
             }
         }
         if (type === "line" && cps.length < 2) throw new Error("Point Crawl and Zone Maps: a line needs two points");
-        if (type === "area" && !(Array.isArray(data.points) && data.points.length >= 3 && data.points.every(isPoint))) {
-            throw new Error("Point Crawl and Zone Maps: an area needs three or more points");
+        if ((type === "area" || type === "zone") && !(Array.isArray(data.points) && data.points.length >= 3 && data.points.every(isPoint))) {
+            throw new Error(`Point Crawl and Zone Maps: a${type === "area" ? "n" : ""} ${type} needs three or more points`);
         }
         if (type === "image" && !(typeof data.src === "string" && data.src && Array.isArray(data.rect) && data.rect.length === 4 && data.rect.every((v: any) => Number.isFinite(v)))) {
             throw new Error("Point Crawl and Zone Maps: an image needs a src and a rect [x, y, width, height]");

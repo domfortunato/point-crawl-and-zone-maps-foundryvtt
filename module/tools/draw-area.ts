@@ -103,10 +103,22 @@ export class DrawAreaTool extends Tool {
         this.corners = [];
         this.layer.clearPreview();
         if (corners.length < 3) return;
+        this.place(corners);
+    }
+
+    /** The object a finished shape becomes: an area here; the zone tool asks for a name first (null: none). */
+    async createShape(points: Vec2[]): Promise<Area | null> {
         const area = new Area();
-        area.construct(corners, this.activePattern);
-        this.layer.addObject(area);
-        this.layer.setSelection(area);
+        area.construct(points, this.activePattern);
+        return area;
+    }
+
+    /** Put a finished shape on the map, as one edit, and select it. */
+    async place(points: Vec2[]) {
+        const shape = await this.createShape(points);
+        if (!shape) return;
+        this.layer.addObject(shape);
+        this.layer.setSelection(shape);
         this.selectedAdjustmentPoint = undefined;
         this.updateIndicators();
     }
@@ -287,12 +299,7 @@ export class DrawAreaTool extends Tool {
         } else {
             this.layer.clearPreview();
 
-            const area = new Area();
-            area.construct([pt1, [pt2[0], pt1[1]], pt2, [pt1[0], pt2[1]]], this.activePattern);
-            this.layer.addObject(area);
-            this.layer.setSelection(area);
-            this.selectedAdjustmentPoint = undefined;
-            this.updateIndicators();
+            await this.place([pt1, [pt2[0], pt1[1]], pt2, [pt1[0], pt2[1]]]);
         }
     }
 

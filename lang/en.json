@@ -7,6 +7,7 @@
             "drawSymbol": "Draw symbols",
             "drawWaypoint": "Draw waypoints",
             "drawArea": "Draw areas: drag a rectangle, or click corner by corner (double-click or Enter to finish)",
+            "drawZone": "Draw zones: a named region with tags; drag a rectangle, or click corner by corner (double-click or Enter to finish)",
             "drawText": "Draw text",
             "drawImage": "Place images",
             "trash": "Delete all objects",
@@ -50,6 +51,7 @@
             "title": "Layers",
             "images": "Images",
             "areas": "Areas",
+            "zones": "Zones",
             "lines": "Lines",
             "symbols": "Symbols and waypoints",
             "labels": "Labels",
@@ -58,7 +60,7 @@
             "hint": "For you only, while you edit: players see the whole map."
         },
         "keybindings": {
-            "finishArea": "Finish an area drawn corner by corner",
+            "finishArea": "Finish an area or zone drawn corner by corner",
             "redo": "Redo",
             "nudgeUp": "Nudge the selected objects up (Shift: ten pixels)",
             "nudgeDown": "Nudge the selected objects down (Shift: ten pixels)",
@@ -72,6 +74,7 @@
             "drawAreaTool": "Activate the draw areas tool",
             "drawTextTool": "Activate the draw text tool",
             "drawImageTool": "Activate the place images tool",
+            "drawZoneTool": "Activate the draw zones tool",
             "revealObjects": "Reveal selected objects (select tool)",
             "hideObjects": "Hide selected objects (select tool)",
             "reverseWaypointDirection": "Reverse waypoint direction (select tool)",
@@ -105,7 +108,9 @@
             "haloHint": "An outline in this color behind symbols and labels, to set them apart from what lies under the map.",
             "confirmDelete": "Delete all scene content?",
             "confirmDeleteTitle": "Delete all objects",
-            "freehand": "Freehand: draw a curve as you drag"
+            "freehand": "Freehand: draw a curve as you drag",
+            "zoneNameTitle": "Zone name",
+            "zoneNameButton": "Name the zone"
         },
         "error": {
             "cyclicConstraint": "Attempted to make a cyclic link. The point was not linked.",
@@ -138,7 +143,11 @@
                 "waypoint": "Waypoint",
                 "area": "Pattern"
             },
-            "unlinkDocument": "Unlink document"
+            "unlinkDocument": "Unlink document",
+            "zoneName": "Zone name",
+            "zoneTags": "Tags",
+            "addTag": "Add a tag (Enter)",
+            "removeTag": "Remove this tag"
         },
         "lineStyles": {
             "major": "Major path",

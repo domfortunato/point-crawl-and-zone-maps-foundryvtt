@@ -28,10 +28,11 @@ export class DrawTextTool extends Tool {
         }
     }
 
-    static async promptText(initial: string = ''): Promise<string> {
+    /** Ask for a text (a label's, a zone's name); undefined when the box is closed. */
+    static async promptText(initial: string = '', { title = 'pczm.ui.enterTextTitle', button }: { title?: string, button?: string } = {}): Promise<string> {
         try {
             return await foundry.applications.api.DialogV2.prompt({
-                window: { title: game.i18n.localize('pczm.ui.enterTextTitle') },
+                window: { title: game.i18n.localize(title) },
                 content: await renderTemplate('modules/point-crawl-and-zone-maps/templates/text-entry.hbs', { initial }),
                 render: (event, dialog) => {
                     dialog.element.querySelector("textarea").addEventListener("keypress", e => {
@@ -42,7 +43,7 @@ export class DrawTextTool extends Tool {
                     });
                 },
                 ok: {
-                    label: initial ? game.i18n.localize('pczm.ui.updateTextButton') : game.i18n.localize('pczm.ui.enterTextButton'),
+                    label: game.i18n.localize(button ?? (initial ? 'pczm.ui.updateTextButton' : 'pczm.ui.enterTextButton')),
                     callback: (event, button, dialog) => button.form.elements.content.value
                 }
             });

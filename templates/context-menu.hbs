@@ -14,6 +14,19 @@
     {{/if}}
     {{#if below}}
         <div class="pczm-menu-below">
+            {{#if zone}}
+                <div class="pczm-menu-zone">
+                    <input type="text" name="zoneName" value="{{zone.name}}" maxlength="80" placeholder="{{localize 'pczm.menu.zoneName'}}" aria-label="{{localize 'pczm.menu.zoneName'}}">
+                    {{#if zone.tags.length}}
+                        <ul class="pczm-menu-tags" aria-label="{{localize 'pczm.menu.zoneTags'}}">
+                            {{#each zone.tags}}
+                                <li class="pczm-menu-tag">{{this}}<a data-action="removeTag" data-tag="{{this}}" data-tooltip="pczm.menu.removeTag" aria-label="{{localize 'pczm.menu.removeTag'}}"><i class="fas fa-xmark" aria-hidden="true"></i></a></li>
+                            {{/each}}
+                        </ul>
+                    {{/if}}
+                    <input type="text" name="zoneTag" maxlength="40" placeholder="{{localize 'pczm.menu.addTag'}}" aria-label="{{localize 'pczm.menu.addTag'}}">
+                </div>
+            {{/if}}
             {{#each sliders}}
                 <label class="pczm-menu-slider pczm-menu-{{name}}" data-tooltip="{{label}}">
                     <i class="fas {{icon}}" aria-hidden="true"></i>

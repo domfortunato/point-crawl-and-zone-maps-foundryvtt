@@ -6,13 +6,14 @@ import { Tool, ToolHotkey } from "../classes/tool.js";
 import { AdjustmentPoint, SnapPoint, Vec2 } from "../dto.js";
 import { add2, eq2, length2, sub2 } from "../helpers/utils.js";
 import { Symbol } from "../objects/symbol.js";
-import { ContextMenu, SizeOption } from "../apps/context-menu.js";
+import { ContextMenu, SizeOption, ZoneOption } from "../apps/context-menu.js";
 import { ConstrainedPoint } from "../classes/constrained-point.js";
 import { Waypoint } from "../objects/waypoint.js";
 import { Text } from "../objects/text.js";
 import { DrawTextTool } from "./draw-text.js";
 import { MapImage } from "../objects/image.js";
 import { Area } from "../objects/area.js";
+import { Zone } from "../objects/zone.js";
 
 /**
  * Which of the objects under a click is picked first: symbols, then lines, labels and areas, then
@@ -195,11 +196,40 @@ export class SelectTool extends Tool {
                         }
                     }
                 }
-            }, [this._sizeOption(), this._scaleOption(), this._opacityOption(), this._rotationOption()].filter(o => o), lookOption(this.layer, this.layer.selection), colorOption(this.layer, this.layer.selection));
+            }, [this._sizeOption(), this._scaleOption(), this._opacityOption(), this._rotationOption()].filter(o => o), lookOption(this.layer, this.layer.selection), colorOption(this.layer, this.layer.selection), this._zoneOption(single));
             menu.render(true, { position: { left: screenCoords.x, top: screenCoords.y }});
             this.menu = menu;
             this.menuAt = { x: screenCoords.x, y: screenCoords.y };
         }
+    }
+
+    /**
+     * The menu's name and tag fields, for one zone selected. The zone is found again by its id at each
+     * change, since another user's save rebuilds the map's objects.
+     */
+    _zoneOption(single: any): ZoneOption | undefined {
+        if (!(single instanceof Zone)) return undefined;
+        const id = single.id;
+        const layer = this.layer;
+        const live = () => layer.objects.find(o => o.id === id) as Zone | undefined;
+        const edit = (change: (zone: Zone) => boolean) => {
+            const zone = live();
+            if (!zone || !change(zone)) return;
+            layer.registerHistory();
+            layer.redraw();
+        };
+        return {
+            get name() { return live()?.name ?? ""; },
+            get tags() { return live()?.tags ?? []; },
+            rename: (name: string) => edit(zone => {
+                const next = Zone.cleanName(name);
+                if (next === zone.name) return false;
+                zone.name = next;
+                return true;
+            }),
+            addTag: (tag: string) => edit(zone => zone.addTag(tag)),
+            removeTag: (tag: string) => edit(zone => zone.removeTag(tag))
+        };
     }
 
     /**
