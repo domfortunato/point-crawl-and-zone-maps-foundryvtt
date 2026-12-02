@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // dev:polish: the smaller findings of review #2.
-// - Every Point Crawls and Zone Maps key is a Gamemaster's (restricted), so players' Configure Controls do not list
+// - Every Point Crawl and Zone Maps key is a Gamemaster's (restricted), so players' Configure Controls do not list
 //   actions that can never work for them.
-// - The Point Crawls and Zone Maps control's title is translatable, and the "delete all" confirmation has a title.
+// - The Point Crawl and Zone Maps control's title is translatable, and the "delete all" confirmation has a title.
 // - Each choice in a tool's options bar has a name, for a tooltip and a screen reader.
 // - A Scene with no map allocates no map-sized render targets (every battlemap paid for three).
 // - The map waits for its symbol art before it is first drawn: on a slow connection the symbols
@@ -21,7 +21,7 @@ try {
   // Foundry names an action <namespace>.<action>, and the namespace is the module id.
   const keys = await gm.evaluate((id) => [...game.keybindings.actions.entries()]
     .filter(([k]) => k.startsWith(`${id}.`)).map(([k, a]) => ({ k, restricted: !!a.restricted })), MODULE_ID)
-  p.check(keys.length >= 15 && keys.every(k => k.restricted), "every Point Crawls and Zone Maps key is restricted to Gamemasters", { count: keys.length, unrestricted: keys.filter(k => !k.restricted).map(k => k.k) })
+  p.check(keys.length >= 15 && keys.every(k => k.restricted), "every Point Crawl and Zone Maps key is restricted to Gamemasters", { count: keys.length, unrestricted: keys.filter(k => !k.restricted).map(k => k.k) })
 
   // An empty Scene.
   const emptyId = await probeScene(p, gm, 'polish empty')
@@ -35,7 +35,7 @@ try {
 
   // Names.
   const title = await gm.evaluate(() => ({ title: ui.controls.controls.pczm?.title, has: game.i18n.has(ui.controls.controls.pczm?.title ?? '') }))
-  p.check(title.has, "the Point Crawls and Zone Maps control's title is a translatable key", title)
+  p.check(title.has, "the Point Crawl and Zone Maps control's title is a translatable key", title)
   const unnamed = {}
   for (const t of ['drawLine', 'drawSymbol', 'drawWaypoint', 'drawArea']) {
     await tool(gm, t)
@@ -61,8 +61,8 @@ try {
   // Slow symbol art. Routing turns the browser's cache off, so every file is fetched again.
   const fetched = []
   // Line style art is only ever shown as an <img> in the options bar; only the init hook fetched it.
-  gm.on('request', r => { if (r.url().includes('/modules/point-crawls-and-zone-maps/assets/lines/') && r.resourceType() === 'fetch') fetched.push(r.url()) })
-  await gm.route('**/modules/point-crawls-and-zone-maps/assets/**/*.svg', async (route) => {
+  gm.on('request', r => { if (r.url().includes('/modules/point-crawl-and-zone-maps/assets/lines/') && r.resourceType() === 'fetch') fetched.push(r.url()) })
+  await gm.route('**/modules/point-crawl-and-zone-maps/assets/**/*.svg', async (route) => {
     await new Promise(r => setTimeout(r, 12000))
     await route.continue().catch(() => {})
   })
@@ -81,7 +81,7 @@ try {
   }, S)
   p.check(px.opaque > 20, 'with the symbol art slow to arrive, the symbol is drawn once the Scene shows', px)
   p.check(fetched.length === 0, 'loading the module fetches no line style art by script', fetched.slice(0, 3))
-  await gm.unroute('**/modules/point-crawls-and-zone-maps/assets/**/*.svg')
+  await gm.unroute('**/modules/point-crawl-and-zone-maps/assets/**/*.svg')
 } catch (err) {
   await p.threw(err)
 }

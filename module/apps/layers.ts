@@ -22,7 +22,7 @@ export class LayersApp extends api.HandlebarsApplicationMixin(api.ApplicationV2)
 
     static PARTS = {
         main: {
-            template: "modules/point-crawls-and-zone-maps/templates/layers.hbs"
+            template: "modules/point-crawl-and-zone-maps/templates/layers.hbs"
         }
     };
 

@@ -53,7 +53,7 @@ try {
   const sceneId = await probeScene(p, gm, 'over')
   await gm.addStyleTag({ content: '#pause { display: none !important; }' })
   const ids = await gm.evaluate(async ({ RED, BLUE, AREA, SYMBOL }) => {
-    const api = game.modules.get('point-crawls-and-zone-maps').api
+    const api = game.modules.get('point-crawl-and-zone-maps').api
     const [line] = await api.add(api.line({ from: [500, AREA.y], to: [1500, AREA.y], style: 'major', size: 4, color: RED }))
     const [area, sym] = await api.add([
       api.area({ points: [[AREA.x - 200, AREA.y - 200], [AREA.x + 200, AREA.y - 200], [AREA.x + 200, AREA.y + 200], [AREA.x - 200, AREA.y + 200]], pattern: 'solid', opacity: 1, color: BLUE }),
@@ -78,11 +78,11 @@ try {
   p.check(near(symColor, content), 'a symbol on the area is still drawn above it', { symColor, content })
   await p.shot(gm, 'over')
 
-  await gm.evaluate(async () => { await game.modules.get('point-crawls-and-zone-maps').api.undo() })
+  await gm.evaluate(async () => { await game.modules.get('point-crawl-and-zone-maps').api.undo() })
   await savedOver(gm, ids.area, null)
   await deselect(gm)
   p.check(near(await colorAt(gm, AREA, 3), RED), 'one undo puts it back under the line')
-  await gm.evaluate(async () => { await game.modules.get('point-crawls-and-zone-maps').api.redo() })
+  await gm.evaluate(async () => { await game.modules.get('point-crawl-and-zone-maps').api.redo() })
   await savedOver(gm, ids.area, true)
 
   await reload(gm)
@@ -97,7 +97,7 @@ try {
   await deselect(gm)
   p.check(under && !!isUnder && near(await colorAt(gm, AREA, 3), RED), 'Draw under lines puts it back, saved as null', { under })
 
-  const api = await gm.evaluate(() => game.modules.get('point-crawls-and-zone-maps').api.area({ points: [[0, 0], [10, 0], [0, 10]], over: true }).over)
+  const api = await gm.evaluate(() => game.modules.get('point-crawl-and-zone-maps').api.area({ points: [[0, 0], [10, 0], [0, 10]], over: true }).over)
   p.check(api === true, 'the API area builder takes over', api)
 
   p.check(moduleWarnings(p.warnings).length === 0, 'no deprecation warning from this module in the whole probe', moduleWarnings(p.warnings))

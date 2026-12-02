@@ -67,7 +67,7 @@ try {
   p.cleanup(() => gm.evaluate(async (name) => { await game.users.getName(name)?.delete() }, PLAYER))
 
   const ids = await gm.evaluate(async ({ SYMBOL, AREA, LABEL_TEXT }) => {
-    const api = game.modules.get('point-crawls-and-zone-maps').api
+    const api = game.modules.get('point-crawl-and-zone-maps').api
     const [sym] = await api.add(api.symbol({ x: SYMBOL.x, y: SYMBOL.y, symbol: 'major-settlement', size: 2 }))
     const [road, river] = await api.add([
       api.line({ from: [600, 900], to: [1400, 900], style: 'major', size: 3 }),
@@ -140,13 +140,13 @@ try {
     return ids.every(id => o.find(x => x.id === id)?.color === null)
   }, [ids.road, ids.river])
   p.check(!!both, 'the scene-colour swatch puts both selected lines back (saved as null)')
-  await gm.evaluate(async () => { await game.modules.get('point-crawls-and-zone-maps').api.undo() })
+  await gm.evaluate(async () => { await game.modules.get('point-crawl-and-zone-maps').api.undo() })
   await until(gm, ({ id, RED }) => (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).find(o => o.id === id)?.color === RED, { id: ids.road, RED })
   p.check((await saved(gm, ids.road))?.color === RED && (await saved(gm, ids.river))?.color === '#123456', 'one undo gives both their colours back')
 
   // The scene's content colour moves the uncoloured objects only.
   await gm.evaluate(async (ids) => {
-    const api = game.modules.get('point-crawls-and-zone-maps').api
+    const api = game.modules.get('point-crawl-and-zone-maps').api
     await api.update({ id: ids.river, color: null })
     const L = canvas.pczm
     L.color = '#7a4a1e'
@@ -184,7 +184,7 @@ try {
   await until(pl, (id) => !!canvas.pczm?.objects?.find(o => o.id === id)?.sprite, ids.label, { timeout: 20000 })
   p.check(near(await colorIn(pl, { x: 1300, y: 470, w: 200, h: 60 }), GREEN), 'a player sees the label green')
 
-  const api = await gm.evaluate(() => game.modules.get('point-crawls-and-zone-maps').api.line({ from: [0, 0], to: [10, 0], color: '#ff0000' }).color)
+  const api = await gm.evaluate(() => game.modules.get('point-crawl-and-zone-maps').api.line({ from: [0, 0], to: [10, 0], color: '#ff0000' }).color)
   p.check(api === '#ff0000', 'the API builders take a colour', api)
 
   p.check(moduleWarnings(p.warnings).length === 0, 'no deprecation warning from this module in the whole probe', moduleWarnings(p.warnings))

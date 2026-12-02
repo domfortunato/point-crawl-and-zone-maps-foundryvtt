@@ -51,7 +51,7 @@ try {
   const sceneId = await probeScene(p, gm, 'areasize')
   await gm.addStyleTag({ content: '#pause { display: none !important; }' })
   const ids = await gm.evaluate(async ({ a, b, s }) => {
-    const api = game.modules.get('point-crawls-and-zone-maps').api
+    const api = game.modules.get('point-crawl-and-zone-maps').api
     const [areaA, areaB, sym] = await api.add([
       api.area({ points: a, pattern: 'diagonal1' }),
       api.area({ points: b, pattern: 'diagonal1' }),
@@ -90,10 +90,10 @@ try {
   const grownA = await bounds(gm, ids.areaA)
 
   // One undo for the slider's edit.
-  await gm.evaluate(async () => { await game.modules.get('point-crawls-and-zone-maps').api.undo() })
+  await gm.evaluate(async () => { await game.modules.get('point-crawl-and-zone-maps').api.undo() })
   const undone = await savedAt(gm, ids.areaA, startA.w)
   p.check(!!undone, 'one undo takes the slider back', await bounds(gm, ids.areaA))
-  await gm.evaluate(async () => { await game.modules.get('point-crawls-and-zone-maps').api.redo() })
+  await gm.evaluate(async () => { await game.modules.get('point-crawl-and-zone-maps').api.redo() })
   await savedAt(gm, ids.areaA, startA.w * 1.5)
 
   // Two areas, each around its own middle; with a symbol, both sliders.

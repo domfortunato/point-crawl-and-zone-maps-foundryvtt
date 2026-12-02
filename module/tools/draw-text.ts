@@ -32,7 +32,7 @@ export class DrawTextTool extends Tool {
         try {
             return await foundry.applications.api.DialogV2.prompt({
                 window: { title: game.i18n.localize('pczm.ui.enterTextTitle') },
-                content: await renderTemplate('modules/point-crawls-and-zone-maps/templates/text-entry.hbs', { initial }),
+                content: await renderTemplate('modules/point-crawl-and-zone-maps/templates/text-entry.hbs', { initial }),
                 render: (event, dialog) => {
                     dialog.element.querySelector("textarea").addEventListener("keypress", e => {
                         if (e.key === "Enter" && !e.shiftKey) {

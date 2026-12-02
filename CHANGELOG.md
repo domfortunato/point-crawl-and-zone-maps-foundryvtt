@@ -1,6 +1,6 @@
 # Changelog
 
-Release notes for Point Crawls and Zone Maps. `npm run release X.Y.Z` reads the `## X.Y.Z` section
+Release notes for Point Crawl and Zone Maps. `npm run release X.Y.Z` reads the `## X.Y.Z` section
 below and publishes it as the release's notes, so write it before releasing.
 
 ## Unreleased

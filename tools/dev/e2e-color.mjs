@@ -146,7 +146,7 @@ try {
   const oldId = await gm.evaluate(async (name) => {
     const scene = await foundry.documents.Scene.create({
       name, width: 3000, height: 2000, padding: 0, grid: { type: 0 }, navigation: false, ownership: { default: 2 },
-      flags: { 'point-crawls-and-zone-maps': {
+      flags: { 'point-crawl-and-zone-maps': {
         map: { isLightMode: true, symbolScale: 1, labelFont: 'Alegreya' },
         objects: { oldSymbol0000001: { id: 'oldSymbol0000001', type: 'symbol', isRevealed: true, sort: 0, point: { point: [1000, 1000], sourceId: null, sourceT: null }, symbol: 'curiosity' } }
       } }

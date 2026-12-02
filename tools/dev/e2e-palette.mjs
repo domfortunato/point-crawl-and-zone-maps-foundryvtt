@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // dev:palette: a floating tool palette, instead of the tools column on Foundry's left bar. A client
-// setting (Configure Settings, off by default). While it is on and the Point Crawls and Zone Maps layer is active, a
-// small draggable window holds the Point Crawls and Zone Maps tools, toggles and buttons, and the left bar's tools
-// column is hidden; the Point Crawls and Zone Maps control button itself stays, as Foundry needs it.
+// setting (Configure Settings, off by default). While it is on and the Point Crawl and Zone Maps layer is active, a
+// small draggable window holds the Point Crawl and Zone Maps tools, toggles and buttons, and the left bar's tools
+// column is hidden; the Point Crawl and Zone Maps control button itself stays, as Foundry needs it.
 // - Off: no palette. On: the palette shows the layer's tools, and the tools column is hidden.
 // - A tool picked in the palette is the active tool, marked in the palette; a hotkey's tool is marked
 //   too. A toggle flips its setting; a button runs (Layers opens its window).
-// - On another layer the palette goes and the tools column is back; back on Point Crawls and Zone Maps it returns.
+// - On another layer the palette goes and the tools column is back; back on Point Crawl and Zone Maps it returns.
 // - It is dragged by its header and stays there after a reload. Closing it turns the setting off.
 import { moduleWarnings, probe, probeScene, reload, scaled, sweep, tool, until, viewScene } from './lib.mjs'
 
@@ -19,7 +19,7 @@ const toolsColumnShown = (page) => page.evaluate(() => {
   return !!el && getComputedStyle(el).display !== 'none'
 })
 const pressed = (page, name) => page.locator(`#pczm-palette [data-tool="${name}"]`).first().getAttribute('aria-pressed')
-const setPalette = (page, on) => page.evaluate(async (on) => { await game.settings.set('point-crawls-and-zone-maps', 'floatingPalette', on) }, on)
+const setPalette = (page, on) => page.evaluate(async (on) => { await game.settings.set('point-crawl-and-zone-maps', 'floatingPalette', on) }, on)
 
 try {
   const gm = await p.gmPage()
@@ -27,12 +27,12 @@ try {
   const sceneId = await probeScene(p, gm, 'palette')
   await gm.addStyleTag({ content: '#pause { display: none !important; }' })
   p.cleanup(() => gm.evaluate(async () => {
-    await game.settings.set('point-crawls-and-zone-maps', 'floatingPalette', false)
-    await game.settings.set('point-crawls-and-zone-maps', 'palettePosition', {})
+    await game.settings.set('point-crawl-and-zone-maps', 'floatingPalette', false)
+    await game.settings.set('point-crawl-and-zone-maps', 'palettePosition', {})
   }).catch(() => {}))
   await tool(gm, 'selectObject')
 
-  const registered = await gm.evaluate(() => game.settings.settings.has('point-crawls-and-zone-maps.floatingPalette') && game.settings.get('point-crawls-and-zone-maps', 'floatingPalette') === false)
+  const registered = await gm.evaluate(() => game.settings.settings.has('point-crawl-and-zone-maps.floatingPalette') && game.settings.get('point-crawl-and-zone-maps', 'floatingPalette') === false)
   p.check(registered && !(await visible(gm)) && await toolsColumnShown(gm), 'off by default: no palette, the tools column on the left bar', registered)
   if (!registered) throw new Error('no floatingPalette setting')
 
@@ -42,9 +42,9 @@ try {
   const names = await gm.evaluate(() => [...document.querySelectorAll('#pczm-palette [data-tool]')].map(b => b.dataset.tool))
   const expected = await gm.evaluate(() => Object.values(ui.controls.controls.pczm.tools).filter(t => t.visible !== false).map(t => t.name))
   await p.shot(gm, 'palette')
-  p.check(await visible(gm) && expected.every(n => names.includes(n)), 'on: the palette shows every Point Crawls and Zone Maps tool, toggle and button', { names, expected })
+  p.check(await visible(gm) && expected.every(n => names.includes(n)), 'on: the palette shows every Point Crawl and Zone Maps tool, toggle and button', { names, expected })
   p.check(!(await toolsColumnShown(gm)) && (await gm.locator('#scene-controls [data-control="pczm"]').count()) > 0,
-    'the tools column is hidden; the Point Crawls and Zone Maps control button stays')
+    'the tools column is hidden; the Point Crawl and Zone Maps control button stays')
 
   // A tool, a hotkey, a toggle, a button.
   await gm.locator('#pczm-palette [data-tool="drawLine"]').first().click()
@@ -75,7 +75,7 @@ try {
   await gm.evaluate(() => ui.controls.activate({ control: 'pczm' }))
   await until(gm, () => !!document.querySelector('#pczm-palette'))
   await gm.waitForTimeout(scaled(400))
-  p.check(!away.palette && away.column && await visible(gm), 'on another layer the palette goes and the tools column is back; on Point Crawls and Zone Maps it returns', away)
+  p.check(!away.palette && away.column && await visible(gm), 'on another layer the palette goes and the tools column is back; on Point Crawl and Zone Maps it returns', away)
 
   // Dragged by its header; kept after a reload.
   const header = gm.locator('#pczm-palette .window-header').first()
@@ -98,7 +98,7 @@ try {
   // Closing it turns it off.
   await gm.locator('#pczm-palette [data-action="close"]').first().click()
   await gm.waitForTimeout(scaled(600))
-  const off = await gm.evaluate(() => game.settings.get('point-crawls-and-zone-maps', 'floatingPalette'))
+  const off = await gm.evaluate(() => game.settings.get('point-crawl-and-zone-maps', 'floatingPalette'))
   p.check(off === false && !(await visible(gm)) && await toolsColumnShown(gm), "closing the palette turns the setting off and brings the tools column back", off)
 
   p.check(moduleWarnings(p.warnings).length === 0, 'no deprecation warning from this module in the whole probe', moduleWarnings(p.warnings))

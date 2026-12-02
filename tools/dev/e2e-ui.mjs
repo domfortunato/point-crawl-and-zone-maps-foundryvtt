@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // dev:ui: the module's controls and dialogs, as a Gamemaster meets them.
-// - The Point Crawls and Zone Maps control has an order of its own, and sits after core's controls.
+// - The Point Crawl and Zone Maps control has an order of its own, and sits after core's controls.
 // - The right-click menu names its two options (Hide objects, Reveal objects) for a tooltip and a
 //   screen reader, not just with an icon.
 // - Text typed into the label dialog is not written to the console.
@@ -28,7 +28,7 @@ try {
       rendered: [...new Set(rendered)]
     }
   })
-  p.check(Number.isFinite(controls.order) && controls.order > controls.coreMax, "the Point Crawls and Zone Maps control has a numeric order after core's controls", controls)
+  p.check(Number.isFinite(controls.order) && controls.order > controls.coreMax, "the Point Crawl and Zone Maps control has a numeric order after core's controls", controls)
   p.check(controls.rendered.at(-1) === 'pczm' || controls.rendered.indexOf('pczm') > controls.rendered.indexOf('notes'),
     'and is drawn after them', controls.rendered)
 

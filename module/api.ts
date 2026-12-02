@@ -22,7 +22,7 @@ interface Common {
 }
 
 /**
- * The scripting API, at `game.modules.get("point-crawls-and-zone-maps").api` (README, "Scripting").
+ * The scripting API, at `game.modules.get("point-crawl-and-zone-maps").api` (README, "Scripting").
  *
  * - Reading: `objects` and `get` hand back copies of a Scene's saved objects; `route` finds the travel
  *   route between two symbols.
@@ -73,7 +73,7 @@ export class MapApi {
             const taken = new Set(objects.map(o => o.id));
             let sort = objects.reduce((m, o) => Math.max(m, o.sort ?? 0), 0);
             for (const d of list) {
-                if (!d || typeof d !== "object") throw new Error("Point Crawls and Zone Maps: add takes an object's data");
+                if (!d || typeof d !== "object") throw new Error("Point Crawl and Zone Maps: add takes an object's data");
                 if (!d.id || taken.has(d.id)) d.id = generateId();
                 taken.add(d.id);
                 d.sort = ++sort;
@@ -95,8 +95,8 @@ export class MapApi {
             const byId = new Map(objects.map(o => [o.id, o]));
             for (const change of list) {
                 const old = byId.get(change?.id);
-                if (!old) throw new Error(`Point Crawls and Zone Maps: there is no object ${change?.id} to update`);
-                if (change.type && change.type !== old.type) throw new Error("Point Crawls and Zone Maps: update cannot change an object's type");
+                if (!old) throw new Error(`Point Crawl and Zone Maps: there is no object ${change?.id} to update`);
+                if (change.type && change.type !== old.type) throw new Error("Point Crawl and Zone Maps: update cannot change an object's type");
                 byId.set(old.id, foundry.utils.mergeObject(structuredClone(old), structuredClone(change), { inplace: false }));
             }
             return objects.map(o => byId.get(o.id));
@@ -240,7 +240,7 @@ export class MapApi {
     _scene(options: SceneOption | string | undefined): any {
         const given = typeof options === "string" ? options : options?.scene;
         const scene = typeof given === "string" ? game.scenes.get(given) : given ?? canvas.scene;
-        if (!scene) throw new Error("Point Crawls and Zone Maps: there is no such Scene");
+        if (!scene) throw new Error("Point Crawl and Zone Maps: there is no such Scene");
         return scene;
     }
 
@@ -264,7 +264,7 @@ export class MapApi {
     async _edit(options: SceneOption, change: (objects: ObjectData[]) => ObjectData[], gone?: Set<string>) {
         const scene = this._scene(options);
         if (!scene.canUserModify(game.user, "update")) {
-            throw new Error(`Point Crawls and Zone Maps: ${game.user.name} may not edit the map of ${scene.name}`);
+            throw new Error(`Point Crawl and Zone Maps: ${game.user.name} may not edit the map of ${scene.name}`);
         }
         const current = this._current(scene);
         let objects = current.objects;
@@ -280,7 +280,7 @@ export class MapApi {
         try {
             built = MapLayer.buildObjects(next);
         } catch (err) {
-            throw new Error(`Point Crawls and Zone Maps: an object's data could not be read (${err?.message ?? err})`);
+            throw new Error(`Point Crawl and Zone Maps: an object's data could not be read (${err?.message ?? err})`);
         }
         // Only what this edit adds or changes: a map may hold another build's objects, kept as they are.
         const byId = new Map(next.map(d => [d.id, d]));
@@ -316,20 +316,20 @@ export class MapApi {
     /** Refuse an object this build cannot draw: an unknown type, or one missing what it is drawn from. */
     static _check(o: ObjectType, data: any) {
         const type = data?.type;
-        if (!CONFIG.pczm.objectTypes[type]) throw new Error(`Point Crawls and Zone Maps: unknown object type "${type}"`);
+        if (!CONFIG.pczm.objectTypes[type]) throw new Error(`Point Crawl and Zone Maps: unknown object type "${type}"`);
         const isPoint = (pt: any) => Array.isArray(pt) && pt.length === 2 && pt.every((v: any) => Number.isFinite(v));
         const cps = o.constrainedPoints;
         for (const cp of cps) {
             if (!cp || (!cp.sourceObject && !isPoint(cp.unconstrainedPoint))) {
-                throw new Error(`Point Crawls and Zone Maps: a ${type} needs a point, or the id of an object on the map to link to`);
+                throw new Error(`Point Crawl and Zone Maps: a ${type} needs a point, or the id of an object on the map to link to`);
             }
         }
-        if (type === "line" && cps.length < 2) throw new Error("Point Crawls and Zone Maps: a line needs two points");
+        if (type === "line" && cps.length < 2) throw new Error("Point Crawl and Zone Maps: a line needs two points");
         if (type === "area" && !(Array.isArray(data.points) && data.points.length >= 3 && data.points.every(isPoint))) {
-            throw new Error("Point Crawls and Zone Maps: an area needs three or more points");
+            throw new Error("Point Crawl and Zone Maps: an area needs three or more points");
         }
         if (type === "image" && !(typeof data.src === "string" && data.src && Array.isArray(data.rect) && data.rect.length === 4 && data.rect.every((v: any) => Number.isFinite(v)))) {
-            throw new Error("Point Crawls and Zone Maps: an image needs a src and a rect [x, y, width, height]");
+            throw new Error("Point Crawl and Zone Maps: an image needs a src and a rect [x, y, width, height]");
         }
     }
 }

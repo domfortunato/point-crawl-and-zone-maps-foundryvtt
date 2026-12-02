@@ -138,9 +138,9 @@ try {
     const r = canvas.dimensions.sceneRect
     const pt = (fx, fy) => [r.x + r.width * fx, r.y + r.height * fy]
     // Start from no map at all, not the one the steps above saved.
-    await canvas.scene.update({ 'flags.point-crawls-and-zone-maps': new foundry.data.operators.ForcedDeletion() })
+    await canvas.scene.update({ 'flags.point-crawl-and-zone-maps': new foundry.data.operators.ForcedDeletion() })
     await canvas.scene.update({
-      'flags.point-crawls-and-zone-maps': {
+      'flags.point-crawl-and-zone-maps': {
         map: { isLightMode: false, symbolScale: 1 },
         objects: {
           goodSymbol000001: { id: 'goodSymbol000001', type: 'symbol', isRevealed: true, sort: 0, point: { point: pt(0.2, 0.5) }, symbol: 'curiosity' },
@@ -173,7 +173,7 @@ try {
     byId.unknownSymbol001?.symbol === 'no-such-symbol' && byId.unknownStyle0001?.style === 'no-such-style',
     'an edit saves the unknown entries back unchanged', kept)
   const format = await page.evaluate(() => {
-    const f = canvas.scene.flags['point-crawls-and-zone-maps'] ?? {}
+    const f = canvas.scene.flags['point-crawl-and-zone-maps'] ?? {}
     return { objects: Object.keys(f.objects ?? {}).length, map: !!f.map, keys: Object.keys(f).sort() }
   })
   p.check(format.objects === 5 && format.map && format.keys.join() === 'map,objects',

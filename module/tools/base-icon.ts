@@ -37,7 +37,7 @@ export class BaseIconTool extends Tool {
 
     async _setupOptionsElement() {
         const activation = this.activation;
-        this.optionsTemplate = await getTemplate("modules/point-crawls-and-zone-maps/templates/draw-symbol-tool-options.hbs");
+        this.optionsTemplate = await getTemplate("modules/point-crawl-and-zone-maps/templates/draw-symbol-tool-options.hbs");
         // Deactivated (or activated again) while the template loaded: the bar is not this activation's.
         if (!activation || this.activation !== activation) return;
         this.optionsElement = Tool.makeOptionsBar();

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// dev:settings: the Scene's Point Crawls and Zone Maps settings, through the settings window as a Gamemaster uses it.
+// dev:settings: the Scene's Point Crawl and Zone Maps settings, through the settings window as a Gamemaster uses it.
 // Content colour, symbol scale and label font each change the layer, are saved in the Scene's flag, and
 // survive a reload; the label is redrawn in the chosen font. The window raises no deprecation
 // warning from this module. A Scene with no map starts from the defaults, not from the last Scene's

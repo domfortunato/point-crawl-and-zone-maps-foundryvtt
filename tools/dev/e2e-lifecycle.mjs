@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // dev:lifecycle: the layer across activation, redraws and input, the fixes of Foundry review #1 held
 // as regression checks:
-// - the stage keeps one set of Point Crawls and Zone Maps listeners however often the layer is switched;
+// - the stage keeps one set of Point Crawl and Zone Maps listeners however often the layer is switched;
 // - GPU framebuffers stay flat across select clicks and canvas redraws;
 // - a tool's option bar goes when the layer is left;
-// - Point Crawls and Zone Maps is the layer a canvas redraw restores, and still draws afterwards;
+// - Point Crawl and Zone Maps is the layer a canvas redraw restores, and still draws afterwards;
 // - the "adjusting linked points" button flips the setting and shows it;
-// - the N key flips it on the Point Crawls and Zone Maps layer only;
+// - the N key flips it on the Point Crawl and Zone Maps layer only;
 // - a double-click on empty canvas raises no error.
 import { at, clickAt, probe, probeScene, sweep, tool, until } from './lib.mjs'
 
@@ -26,7 +26,7 @@ try {
   await clickAt(page, await at(page, 0.3, 0.3))
   p.check(await page.evaluate(() => canvas.pczm.objects.length === 1), 'a symbol to redraw')
 
-  // Listeners: Tokens <-> Point Crawls and Zone Maps five times.
+  // Listeners: Tokens <-> Point Crawl and Zone Maps five times.
   await tool(page, 'selectObject')
   const lc0 = await page.evaluate(() => canvas.stage.listenerCount('pointermove'))
   for (let i = 0; i < 5; i++) {
@@ -53,11 +53,11 @@ try {
   const bars1 = await page.evaluate(() => document.querySelectorAll('#ui-top .pczm-tool-ui').length)
   p.check(bars0 === 1 && bars1 === 0, "the line tool's option bar shows, and goes when the layer is left", `${bars0} -> ${bars1}`)
 
-  // A canvas redraw restores Point Crawls and Zone Maps, with working input.
+  // A canvas redraw restores Point Crawl and Zone Maps, with working input.
   await tool(page, 'selectObject')
   await redrawCanvas(page)
   const restored = await page.evaluate(() => ({ layer: canvas.activeLayer?.constructor?.name, control: ui.controls.control?.name }))
-  p.check(restored.layer === 'MapLayer' && restored.control === 'pczm', 'after canvas.draw() Point Crawls and Zone Maps is still the active layer', restored)
+  p.check(restored.layer === 'MapLayer' && restored.control === 'pczm', 'after canvas.draw() Point Crawl and Zone Maps is still the active layer', restored)
   const lc2 = await page.evaluate(() => canvas.stage.listenerCount('pointermove'))
   p.check(lc2 >= 1, 'the restored layer has its stage listeners back', lc2)
   await tool(page, 'drawSymbol')
@@ -93,7 +93,7 @@ try {
   await page.keyboard.press('n')
   await page.waitForTimeout(300)
   const nLinked = await page.evaluate(() => ({ value: canvas.pczm.adjustLinked, button: ui.controls.tools?.adjustLinked?.active }))
-  p.check(nLinked.value === false && nLinked.button === false, 'N on the Point Crawls and Zone Maps layer turns it off, and the button shows it', nLinked)
+  p.check(nLinked.value === false && nLinked.button === false, 'N on the Point Crawl and Zone Maps layer turns it off, and the button shows it', nLinked)
   await page.keyboard.press('n')
   await page.waitForTimeout(300)
 

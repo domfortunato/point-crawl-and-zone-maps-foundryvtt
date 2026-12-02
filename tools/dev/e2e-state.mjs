@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // dev:state: the layer's state holds across redraws, tool changes and windows (review #2).
-// - A canvas redraw that restores Point Crawls and Zone Maps restores its tool too: its option bar, and its keys.
+// - A canvas redraw that restores Point Crawl and Zone Maps restores its tool too: its option bar, and its keys.
 // - A tool switched twice in one moment leaves no option bar of the first behind.
 // - A tool change in the middle of a drag ends the drag cleanly: no error, nothing half-moved.
 // - A drag released off the canvas leaves the map as the Scene holds it (PIXI still delivers the

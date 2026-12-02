@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Cut a Point Crawls and Zone Maps release: one command, no GitHub UI.
+ * Cut a Point Crawl and Zone Maps release: one command, no GitHub UI.
  *
  *     npm run release 0.14.0
  *     npm run release 0.14.0 -- --dry-run     # every check and the notes, nothing written
@@ -99,7 +99,7 @@ if (!capture("git ls-files CHANGELOG.md")) die("CHANGELOG.md is not tracked. Com
 const section = sectionFor(fs.readFileSync(changelogPath, "utf8"), version);
 if (section === null) die(`CHANGELOG.md has no "## ${version}" section. Write the release notes there first.`);
 if (!section) die(`CHANGELOG.md's "## ${version}" section is empty. Write the release notes there first.`);
-const body = `# Point Crawls and Zone Maps ${version}\n\n${section}\n`;
+const body = `# Point Crawl and Zone Maps ${version}\n\n${section}\n`;
 
 // 5. What is about to ship.
 const lastTag = capture("git tag --sort=-v:refname").split("\n")[0];
@@ -141,7 +141,7 @@ if (!redo) {
 //    starting with `#` (the headline included) as a comment.
 const msgDir = fs.mkdtempSync(path.join(os.tmpdir(), "pczm-release-"));
 const msgPath = path.join(msgDir, "tag-message.txt");
-fs.writeFileSync(msgPath, `Point Crawls and Zone Maps ${version}\n\n${body}`);
+fs.writeFileSync(msgPath, `Point Crawl and Zone Maps ${version}\n\n${body}`);
 try {
   run(`git tag -a ${tag} --cleanup=verbatim -F "${msgPath.replace(/\\/g, "/")}"`);
 } finally {
@@ -157,7 +157,7 @@ Next:
   1. The mirror carries the tag to GitHub within seconds, and the "Release Creation"
      workflow builds and publishes the release (watch GitHub's Actions tab).
   2. Check the install manifest answers 200 with version ${version}:
-     https://github.com/domfortunato/point-crawls-and-zone-maps/releases/latest/download/module.json
+     https://github.com/domfortunato/point-crawl-and-zone-maps-foundryvtt/releases/latest/download/module.json
   3. Bring dev level, or the next merge conflicts on this version bump:
          git checkout dev && git merge main && git push origin dev
 `);

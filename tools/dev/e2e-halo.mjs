@@ -79,7 +79,7 @@ const isHalo = (b) => !!b && b.band > 20 && b.halo >= 0.85
 const isPicture = (b) => !!b && b.band > 20 && b.picture >= 0.85
 
 const saved = (page) => page.evaluate(() => {
-  const m = canvas.scene.flags?.['point-crawls-and-zone-maps']?.map ?? {}
+  const m = canvas.scene.flags?.['point-crawl-and-zone-maps']?.map ?? {}
   return { halo: m.halo, haloColor: m.haloColor }
 })
 const openSettings = async (page) => {
@@ -144,7 +144,7 @@ try {
   p.check(f.halo === false, 'the settings window has a Halo switch, off for a new map', f)
   p.check(f.haloColor === '#ffffff', 'and a halo colour, white for black content', f)
   await gm.locator(`${FORM} input[name="halo"]`).first().check()
-  const on = await until(gm, () => canvas.scene.flags?.['point-crawls-and-zone-maps']?.map?.halo === true)
+  const on = await until(gm, () => canvas.scene.flags?.['point-crawl-and-zone-maps']?.map?.halo === true)
   let s = await saved(gm)
   p.check(!!on && s.haloColor === null, "the halo is saved as on in the Scene's flag, its colour as automatic (null)", s)
 
@@ -153,7 +153,7 @@ try {
   p.check(isHalo(b.label), "and just outside the label's glyphs", b.label)
 
   await gm.evaluate(({ FORM, PARCHMENT }) => { document.querySelector(`${FORM} color-picker[name="haloColor"]`).value = PARCHMENT }, { FORM, PARCHMENT })
-  const picked = await until(gm, (c) => canvas.scene.flags?.['point-crawls-and-zone-maps']?.map?.haloColor === c, PARCHMENT)
+  const picked = await until(gm, (c) => canvas.scene.flags?.['point-crawl-and-zone-maps']?.map?.haloColor === c, PARCHMENT)
   await closeSettings(gm)
   p.check(!!picked, 'a picked halo colour is saved', await saved(gm))
   b = await bands(gm, PARCHMENT)
@@ -196,7 +196,7 @@ try {
 
   await openSettings(gm)
   await gm.locator(`${FORM} input[name="halo"]`).first().uncheck()
-  const off = await until(gm, () => canvas.scene.flags?.['point-crawls-and-zone-maps']?.map?.halo === null)
+  const off = await until(gm, () => canvas.scene.flags?.['point-crawl-and-zone-maps']?.map?.halo === null)
   await closeSettings(gm)
   s = await saved(gm)
   p.check(!!off, "turned off, the halo is saved as null in the Scene's flag", s)

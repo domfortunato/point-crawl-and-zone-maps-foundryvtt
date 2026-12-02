@@ -3,7 +3,7 @@
 // then turns "new objects revealed" off with its button and draws the same three hidden. A player,
 // on the same Scene, has the revealed three drawn and none of the hidden ones, the Gamemaster still
 // sees all six, and an object the Gamemaster reveals-draws while the player watches reaches the
-// player without a reload. The player has no Point Crawls and Zone Maps control.
+// player without a reload. The player has no Point Crawl and Zone Maps control.
 //
 // It checks only what is drawn. The hidden objects' data is still in the Scene's flag, which every
 // client can read: whether it must not be is an open design question, not asserted here.
@@ -72,7 +72,7 @@ try {
   p.check(v.area?.drawn === 1, 'the player is shown the revealed area and not the hidden one', v.area)
   const labels = await pl.evaluate(() => canvas.pczm.objects.filter(o => o.constructor.type === 'text' && o.sprite?.parent).map(o => o.text))
   p.check(JSON.stringify(labels) === JSON.stringify(['Shown Label']), 'the one label drawn for the player is the revealed one', labels)
-  p.check(await pl.evaluate(() => !ui.controls.controls?.pczm), 'the player has no Point Crawls and Zone Maps control')
+  p.check(await pl.evaluate(() => !ui.controls.controls?.pczm), 'the player has no Point Crawl and Zone Maps control')
 
   // Drawn live, while the player watches: their client redraws from the Scene update.
   await tool(gm, 'drawSymbol')

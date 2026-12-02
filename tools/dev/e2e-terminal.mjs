@@ -43,7 +43,7 @@ try {
   if (!themes.includes('terminal')) throw new Error('no Terminal theme')
 
   await gm.locator(`${FORM} select[name="theme"]`).first().selectOption('terminal')
-  const applied = await until(gm, () => canvas.scene.flags?.['point-crawls-and-zone-maps']?.map?.theme === 'terminal' &&
+  const applied = await until(gm, () => canvas.scene.flags?.['point-crawl-and-zone-maps']?.map?.theme === 'terminal' &&
     canvas.pczm.objects.some(o => o.constructor.type === 'image' && o.src === CONFIG.pczm.themes.terminal?.background))
   await gm.waitForTimeout(scaled(800))
   await closeSettings(gm)
@@ -62,7 +62,7 @@ try {
 
   // A label in it, green, on a dark map.
   const id = await gm.evaluate(async () => {
-    const api = game.modules.get('point-crawls-and-zone-maps').api
+    const api = game.modules.get('point-crawl-and-zone-maps').api
     const [id] = await api.add(api.label({ text: 'DOCKING BAY 3', x: 1200, y: 800, size: 2 }))
     return id
   })

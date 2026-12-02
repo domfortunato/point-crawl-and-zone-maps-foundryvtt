@@ -3,7 +3,7 @@
 // - A Gamemaster links a symbol to a journal page from the right-click menu (pasting its UUID), and a
 //   label by dropping a journal entry from the sidebar onto it; core makes no map note of the drop.
 //   The link is saved on the object, survives a reload, and the menu unlinks it.
-// - On any layer (a player has no Point Crawls and Zone Maps control), hovering a linked object shows a pointer and the
+// - On any layer (a player has no Point Crawl and Zone Maps control), hovering a linked object shows a pointer and the
 //   document's name, and a double-click opens it; a single click does not.
 // - Nothing shows for a hidden object, for a document the player may not see, or while the player
 //   has map notes toggled off.
@@ -127,7 +127,7 @@ try {
 
   // Hover tooltips (ROADMAP 7.3): a labelled symbol or line shows its labels' text, with no pointer.
   const more = await gm.evaluate(async () => {
-    const api = game.modules.get('point-crawls-and-zone-maps').api
+    const api = game.modules.get('point-crawl-and-zone-maps').api
     const [b] = await api.add(api.symbol({ x: 1000, y: 1300, symbol: 'minor-site' }))
     const [road] = await api.add(api.line({ from: [1300, 1300], to: [1900, 1300] }))
     const [mire, oldRoad] = await api.add([api.label({ text: 'Mirefen', on: b }), api.label({ text: 'Old Road', on: road, t: 0.5 })])
@@ -138,7 +138,7 @@ try {
   p.check(h.tooltip === 'Mirefen' && h.cursor !== 'pointer', "hovering a labelled symbol shows the player its label's text, with no pointer", h)
   h = await hover(pl, { x: 1420, y: 1300 })
   p.check(h.tooltip === 'Old Road', "hovering a line shows its label's text", h)
-  await gm.evaluate(async (id) => { await game.modules.get('point-crawls-and-zone-maps').api.hide(id) }, more.mire)
+  await gm.evaluate(async (id) => { await game.modules.get('point-crawl-and-zone-maps').api.hide(id) }, more.mire)
   await until(pl, (id) => canvas.pczm.objects.find(o => o.id === id)?.isRevealed === false, more.mire)
   h = await hover(pl, { x: 1000, y: 1300 })
   p.check(h.tooltip === null, "a hidden label's text is not shown", h)

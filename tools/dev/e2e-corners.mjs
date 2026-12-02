@@ -107,7 +107,7 @@ try {
 
   // Undo, reload.
   n = (await areas(gm)).length
-  await gm.evaluate(async () => { await game.modules.get('point-crawls-and-zone-maps').api.undo() })
+  await gm.evaluate(async () => { await game.modules.get('point-crawl-and-zone-maps').api.undo() })
   await gm.waitForTimeout(scaled(600))
   const undone = await gm.evaluate((id) => (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).find(o => o.id === id)?.points?.length, trap?.id)
   p.check(undone === 4, 'one undo takes the added corner back', undone)

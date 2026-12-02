@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // dev:draw: each drawing tool, driven with the mouse as a Gamemaster would, makes its object on the
 // probe's own Scene: a symbol, a line, a waypoint on that line, an area and a label typed through the
-// text dialog. Each is saved to the Scene's flag (flags.point-crawls-and-zone-maps.objects, one key per object) and comes back the same
+// text dialog. Each is saved to the Scene's flag (flags.point-crawl-and-zone-maps.objects, one key per object) and comes back the same
 // after a reload.
 import { at, clickAt, countTypes, dragThrough, layerState, probe, probeScene, reload, sweep, tool, until, viewScene, writeLabel } from './lib.mjs'
 
@@ -12,7 +12,7 @@ try {
   await sweep(page)
   const sceneId = await probeScene(p, page, 'draw')
   await tool(page, 'selectObject')
-  p.check(await page.evaluate(() => canvas.pczm.active && canvas.pczm.objects.length === 0), 'Point Crawls and Zone Maps is the active layer, and the new Scene has no map')
+  p.check(await page.evaluate(() => canvas.pczm.active && canvas.pczm.objects.length === 0), 'Point Crawl and Zone Maps is the active layer, and the new Scene has no map')
 
   await tool(page, 'drawSymbol')
   await clickAt(page, await at(page, 0.3, 0.3))

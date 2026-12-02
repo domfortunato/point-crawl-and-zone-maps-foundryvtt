@@ -66,7 +66,7 @@ try {
     onScene: canvas.scene?.name
   }))
   p.check(c.onScene?.startsWith(PROBE_TAG), "the probe's own Scene is on the canvas", c.onScene)
-  p.check(c.control, 'the Point Crawls and Zone Maps scene control is there for the Gamemaster')
+  p.check(c.control, 'the Point Crawl and Zone Maps scene control is there for the Gamemaster')
   p.check(['selectObject', 'adjustObject', 'drawLine', 'drawSymbol', 'drawWaypoint', 'drawArea', 'drawText', 'drawImage', 'clearObjects', 'newObjectsRevealed', 'adjustLinked', 'pczmSettings']
     .every(t => c.tools.includes(t)), 'the control has all twelve tools', c.tools)
   p.check(c.layer === 'MapLayer', 'canvas.pczm is drawn', c.layer)

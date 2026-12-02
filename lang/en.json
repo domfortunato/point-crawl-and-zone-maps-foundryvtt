@@ -15,7 +15,7 @@
             "settings": "Scene settings",
             "layers": "Layers: hide or lock a kind of object while you edit",
             "export": "Export the map as an image or PDF",
-            "control": "Point Crawls and Zone Maps"
+            "control": "Point Crawl and Zone Maps"
         },
         "export": {
             "title": "Export map",
@@ -42,9 +42,9 @@
             "popupBlocked": "The print window was blocked: allow pop-ups for this site to save a PDF."
         },
         "palette": {
-            "title": "Point Crawls and Zone Maps",
+            "title": "Point Crawl and Zone Maps",
             "setting": "Floating tool palette",
-            "settingHint": "Show the Point Crawls and Zone Maps tools in a small window you can drag anywhere, instead of the column on the left bar. Close the palette to put them back."
+            "settingHint": "Show the Point Crawl and Zone Maps tools in a small window you can drag anywhere, instead of the column on the left bar. Close the palette to put them back."
         },
         "layers": {
             "title": "Layers",
@@ -89,7 +89,7 @@
         },
         "ui": {
             "enterTextTitle": "Text",
-            "imageNotLoaded": "Point Crawls and Zone Maps could not load the image {path}.",
+            "imageNotLoaded": "Point Crawl and Zone Maps could not load the image {path}.",
             "enterTextButton": "Create text",
             "updateTextButton": "Update text",
             "propertiesTitle": "Map settings",
@@ -98,7 +98,7 @@
             "labelFont": "Label font",
             "linkHint": "Paste the UUID of a journal entry, page, scene or other document (copy it from its sheet's header), or drop the document from the sidebar onto the object. Players who may see it open it with a double-click on the map.",
             "linkNotFound": "No document has the UUID {uuid}.",
-            "copied": "Copied {count} Point Crawls and Zone Maps objects. Paste them with Ctrl+V, in this scene or another.",
+            "copied": "Copied {count} Point Crawl and Zone Maps objects. Paste them with Ctrl+V, in this scene or another.",
             "theme": "Theme",
             "themeHint": "Picking a theme sets the color, label font, halo and background picture, and the symbols and lines the tools offer. Everything it sets can still be changed.",
             "halo": "Halo",
@@ -109,7 +109,7 @@
         },
         "error": {
             "cyclicConstraint": "Attempted to make a cyclic link. The point was not linked.",
-            "saveFailed": "Point Crawls and Zone Maps could not save the last change. The map now shows what the scene holds."
+            "saveFailed": "Point Crawl and Zone Maps could not save the last change. The map now shows what the scene holds."
         },
         "menu": {
             "reveal": "Reveal objects",

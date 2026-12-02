@@ -30,7 +30,7 @@ export class ExportApp extends api.HandlebarsApplicationMixin(api.ApplicationV2)
 
     static PARTS = {
         main: {
-            template: "modules/point-crawls-and-zone-maps/templates/export.hbs"
+            template: "modules/point-crawl-and-zone-maps/templates/export.hbs"
         }
     };
 

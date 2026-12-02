@@ -92,10 +92,10 @@ try {
   await gm.waitForTimeout(scaled(400))
   const strong = await fill(gm, box)
   p.check((await saved(gm, drawnId))?.opacity === 0.8 && Math.abs(strong.alpha - 0.8 * 255) <= 16, 'at 80% it is filled 80% opaque, saved as 0.8', strong)
-  await gm.evaluate(async () => { await game.modules.get('point-crawls-and-zone-maps').api.undo() })
+  await gm.evaluate(async () => { await game.modules.get('point-crawl-and-zone-maps').api.undo() })
   const undone = await savedField(gm, drawnId, 'opacity', null)
   p.check(!!undone, 'one undo takes it back (null: the pattern default)')
-  await gm.evaluate(async () => { await game.modules.get('point-crawls-and-zone-maps').api.redo() })
+  await gm.evaluate(async () => { await game.modules.get('point-crawl-and-zone-maps').api.redo() })
   await savedField(gm, drawnId, 'opacity', 0.8)
   await select(gm, drawnId)
   await menuAt(gm, { x: 850, y: 700 })
@@ -106,7 +106,7 @@ try {
 
   // Colour, and a hatched area at 50%.
   const ids = await gm.evaluate(async ({ hatch, red, RED }) => {
-    const api = game.modules.get('point-crawls-and-zone-maps').api
+    const api = game.modules.get('point-crawl-and-zone-maps').api
     const [hatched, redArea] = await api.add([
       api.area({ points: hatch, pattern: 'diagonal1' }),
       api.area({ points: red, pattern: 'solid', color: RED })
@@ -156,7 +156,7 @@ try {
   const after = await fill(gm, hatchBox)
   p.check(Math.abs(after.alpha - turned.alpha) <= 8 && after.covered > 0.95, 'the fills are the same after a reload', after)
 
-  const api = await gm.evaluate(() => game.modules.get('point-crawls-and-zone-maps').api.area({ points: [[0, 0], [10, 0], [0, 10]], pattern: 'solid', opacity: 0.6 }).opacity)
+  const api = await gm.evaluate(() => game.modules.get('point-crawl-and-zone-maps').api.area({ points: [[0, 0], [10, 0], [0, 10]], pattern: 'solid', opacity: 0.6 }).opacity)
   p.check(api === 0.6, 'the API area builder takes an opacity', api)
 
   p.check(moduleWarnings(p.warnings).length === 0, 'no deprecation warning from this module in the whole probe', moduleWarnings(p.warnings))

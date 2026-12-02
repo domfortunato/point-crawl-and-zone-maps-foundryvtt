@@ -1,9 +1,9 @@
 const { api } = foundry.applications;
 
 /**
- * The floating tool palette: the Point Crawls and Zone Maps tools, toggles and buttons in a small window you can drag
+ * The floating tool palette: the Point Crawl and Zone Maps tools, toggles and buttons in a small window you can drag
  * anywhere, instead of the tools column on Foundry's left bar (hidden while it shows). A client
- * setting, off by default. It shows only while the Point Crawls and Zone Maps control is active; the control's own
+ * setting, off by default. It shows only while the Point Crawl and Zone Maps control is active; the control's own
  * button stays on the left bar, since Foundry switches to the layer through it. The palette mirrors
  * Foundry's scene controls: a click does what the same button on the left bar does.
  */
@@ -25,20 +25,20 @@ export class PaletteApp extends api.HandlebarsApplicationMixin(api.ApplicationV2
 
     static PARTS = {
         main: {
-            template: "modules/point-crawls-and-zone-maps/templates/palette.hbs"
+            template: "modules/point-crawl-and-zone-maps/templates/palette.hbs"
         }
     };
 
     static instance: PaletteApp | null = null;
-    /** The palette is being closed because the Point Crawls and Zone Maps control was left, not by its close button. */
+    /** The palette is being closed because the Point Crawl and Zone Maps control was left, not by its close button. */
     static closingForSync = false;
 
     static get enabled(): boolean {
-        try { return !!game.settings.get("point-crawls-and-zone-maps", "floatingPalette"); } catch { return false; }
+        try { return !!game.settings.get("point-crawl-and-zone-maps", "floatingPalette"); } catch { return false; }
     }
 
     static get savedPosition(): { left?: number, top?: number } {
-        try { return game.settings.get("point-crawls-and-zone-maps", "palettePosition") ?? {}; } catch { return {}; }
+        try { return game.settings.get("point-crawl-and-zone-maps", "palettePosition") ?? {}; } catch { return {}; }
     }
 
     constructor(options: any = {}) {
@@ -89,7 +89,7 @@ export class PaletteApp extends api.HandlebarsApplicationMixin(api.ApplicationV2
 
     /** Where it was dragged, kept for the next time (a client setting), a moment after the drag. */
     _savePosition = foundry.utils.debounce((left: number, top: number) => {
-        game.settings.set("point-crawls-and-zone-maps", "palettePosition", { left: Math.round(left), top: Math.round(top) });
+        game.settings.set("point-crawl-and-zone-maps", "palettePosition", { left: Math.round(left), top: Math.round(top) });
     }, 300);
 
     _onPosition(position: any) {
@@ -101,7 +101,7 @@ export class PaletteApp extends api.HandlebarsApplicationMixin(api.ApplicationV2
     _onClose(options: any) {
         super._onClose?.(options);
         if (PaletteApp.instance === this) PaletteApp.instance = null;
-        if (!PaletteApp.closingForSync && PaletteApp.enabled) game.settings.set("point-crawls-and-zone-maps", "floatingPalette", false);
+        if (!PaletteApp.closingForSync && PaletteApp.enabled) game.settings.set("point-crawl-and-zone-maps", "floatingPalette", false);
         document.body.classList.remove("pczm-palette-on");
     }
 
@@ -111,7 +111,7 @@ export class PaletteApp extends api.HandlebarsApplicationMixin(api.ApplicationV2
     }
 
     /**
-     * Show the palette while it is turned on and the Point Crawls and Zone Maps control is active, and hide the left bar's
+     * Show the palette while it is turned on and the Point Crawl and Zone Maps control is active, and hide the left bar's
      * tools column meanwhile; otherwise close it. Called when the scene controls render (a tool, a toggle
      * or a control changed) and when the setting changes.
      */

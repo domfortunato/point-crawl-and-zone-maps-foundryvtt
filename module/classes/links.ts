@@ -3,11 +3,11 @@ import { ObjectType } from "./object.js";
 
 /**
  * Document links on symbols, waypoints and labels, working like core's map notes (ROADMAP 7.2), and
- * hover tooltips (7.3). Players have no Point Crawls and Zone Maps control, so the map answers the pointer on every
+ * hover tooltips (7.3). Players have no Point Crawl and Zone Maps control, so the map answers the pointer on every
  * layer: hovering a linked object shows a pointer and the document's name, and a double-click opens
  * the document; hovering a symbol, waypoint or line with labels shows their text, so a crowded map
  * can be read. Nothing answers for a hidden object or label, a document the user may not see, or
- * while map notes are toggled off. On the Point Crawls and Zone Maps layer itself the tools own the pointer.
+ * while map notes are toggled off. On the Point Crawl and Zone Maps layer itself the tools own the pointer.
  */
 export class DocumentLinks {
     layer: any;
@@ -37,7 +37,7 @@ export class DocumentLinks {
         }
     }
 
-    /** Map notes shown (core's toggle, or the Notes layer active), and the Point Crawls and Zone Maps tools not in use. */
+    /** Map notes shown (core's toggle, or the Notes layer active), and the Point Crawl and Zone Maps tools not in use. */
     get enabled(): boolean {
         if (this.layer.active) return false;
         return !!(game.settings.get("core", "notesDisplayToggle") || canvas.notes?.active);
@@ -220,7 +220,7 @@ export class DocumentLinks {
 
     /**
      * dropCanvasData: a document dropped from the sidebar onto a symbol, waypoint or label, by a
-     * Gamemaster on the Point Crawls and Zone Maps layer, links it; false stops core making a map note of it.
+     * Gamemaster on the Point Crawl and Zone Maps layer, links it; false stops core making a map note of it.
      */
     onDrop(data: any): boolean | void {
         if (!game.user.isGM || !this.layer.active || typeof data?.uuid !== "string") return;

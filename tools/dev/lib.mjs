@@ -27,7 +27,7 @@ if (!FOUNDRY_URL) {
   console.error('FOUNDRY_URL is required: the Foundry server to probe, e.g. FOUNDRY_URL=http://<host>:30000')
   process.exit(2)
 }
-export const MODULE_ID = 'point-crawls-and-zone-maps'
+export const MODULE_ID = 'point-crawl-and-zone-maps'
 /** Foundry's minimum supported resolution; below it, it logs a console error. */
 export const VIEWPORT = { width: 1600, height: 1000 }
 export const TIME_SCALE = Math.max(1, Number(process.env.MB_TIME_SCALE) || 1)
@@ -355,7 +355,7 @@ export async function onProbeScene (page) {
   if (!name?.startsWith(PROBE_TAG)) throw new Error(`refusing to draw: the canvas shows "${name}", not a probe's Scene`)
 }
 
-/** Pick a Point Crawls and Zone Maps tool (or another control's, with `control`). */
+/** Pick a Point Crawl and Zone Maps tool (or another control's, with `control`). */
 export async function tool (page, name, control = 'pczm') {
   await page.evaluate(({ control, name }) => ui.controls.activate({ control, tool: name }), { control, name })
   await page.waitForTimeout(scaled(400))

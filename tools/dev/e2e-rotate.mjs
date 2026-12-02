@@ -42,7 +42,7 @@ try {
   p.cleanup(() => gm.evaluate(async (name) => { await game.users.getName(name)?.delete() }, PLAYER))
 
   const ids = await gm.evaluate(async ({ FREE, TOWN, LINE_FROM, LINE_TO }) => {
-    const api = game.modules.get('point-crawls-and-zone-maps').api
+    const api = game.modules.get('point-crawl-and-zone-maps').api
     const [town] = await api.add(api.symbol({ x: TOWN.x, y: TOWN.y, symbol: 'minor-site' }))
     const [road] = await api.add(api.line({ from: LINE_FROM, to: LINE_TO }))
     const [free, onTown, onRoad] = await api.add([
@@ -97,7 +97,7 @@ try {
   p.check(Math.abs(deg(roadAfter.rotation) - (deg(roadBefore.rotation) + 20)) < 0.5 && Math.abs(deg(roadBefore.rotation) + 26.6) < 1,
     "a label on a line turns from the line's direction", { line: deg(roadBefore.rotation), now: deg(roadAfter.rotation) })
 
-  await gm.evaluate(async () => { await game.modules.get('point-crawls-and-zone-maps').api.undo() })
+  await gm.evaluate(async () => { await game.modules.get('point-crawl-and-zone-maps').api.undo() })
   await until(gm, (id) => (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).find(o => o.id === id)?.rotation === null, ids.onRoad)
   p.check((await saved(gm, ids.onRoad))?.rotation === null && Math.abs(deg((await sprite(gm, ids.onRoad)).rotation) - deg(roadBefore.rotation)) < 0.5,
     'one undo takes the rotation back (saved as null at 0)', await saved(gm, ids.onRoad))
@@ -124,7 +124,7 @@ try {
   await until(pl, (id) => !!canvas.pczm?.objects?.find(o => o.id === id)?.sprite, ids.free, { timeout: 20000 })
   p.check(Math.abs(deg((await sprite(pl, ids.free)).rotation) - 45) < 0.5, 'a player sees the label turned')
 
-  const api = await gm.evaluate(() => game.modules.get('point-crawls-and-zone-maps').api.label({ text: 'x', x: 0, y: 0, rotation: 30 }).rotation)
+  const api = await gm.evaluate(() => game.modules.get('point-crawl-and-zone-maps').api.label({ text: 'x', x: 0, y: 0, rotation: 30 }).rotation)
   p.check(api === 30, 'the API label builder takes a rotation', api)
 
   p.check(moduleWarnings(p.warnings).length === 0, 'no deprecation warning from this module in the whole probe', moduleWarnings(p.warnings))

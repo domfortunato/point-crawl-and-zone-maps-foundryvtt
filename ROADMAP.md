@@ -1,6 +1,6 @@
 # Roadmap
 
-What Point Crawls and Zone Maps intends to build, in order, and what it has set aside.
+What Point Crawl and Zone Maps intends to build, in order, and what it has set aside.
 `CHANGELOG.md` records what is done.
 
 ## Decisions
@@ -12,7 +12,7 @@ What Point Crawls and Zone Maps intends to build, in order, and what it has set 
   fails before the feature exists. The feature is done when the probe passes on every Foundry 14
   build the probes run against, so the probe is the specification. A feature also gets a changelog
   line, and a README section when it is something a user does.
-- **The save format is per-object**: `flags.point-crawls-and-zone-maps.objects.<id>` and `flags.point-crawls-and-zone-maps.map`. A new field on
+- **The save format is per-object**: `flags.point-crawl-and-zone-maps.objects.<id>` and `flags.point-crawl-and-zone-maps.map`. A new field on
   an object is written as `null` when unset, never left out, because a save merges into what is
   there. A new look-affecting property goes into the object's draw key, or the cached display stays
   stale.

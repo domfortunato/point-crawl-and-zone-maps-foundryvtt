@@ -1,11 +1,11 @@
 {
-    "id": "point-crawls-and-zone-maps",
-    "title": "Point Crawls and Zone Maps",
+    "id": "point-crawl-and-zone-maps",
+    "title": "Point Crawl and Zone Maps",
     "description": "Draw point crawl maps of linked symbols and lines, and zone maps of named zones with tags, on a scene layer.",
     "authors": [
         {
             "name": "domfortunato",
-            "url": "https://github.com/domfortunato/point-crawls-and-zone-maps"
+            "url": "https://github.com/domfortunato/point-crawl-and-zone-maps-foundryvtt"
         }
     ],
     "version": "0.99.0",
@@ -26,11 +26,11 @@
             "path": "lang/en.json"
         }
     ],
-    "url": "https://github.com/domfortunato/point-crawls-and-zone-maps",
-    "bugs": "https://github.com/domfortunato/point-crawls-and-zone-maps/issues",
-    "manifest": "https://github.com/domfortunato/point-crawls-and-zone-maps/releases/latest/download/module.json",
-    "download": "https://github.com/domfortunato/point-crawls-and-zone-maps/releases/latest/download/module.zip",
+    "url": "https://github.com/domfortunato/point-crawl-and-zone-maps-foundryvtt",
+    "bugs": "https://github.com/domfortunato/point-crawl-and-zone-maps-foundryvtt/issues",
+    "manifest": "https://github.com/domfortunato/point-crawl-and-zone-maps-foundryvtt/releases/latest/download/module.json",
+    "download": "https://github.com/domfortunato/point-crawl-and-zone-maps-foundryvtt/releases/latest/download/module.zip",
     "license": "LICENSE",
     "readme": "README.md",
-    "changelog": "https://github.com/domfortunato/point-crawls-and-zone-maps/blob/main/CHANGELOG.md"
+    "changelog": "https://github.com/domfortunato/point-crawl-and-zone-maps-foundryvtt/blob/main/CHANGELOG.md"
 }

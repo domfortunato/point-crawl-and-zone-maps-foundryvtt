@@ -14,11 +14,11 @@ import { Waypoint } from "./objects/waypoint.js";
 import { MapImage } from "./objects/image.js";
 import { PaletteApp } from "./apps/palette.js";
 
-// Every keybinding is restricted: each is a Gamemaster's action, and players have no Point Crawls and Zone Maps control.
+// Every keybinding is restricted: each is a Gamemaster's action, and players have no Point Crawl and Zone Maps control.
 Hooks.on("init", () => {
     CONFIG.Canvas.layers.pczm = { group: "primary", layerClass: MapLayer };
-    // The floating tool palette (this browser): the Point Crawls and Zone Maps tools in a window you can drag anywhere.
-    game.settings.register("point-crawls-and-zone-maps", "floatingPalette", {
+    // The floating tool palette (this browser): the Point Crawl and Zone Maps tools in a window you can drag anywhere.
+    game.settings.register("point-crawl-and-zone-maps", "floatingPalette", {
         name: "pczm.palette.setting",
         hint: "pczm.palette.settingHint",
         scope: "client",
@@ -27,7 +27,7 @@ Hooks.on("init", () => {
         default: false,
         onChange: () => PaletteApp.sync()
     });
-    game.settings.register("point-crawls-and-zone-maps", "palettePosition", {
+    game.settings.register("point-crawl-and-zone-maps", "palettePosition", {
         scope: "client",
         config: false,
         type: Object,
@@ -36,7 +36,7 @@ Hooks.on("init", () => {
     // Whenever the scene controls render (a tool, a toggle or a control changed), the palette follows.
     Hooks.on("renderSceneControls", () => PaletteApp.sync());
     // The groups this user hides or locks while editing (the Layers window): theirs only, in this browser.
-    game.settings.register("point-crawls-and-zone-maps", "groups", {
+    game.settings.register("point-crawl-and-zone-maps", "groups", {
         scope: "client",
         config: false,
         type: Object,
@@ -58,7 +58,7 @@ Hooks.on("init", () => {
         }
     }
 
-    game.keybindings.register("point-crawls-and-zone-maps", "selectTool", {
+    game.keybindings.register("point-crawl-and-zone-maps", "selectTool", {
         restricted: true,
         name: "pczm.keybindings.selectTool",
         editable: [
@@ -69,7 +69,7 @@ Hooks.on("init", () => {
         },
         precedence: CONST.KEYBINDING_PRECEDENCE.PRIORITY
     });
-    game.keybindings.register("point-crawls-and-zone-maps", "adjustTool", {
+    game.keybindings.register("point-crawl-and-zone-maps", "adjustTool", {
         restricted: true,
         name: "pczm.keybindings.adjustTool",
         editable: [
@@ -80,7 +80,7 @@ Hooks.on("init", () => {
         },
         precedence: CONST.KEYBINDING_PRECEDENCE.PRIORITY
     });
-    game.keybindings.register("point-crawls-and-zone-maps", "drawLineTool", {
+    game.keybindings.register("point-crawl-and-zone-maps", "drawLineTool", {
         restricted: true,
         name: "pczm.keybindings.drawLineTool",
         editable: [
@@ -91,7 +91,7 @@ Hooks.on("init", () => {
         },
         precedence: CONST.KEYBINDING_PRECEDENCE.PRIORITY
     });
-    game.keybindings.register("point-crawls-and-zone-maps", "drawSymbolTool", {
+    game.keybindings.register("point-crawl-and-zone-maps", "drawSymbolTool", {
         restricted: true,
         name: "pczm.keybindings.drawSymbolTool",
         editable: [
@@ -102,7 +102,7 @@ Hooks.on("init", () => {
         },
         precedence: CONST.KEYBINDING_PRECEDENCE.PRIORITY
     });
-    game.keybindings.register("point-crawls-and-zone-maps", "drawWaypointTool", {
+    game.keybindings.register("point-crawl-and-zone-maps", "drawWaypointTool", {
         restricted: true,
         name: "pczm.keybindings.drawWaypointTool",
         editable: [
@@ -113,7 +113,7 @@ Hooks.on("init", () => {
         },
         precedence: CONST.KEYBINDING_PRECEDENCE.PRIORITY
     });
-    game.keybindings.register("point-crawls-and-zone-maps", "drawAreaTool", {
+    game.keybindings.register("point-crawl-and-zone-maps", "drawAreaTool", {
         restricted: true,
         name: "pczm.keybindings.drawAreaTool",
         editable: [
@@ -124,7 +124,7 @@ Hooks.on("init", () => {
         },
         precedence: CONST.KEYBINDING_PRECEDENCE.PRIORITY
     });
-    game.keybindings.register("point-crawls-and-zone-maps", "drawTextTool", {
+    game.keybindings.register("point-crawl-and-zone-maps", "drawTextTool", {
         restricted: true,
         name: "pczm.keybindings.drawTextTool",
         editable: [
@@ -135,7 +135,7 @@ Hooks.on("init", () => {
         },
         precedence: CONST.KEYBINDING_PRECEDENCE.PRIORITY
     });
-    game.keybindings.register("point-crawls-and-zone-maps", "drawImageTool", {
+    game.keybindings.register("point-crawl-and-zone-maps", "drawImageTool", {
         restricted: true,
         name: "pczm.keybindings.drawImageTool",
         editable: [
@@ -146,7 +146,7 @@ Hooks.on("init", () => {
         },
         precedence: CONST.KEYBINDING_PRECEDENCE.PRIORITY
     });
-    game.keybindings.register("point-crawls-and-zone-maps", "revealObjects", {
+    game.keybindings.register("point-crawl-and-zone-maps", "revealObjects", {
         restricted: true,
         name: "pczm.keybindings.revealObjects",
         editable: [
@@ -157,7 +157,7 @@ Hooks.on("init", () => {
         },
         precedence: CONST.KEYBINDING_PRECEDENCE.PRIORITY
     });
-    game.keybindings.register("point-crawls-and-zone-maps", "hideObjects", {
+    game.keybindings.register("point-crawl-and-zone-maps", "hideObjects", {
         restricted: true,
         name: "pczm.keybindings.hideObjects",
         editable: [
@@ -168,7 +168,7 @@ Hooks.on("init", () => {
         },
         precedence: CONST.KEYBINDING_PRECEDENCE.PRIORITY
     });
-    game.keybindings.register("point-crawls-and-zone-maps", "reverseWaypointDirection", {
+    game.keybindings.register("point-crawl-and-zone-maps", "reverseWaypointDirection", {
         restricted: true,
         name: "pczm.keybindings.reverseWaypointDirection",
         editable: [
@@ -179,7 +179,7 @@ Hooks.on("init", () => {
         },
         precedence: CONST.KEYBINDING_PRECEDENCE.PRIORITY
     });
-    game.keybindings.register("point-crawls-and-zone-maps", "boldText", {
+    game.keybindings.register("point-crawl-and-zone-maps", "boldText", {
         restricted: true,
         name: "pczm.keybindings.boldText",
         editable: [
@@ -190,7 +190,7 @@ Hooks.on("init", () => {
         },
         precedence: CONST.KEYBINDING_PRECEDENCE.PRIORITY
     });
-    game.keybindings.register("point-crawls-and-zone-maps", "italicText", {
+    game.keybindings.register("point-crawl-and-zone-maps", "italicText", {
         restricted: true,
         name: "pczm.keybindings.italicText",
         editable: [
@@ -201,7 +201,7 @@ Hooks.on("init", () => {
         },
         precedence: CONST.KEYBINDING_PRECEDENCE.PRIORITY
     });
-    game.keybindings.register("point-crawls-and-zone-maps", "finishArea", {
+    game.keybindings.register("point-crawl-and-zone-maps", "finishArea", {
         restricted: true,
         name: "pczm.keybindings.finishArea",
         editable: [
@@ -216,7 +216,7 @@ Hooks.on("init", () => {
         },
         precedence: CONST.KEYBINDING_PRECEDENCE.PRIORITY
     });
-    game.keybindings.register("point-crawls-and-zone-maps", "growObjects", {
+    game.keybindings.register("point-crawl-and-zone-maps", "growObjects", {
         restricted: true,
         name: "pczm.keybindings.growObjects",
         editable: [
@@ -227,7 +227,7 @@ Hooks.on("init", () => {
         },
         precedence: CONST.KEYBINDING_PRECEDENCE.PRIORITY
     });
-    game.keybindings.register("point-crawls-and-zone-maps", "shrinkObjects", {
+    game.keybindings.register("point-crawl-and-zone-maps", "shrinkObjects", {
         restricted: true,
         name: "pczm.keybindings.shrinkObjects",
         editable: [
@@ -238,14 +238,14 @@ Hooks.on("init", () => {
         },
         precedence: CONST.KEYBINDING_PRECEDENCE.PRIORITY
     });
-    game.keybindings.register("point-crawls-and-zone-maps", "toggleLinked", {
+    game.keybindings.register("point-crawl-and-zone-maps", "toggleLinked", {
         restricted: true,
         name: "pczm.keybindings.toggleLinked",
         editable: [
             { key: "KeyN" }
         ],
         onDown: () => {
-            // Only on the Point Crawls and Zone Maps layer, so N still reaches core and other packages elsewhere.
+            // Only on the Point Crawl and Zone Maps layer, so N still reaches core and other packages elsewhere.
             if (!canvas.pczm?.active) return;
             // Through the toggle, so the button follows and its onChange sets adjustLinked
             // (ui.controls.initialize() is deprecated and never updated the button).
@@ -254,7 +254,7 @@ Hooks.on("init", () => {
         },
         precedence: CONST.KEYBINDING_PRECEDENCE.PRIORITY
     });
-    game.keybindings.register("point-crawls-and-zone-maps", "deleteSelected", {
+    game.keybindings.register("point-crawl-and-zone-maps", "deleteSelected", {
         restricted: true,
         name: "pczm.keybindings.deleteSelected",
         editable: [
@@ -268,7 +268,7 @@ Hooks.on("init", () => {
             }
         }
     });
-    game.keybindings.register("point-crawls-and-zone-maps", "undo", {
+    game.keybindings.register("point-crawl-and-zone-maps", "undo", {
         restricted: true,
         name: "KEYBINDINGS.Undo",
         uneditable: [
@@ -282,14 +282,14 @@ Hooks.on("init", () => {
         },
         precedence: CONST.KEYBINDING_PRECEDENCE.PRIORITY
     });
-    // The arrow keys nudge the Point Crawls and Zone Maps selection a pixel, ten with Shift, linked objects following.
+    // The arrow keys nudge the Point Crawl and Zone Maps selection a pixel, ten with Shift, linked objects following.
     // With nothing selected they fall through to core, which pans the canvas.
     const nudges: [string, string, [number, number]][] = [
         ["nudgeUp", "ArrowUp", [0, -1]], ["nudgeDown", "ArrowDown", [0, 1]],
         ["nudgeLeft", "ArrowLeft", [-1, 0]], ["nudgeRight", "ArrowRight", [1, 0]]
     ];
     for (const [action, key, [dx, dy]] of nudges) {
-        game.keybindings.register("point-crawls-and-zone-maps", action, {
+        game.keybindings.register("point-crawl-and-zone-maps", action, {
             restricted: true,
             name: `pczm.keybindings.${action}`,
             editable: [{ key }, { key, modifiers: ["Shift"] }],
@@ -304,7 +304,7 @@ Hooks.on("init", () => {
     }
 
     // Core has no redo. Ctrl+Y and Ctrl+Shift+Z, as most editors (Control is Cmd on a Mac).
-    game.keybindings.register("point-crawls-and-zone-maps", "redo", {
+    game.keybindings.register("point-crawl-and-zone-maps", "redo", {
         restricted: true,
         name: "pczm.keybindings.redo",
         uneditable: [
@@ -323,7 +323,7 @@ Hooks.on("init", () => {
     // Label fonts shipped with the module (SIL OFL 1.1, licences beside the files). Registered here
     // so Foundry loads them for every client before the canvas draws; `??=` leaves a definition
     // made by the world or another package alone.
-    const fontPath = "modules/point-crawls-and-zone-maps/assets/fonts";
+    const fontPath = "modules/point-crawl-and-zone-maps/assets/fonts";
     CONFIG.fontDefinitions["Alegreya"] ??= {
         editor: false,
         fonts: [
@@ -353,7 +353,7 @@ Hooks.on("init", () => {
     };
 
     // The scripting API, for macros and other packages (README, "Scripting").
-    const module = game.modules.get("point-crawls-and-zone-maps");
+    const module = game.modules.get("point-crawl-and-zone-maps");
     if (module) module.api = new MapApi();
 
     CONFIG.pczm = {
@@ -377,45 +377,45 @@ Hooks.on("init", () => {
         lineStyles: {
             major: {
                 label: 'pczm.lineStyles.major',
-                icon: 'modules/point-crawls-and-zone-maps/assets/lines/major-path.svg',
+                icon: 'modules/point-crawl-and-zone-maps/assets/lines/major-path.svg',
                 lineClass: SolidLine,
                 selectTolerance: 5
             },
             minor: {
                 label: 'pczm.lineStyles.minor',
-                icon: 'modules/point-crawls-and-zone-maps/assets/lines/minor-path.svg',
+                icon: 'modules/point-crawl-and-zone-maps/assets/lines/minor-path.svg',
                 lineClass: DashLine,
                 selectTolerance: 5
             },
             rough: {
                 label: 'pczm.lineStyles.rough',
-                icon: 'modules/point-crawls-and-zone-maps/assets/lines/rough-path.svg',
+                icon: 'modules/point-crawl-and-zone-maps/assets/lines/rough-path.svg',
                 lineClass: WaveLine,
                 selectTolerance: 13
             },
             barrier: {
                 label: 'pczm.lineStyles.barrier',
-                icon: 'modules/point-crawls-and-zone-maps/assets/lines/barrier.svg',
+                icon: 'modules/point-crawl-and-zone-maps/assets/lines/barrier.svg',
                 lineClass: BarrierLine,
                 selectTolerance: 13
             },
             dotted: {
                 label: 'pczm.lineStyles.dotted',
-                icon: 'modules/point-crawls-and-zone-maps/assets/lines/dotted.svg',
+                icon: 'modules/point-crawl-and-zone-maps/assets/lines/dotted.svg',
                 lineClass: DotLine,
                 selectTolerance: 6
             },
             // The sci-fi theme's: a thin trade lane, and a jump in long dashes.
             lane: {
                 label: 'pczm.lineStyles.lane',
-                icon: 'modules/point-crawls-and-zone-maps/assets/themes/scifi/lines/lane.svg',
+                icon: 'modules/point-crawl-and-zone-maps/assets/themes/scifi/lines/lane.svg',
                 lineClass: SolidLine,
                 width: 2,
                 selectTolerance: 5
             },
             jump: {
                 label: 'pczm.lineStyles.jump',
-                icon: 'modules/point-crawls-and-zone-maps/assets/themes/scifi/lines/jump.svg',
+                icon: 'modules/point-crawl-and-zone-maps/assets/themes/scifi/lines/jump.svg',
                 lineClass: DashLine,
                 width: 3,
                 dash: [26, 14],
@@ -425,64 +425,64 @@ Hooks.on("init", () => {
         symbols: {
             'major-settlement': {
                 label: 'pczm.symbols.major-settlement',
-                icon: 'modules/point-crawls-and-zone-maps/assets/symbols/major-settlement.svg',
-                footprint: 'modules/point-crawls-and-zone-maps/assets/footprints/major-settlement.svg'
+                icon: 'modules/point-crawl-and-zone-maps/assets/symbols/major-settlement.svg',
+                footprint: 'modules/point-crawl-and-zone-maps/assets/footprints/major-settlement.svg'
             },
             'minor-settlement': {
                 label: 'pczm.symbols.minor-settlement',
-                icon: 'modules/point-crawls-and-zone-maps/assets/symbols/minor-settlement.svg',
-                footprint: 'modules/point-crawls-and-zone-maps/assets/footprints/minor-settlement.svg'
+                icon: 'modules/point-crawl-and-zone-maps/assets/symbols/minor-settlement.svg',
+                footprint: 'modules/point-crawl-and-zone-maps/assets/footprints/minor-settlement.svg'
             },
             'major-site': {
                 label: 'pczm.symbols.major-site',
-                icon: 'modules/point-crawls-and-zone-maps/assets/symbols/major-site.svg',
-                footprint: 'modules/point-crawls-and-zone-maps/assets/footprints/major-site.svg'
+                icon: 'modules/point-crawl-and-zone-maps/assets/symbols/major-site.svg',
+                footprint: 'modules/point-crawl-and-zone-maps/assets/footprints/major-site.svg'
             },
             'minor-site': {
                 label: 'pczm.symbols.minor-site',
-                icon: 'modules/point-crawls-and-zone-maps/assets/symbols/minor-site.svg',
-                footprint: 'modules/point-crawls-and-zone-maps/assets/footprints/minor-site.svg'
+                icon: 'modules/point-crawl-and-zone-maps/assets/symbols/minor-site.svg',
+                footprint: 'modules/point-crawl-and-zone-maps/assets/footprints/minor-site.svg'
             },
             'major-danger': {
                 label: 'pczm.symbols.major-danger',
-                icon: 'modules/point-crawls-and-zone-maps/assets/symbols/major-danger.svg',
-                footprint: 'modules/point-crawls-and-zone-maps/assets/footprints/major-danger.svg'
+                icon: 'modules/point-crawl-and-zone-maps/assets/symbols/major-danger.svg',
+                footprint: 'modules/point-crawl-and-zone-maps/assets/footprints/major-danger.svg'
             },
             'minor-danger': {
                 label: 'pczm.symbols.minor-danger',
-                icon: 'modules/point-crawls-and-zone-maps/assets/symbols/minor-danger.svg',
-                footprint: 'modules/point-crawls-and-zone-maps/assets/footprints/minor-danger.svg'
+                icon: 'modules/point-crawl-and-zone-maps/assets/symbols/minor-danger.svg',
+                footprint: 'modules/point-crawl-and-zone-maps/assets/footprints/minor-danger.svg'
             },
             'curiosity': {
                 label: 'pczm.symbols.curiosity',
-                icon: 'modules/point-crawls-and-zone-maps/assets/symbols/curiosity.svg'
+                icon: 'modules/point-crawl-and-zone-maps/assets/symbols/curiosity.svg'
             },
             // The sci-fi theme's, from game-icons.net (CC BY 3.0, credited in the README).
             ...Object.fromEntries(["station", "planet", "starport", "asteroid", "jump-gate", "derelict"].map(name => [`scifi:${name}`, {
                 label: `pczm.symbols.scifi-${name}`,
-                icon: `modules/point-crawls-and-zone-maps/assets/themes/scifi/symbols/${name}.svg`,
-                footprint: `modules/point-crawls-and-zone-maps/assets/themes/scifi/footprints/${name}.svg`
+                icon: `modules/point-crawl-and-zone-maps/assets/themes/scifi/symbols/${name}.svg`,
+                footprint: `modules/point-crawl-and-zone-maps/assets/themes/scifi/footprints/${name}.svg`
             }]))
         },
         waypoints: {
             waypoint: {
                 label: 'pczm.waypoints.waypoint',
-                icon: 'modules/point-crawls-and-zone-maps/assets/waypoints/waypoint.svg',
-                footprint: 'modules/point-crawls-and-zone-maps/assets/waypoints/waypoint.svg'
+                icon: 'modules/point-crawl-and-zone-maps/assets/waypoints/waypoint.svg',
+                footprint: 'modules/point-crawl-and-zone-maps/assets/waypoints/waypoint.svg'
             },
             pass: {
                 label: 'pczm.waypoints.pass',
-                icon: 'modules/point-crawls-and-zone-maps/assets/waypoints/pass.svg',
-                footprint: 'modules/point-crawls-and-zone-maps/assets/footprints/pass.svg'
+                icon: 'modules/point-crawl-and-zone-maps/assets/waypoints/pass.svg',
+                footprint: 'modules/point-crawl-and-zone-maps/assets/footprints/pass.svg'
             },
             'elevation-left': {
                 label: 'pczm.waypoints.elevation-left',
-                icon: 'modules/point-crawls-and-zone-maps/assets/waypoints/elevation-left.svg',
+                icon: 'modules/point-crawl-and-zone-maps/assets/waypoints/elevation-left.svg',
                 reverse: 'elevation-right'
             },
             'elevation-right': {
                 label: 'pczm.waypoints.elevation-right',
-                icon: 'modules/point-crawls-and-zone-maps/assets/waypoints/elevation-right.svg',
+                icon: 'modules/point-crawl-and-zone-maps/assets/waypoints/elevation-right.svg',
                 reverse: 'elevation-left'
             }
         },
@@ -496,7 +496,7 @@ Hooks.on("init", () => {
                 labelFont: 'IM Fell English',
                 halo: true,
                 haloColor: '#efe0bb',
-                background: 'modules/point-crawls-and-zone-maps/assets/themes/fantasy/parchment.svg',
+                background: 'modules/point-crawl-and-zone-maps/assets/themes/fantasy/parchment.svg',
                 symbols: ['major-settlement', 'minor-settlement', 'major-site', 'minor-site', 'major-danger', 'minor-danger', 'curiosity'],
                 lineStyles: ['major', 'minor', 'rough', 'barrier', 'dotted']
             },
@@ -506,7 +506,7 @@ Hooks.on("init", () => {
                 labelFont: 'Orbitron',
                 halo: true,
                 haloColor: '#070b18',
-                background: 'modules/point-crawls-and-zone-maps/assets/themes/scifi/starfield.svg',
+                background: 'modules/point-crawl-and-zone-maps/assets/themes/scifi/starfield.svg',
                 symbols: ['scifi:station', 'scifi:planet', 'scifi:starport', 'scifi:asteroid', 'scifi:jump-gate', 'scifi:derelict'],
                 lineStyles: ['lane', 'jump', 'dotted', 'barrier']
             },
@@ -517,7 +517,7 @@ Hooks.on("init", () => {
                 labelFont: 'VT323',
                 halo: true,
                 haloColor: '#031a08',
-                background: 'modules/point-crawls-and-zone-maps/assets/themes/terminal/screen.svg',
+                background: 'modules/point-crawl-and-zone-maps/assets/themes/terminal/screen.svg',
                 symbols: ['scifi:station', 'scifi:planet', 'scifi:starport', 'scifi:asteroid', 'scifi:jump-gate', 'scifi:derelict'],
                 lineStyles: ['lane', 'jump', 'dotted', 'barrier']
             }
@@ -525,24 +525,24 @@ Hooks.on("init", () => {
         patterns: {
             diagonal1: {
                 label: 'pczm.patterns.diagonal1',
-                texture: 'modules/point-crawls-and-zone-maps/assets/patterns/diagonal1.svg'
+                texture: 'modules/point-crawl-and-zone-maps/assets/patterns/diagonal1.svg'
             },
             diagonal2: {
                 label: 'pczm.patterns.diagonal2',
-                texture: 'modules/point-crawls-and-zone-maps/assets/patterns/diagonal2.svg'
+                texture: 'modules/point-crawl-and-zone-maps/assets/patterns/diagonal2.svg'
             },
             dots: {
                 label: 'pczm.patterns.dots',
-                texture: 'modules/point-crawls-and-zone-maps/assets/patterns/dots.svg'
+                texture: 'modules/point-crawl-and-zone-maps/assets/patterns/dots.svg'
             },
             waves: {
                 label: 'pczm.patterns.waves',
-                texture: 'modules/point-crawls-and-zone-maps/assets/patterns/waves.svg'
+                texture: 'modules/point-crawl-and-zone-maps/assets/patterns/waves.svg'
             },
             // An even wash in the area's colour; `opacity` is a pattern's fill opacity when the area sets none.
             solid: {
                 label: 'pczm.patterns.solid',
-                texture: 'modules/point-crawls-and-zone-maps/assets/patterns/solid.svg',
+                texture: 'modules/point-crawl-and-zone-maps/assets/patterns/solid.svg',
                 opacity: 0.35
             },
             barrier: {

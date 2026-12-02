@@ -32,7 +32,7 @@ try {
   await sweep(gm)
   await probeScene(p, gm, 'nudge')
   const ids = await gm.evaluate(async ({ A, B }) => {
-    const api = game.modules.get('point-crawls-and-zone-maps').api
+    const api = game.modules.get('point-crawl-and-zone-maps').api
     const [a, b] = await api.add([api.symbol({ x: A.x, y: A.y, symbol: 'minor-site' }), api.symbol({ x: B.x, y: B.y, symbol: 'minor-site' })])
     const [road] = await api.add(api.line({ from: a, to: b }))
     const [label] = await api.add(api.label({ text: 'Greyhaven', on: a }))

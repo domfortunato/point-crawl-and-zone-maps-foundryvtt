@@ -54,7 +54,7 @@ try {
   await sweep(gm)
   await probeScene(p, gm, 'copy')
   const ids = await gm.evaluate(async ({ A, B, C }) => {
-    const api = game.modules.get('point-crawls-and-zone-maps').api
+    const api = game.modules.get('point-crawl-and-zone-maps').api
     const [a, b, c] = await api.add([A, B, C].map(pt => api.symbol({ x: pt.x, y: pt.y, symbol: 'minor-site' })))
     const [ab, ca] = await api.add([api.line({ from: a, to: b }), api.line({ from: c, to: a })])
     const [wp, label] = await api.add([api.waypoint({ line: ab, t: 0.5 }), api.label({ text: 'Greyhaven', on: a })])
@@ -94,7 +94,7 @@ try {
   const originals = all.filter(o => original.has(o.id))
   p.check(originals.find(o => o.id === ids.ca)?.points.at(-1).sourceId === ids.a, 'the originals are untouched: the line from the third symbol still links the first')
 
-  await gm.evaluate(async () => { await game.modules.get('point-crawls-and-zone-maps').api.undo() })
+  await gm.evaluate(async () => { await game.modules.get('point-crawl-and-zone-maps').api.undo() })
   const undone = await until(gm, () => (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).length === 7)
   p.check(!!undone, 'one undo takes the paste back')
 

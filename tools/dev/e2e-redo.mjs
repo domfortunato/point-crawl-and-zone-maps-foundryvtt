@@ -60,7 +60,7 @@ try {
   const undone = await symbols(gm)
   await press(gm, 'Control+y')
   const once = await symbols(gm)
-  await gm.evaluate(async () => { await game.modules.get('point-crawls-and-zone-maps').api.redo() })
+  await gm.evaluate(async () => { await game.modules.get('point-crawl-and-zone-maps').api.redo() })
   await gm.waitForTimeout(scaled(600))
   const twice = await symbols(gm)
   p.check(undone.length === 1 && near(P, undone[0].at) && once.length === 1 && near(Q, once[0].at, 6) && twice.length === 2,

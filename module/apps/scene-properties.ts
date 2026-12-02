@@ -18,7 +18,7 @@ export class ScenePropertiesApp extends api.HandlebarsApplicationMixin(
 
 	static PARTS = {
 		main: {
-			template: "modules/point-crawls-and-zone-maps/templates/scene-properties.hbs"
+			template: "modules/point-crawl-and-zone-maps/templates/scene-properties.hbs"
 		}
 	};
 

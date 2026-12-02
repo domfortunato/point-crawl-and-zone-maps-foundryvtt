@@ -58,7 +58,7 @@ try {
   await sweep(gm)
   const sceneId = await probeScene(p, gm, 'thick')
   const ids = await gm.evaluate(async () => {
-    const api = game.modules.get('point-crawls-and-zone-maps').api
+    const api = game.modules.get('point-crawl-and-zone-maps').api
     const [major, rough, dotted, barrier] = await api.add([
       api.line({ from: [600, 500], to: [1400, 500], style: 'major' }),
       api.line({ from: [600, 900], via: [[900, 800], [1200, 1000]], to: [1500, 900], style: 'rough', smooth: true }),
@@ -127,7 +127,7 @@ try {
   await gm.evaluate(() => { canvas.pczm.setSelection(); canvas.pan({ x: 1050, y: 1100, scale: 0.7 }) })
   await gm.waitForTimeout(scaled(500))
   await p.shot(gm, 'lines')
-  await gm.evaluate(async () => { await game.modules.get('point-crawls-and-zone-maps').api.undo() })
+  await gm.evaluate(async () => { await game.modules.get('point-crawl-and-zone-maps').api.undo() })
   await until(gm, (id) => (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).find(o => o.id === id)?.size === null, ids.barrier)
   p.check((await saved(gm, ids.barrier))?.size === null, 'one undo takes it back (saved as null at 1)')
 
@@ -137,7 +137,7 @@ try {
   const reloaded = await thickness(gm, 1000, 500)
   p.check(Math.abs(reloaded - majorAfter) <= 1, 'the thick line is the same after a reload', { reloaded, majorAfter })
 
-  const api = await gm.evaluate(() => game.modules.get('point-crawls-and-zone-maps').api.line({ from: [0, 0], to: [10, 0], size: 2 }).size)
+  const api = await gm.evaluate(() => game.modules.get('point-crawl-and-zone-maps').api.line({ from: [0, 0], to: [10, 0], size: 2 }).size)
   p.check(api === 2, 'the API line builder takes a size', api)
 
   p.check(moduleWarnings(p.warnings).length === 0, 'no deprecation warning from this module in the whole probe', moduleWarnings(p.warnings))

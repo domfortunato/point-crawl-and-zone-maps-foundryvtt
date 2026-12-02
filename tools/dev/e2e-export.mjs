@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// dev:export: export the map as PNG, WebP or PDF. The Point Crawls and Zone Maps controls have an Export map button;
+// dev:export: export the map as PNG, WebP or PDF. The Point Crawl and Zone Maps controls have an Export map button;
 // its window takes the whole scene or a dragged area, a format, a size (1×, 2×, 4×), a background, and
 // whether hidden objects go in. The image is drawn afresh, without the selection.
 // - A whole-scene PNG has the scene's size; a dragged area's has the area's; 2× doubles both sides.
@@ -16,7 +16,7 @@ const exported = (page, opts, points = []) => page.evaluate(async ({ opts, point
   const sr = canvas.dimensions.sceneRect
   const o = { ...opts }
   if (o.rect) o.rect = { x: sr.x + o.rect.x, y: sr.y + o.rect.y, width: o.rect.width, height: o.rect.height }
-  const blob = await game.modules.get('point-crawls-and-zone-maps').api.exportImage(o)
+  const blob = await game.modules.get('point-crawl-and-zone-maps').api.exportImage(o)
   const bmp = await createImageBitmap(blob)
   const c = new OffscreenCanvas(bmp.width, bmp.height)
   const ctx = c.getContext('2d')
@@ -42,7 +42,7 @@ try {
   // Map points are given from the scene's top-left corner.
   const ids = await gm.evaluate(async () => {
     const sr = canvas.dimensions.sceneRect
-    const api = game.modules.get('point-crawls-and-zone-maps').api
+    const api = game.modules.get('point-crawl-and-zone-maps').api
     const [line, sym] = await api.add([
       api.line({ from: [sr.x + 200, sr.y + 300], to: [sr.x + 800, sr.y + 300], style: 'major', size: 3, color: '#d01010' }),
       api.symbol({ x: sr.x + 1000, y: sr.y + 300, symbol: 'major-settlement', size: 2, revealed: false })
@@ -76,7 +76,7 @@ try {
 
   // No texture left behind (the second of two identical exports).
   const leak = await gm.evaluate(async () => {
-    const api = game.modules.get('point-crawls-and-zone-maps').api
+    const api = game.modules.get('point-crawl-and-zone-maps').api
     const count = () => canvas.app.renderer.texture.managedTextures.length
     await api.exportImage({ scale: 2 })
     const before = count()
@@ -92,7 +92,7 @@ try {
   if (has) await button.click()
   await gm.locator('#pczm-export').first().waitFor({ timeout: scaled(10000) }).catch(() => {})
   const opened = (await gm.locator('#pczm-export').count()) > 0
-  p.check(has > 0 && opened, 'the Point Crawls and Zone Maps controls have an Export map button that opens its window')
+  p.check(has > 0 && opened, 'the Point Crawl and Zone Maps controls have an Export map button that opens its window')
   if (!opened) throw new Error('no Export map window')
   await p.shot(gm, 'window')
   await gm.locator('#pczm-export [data-action="pick"]').first().click()

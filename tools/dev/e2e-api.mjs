@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// dev:api: a scripting API (ROADMAP 7.1), `game.modules.get("point-crawls-and-zone-maps").api`, as a macro would use it.
+// dev:api: a scripting API (ROADMAP 7.1), `game.modules.get("point-crawl-and-zone-maps").api`, as a macro would use it.
 // - Builders make an object's data (symbol, line, label, waypoint, area, image); `add` puts objects on
 //   a map. On the viewed Scene, an edit goes through the tools' undo record: the tools see the object,
 //   and Ctrl+Z takes it back.
@@ -28,10 +28,10 @@ try {
   p.cleanup(() => gm.evaluate(async (name) => { await game.users.getName(name)?.delete() }, PLAYER))
 
   const shape = await gm.evaluate(() => {
-    const api = game.modules.get('point-crawls-and-zone-maps')?.api
+    const api = game.modules.get('point-crawl-and-zone-maps')?.api
     return api ? Object.fromEntries(['objects', 'get', 'add', 'update', 'delete', 'reveal', 'hide', 'undo', 'symbol', 'line', 'label', 'waypoint', 'area', 'image'].map(k => [k, typeof api[k]])) : null
   })
-  p.check(!!shape && Object.values(shape).every(t => t === 'function'), 'game.modules.get("point-crawls-and-zone-maps").api has the reading, editing and building functions', shape)
+  p.check(!!shape && Object.values(shape).every(t => t === 'function'), 'game.modules.get("point-crawl-and-zone-maps").api has the reading, editing and building functions', shape)
   if (!shape) throw new Error('there is no API')
 
   // Hooks, recorded in the page.
@@ -43,7 +43,7 @@ try {
 
   // A macro adds a symbol; the tools see it; Ctrl+Z takes it back.
   const id = await gm.evaluate(async () => {
-    const api = game.modules.get('point-crawls-and-zone-maps').api
+    const api = game.modules.get('point-crawl-and-zone-maps').api
     const [id] = await api.add(api.symbol({ x: 900, y: 700, symbol: 'major-settlement' }))
     return id
   })
@@ -66,7 +66,7 @@ try {
 
   // A small map, linked by id.
   const ids = await gm.evaluate(async () => {
-    const api = game.modules.get('point-crawls-and-zone-maps').api
+    const api = game.modules.get('point-crawl-and-zone-maps').api
     const [a, b] = await api.add([api.symbol({ x: 600, y: 900 }), api.symbol({ x: 1400, y: 900, symbol: 'minor-site', size: 2 })])
     const [line] = await api.add(api.line({ from: a, to: b, style: 'minor' }))
     const [label, way] = await api.add([api.label({ text: 'Greyhaven', on: a }), api.waypoint({ line, t: 0.5 })])
@@ -89,7 +89,7 @@ try {
   p.check(!!model.way && model.way.on === ids.line && near(model.way.point, [1000, 900]), 'a waypoint is built halfway along the line', model.way)
 
   // update moves a symbol; what links to it follows.
-  await gm.evaluate(async (a) => { await game.modules.get('point-crawls-and-zone-maps').api.update({ id: a, point: { point: [600, 500] } }) }, ids.a)
+  await gm.evaluate(async (a) => { await game.modules.get('point-crawl-and-zone-maps').api.update({ id: a, point: { point: [600, 500] } }) }, ids.a)
   const moved = await gm.evaluate((ids) => {
     const L = canvas.pczm
     const line = L.objects.find(o => o.id === ids.line)
@@ -99,7 +99,7 @@ try {
   p.check(near(moved.start, [600, 500]) && near(moved.saved, [600, 500]), 'update moves a symbol, saved, and the line linked to it follows', moved)
 
   // hide and reveal; a player sees what is revealed only.
-  await gm.evaluate(async (b) => { await game.modules.get('point-crawls-and-zone-maps').api.hide(b) }, ids.b)
+  await gm.evaluate(async (b) => { await game.modules.get('point-crawl-and-zone-maps').api.hide(b) }, ids.b)
   s = await saved(gm)
   p.check(s.find(o => o.id === ids.b)?.isRevealed === false, 'hide hides an object, saved', s.find(o => o.id === ids.b))
   const pl = await p.pageAs(PLAYER)
@@ -110,13 +110,13 @@ try {
     return { a: !!o(ids.a)?.sprite, b: !!o(ids.b)?.sprite }
   }, ids)
   p.check(seen.a && !seen.b, 'a player is shown the revealed symbol and not the hidden one', seen)
-  await gm.evaluate(async (b) => { await game.modules.get('point-crawls-and-zone-maps').api.reveal([b]) }, ids.b)
+  await gm.evaluate(async (b) => { await game.modules.get('point-crawl-and-zone-maps').api.reveal([b]) }, ids.b)
   const shown = await until(pl, (b) => !!canvas.pczm.objects.find(x => x.id === b)?.sprite, ids.b)
   p.check(!!shown, 'reveal shows it to the player')
 
   // A player may not edit through the API.
   const refused = await pl.evaluate(async () => {
-    const api = game.modules.get('point-crawls-and-zone-maps').api
+    const api = game.modules.get('point-crawl-and-zone-maps').api
     try { await api.add(api.symbol({ x: 100, y: 100 })); return null } catch (err) { return String(err?.message ?? err) }
   })
   const afterPlayer = await saved(gm)
@@ -124,7 +124,7 @@ try {
 
   // Unknown data is refused, unsaved.
   const bad = await gm.evaluate(async () => {
-    const api = game.modules.get('point-crawls-and-zone-maps').api
+    const api = game.modules.get('point-crawl-and-zone-maps').api
     const out = {}
     for (const [k, data] of Object.entries({ type: { type: 'nonsense' }, point: { type: 'symbol', symbol: 'curiosity' } })) {
       try { await api.add(data); out[k] = null } catch (err) { out[k] = String(err?.message ?? err) }
@@ -134,7 +134,7 @@ try {
   p.check(!!bad.type && !!bad.point && (await saved(gm)).length === s.length, 'add refuses an unknown type and a symbol with no point, saving nothing', bad)
 
   // delete pins what was linked to the deleted object.
-  await gm.evaluate(async (b) => { await game.modules.get('point-crawls-and-zone-maps').api.delete(b) }, ids.b)
+  await gm.evaluate(async (b) => { await game.modules.get('point-crawl-and-zone-maps').api.delete(b) }, ids.b)
   const pinned = await gm.evaluate((ids) => {
     const saved = canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []
     const line = saved.find(o => o.id === ids.line)
@@ -156,7 +156,7 @@ try {
   }, `${PROBE_TAG} api, other`)
   p.cleanup(() => gm.evaluate(async (id) => { await game.scenes.get(id)?.delete() }, otherId))
   const other = await gm.evaluate(async (otherId) => {
-    const api = game.modules.get('point-crawls-and-zone-maps').api
+    const api = game.modules.get('point-crawl-and-zone-maps').api
     const scene = game.scenes.get(otherId)
     const [id] = await api.add(api.symbol({ x: 500, y: 400, symbol: 'curiosity' }), { scene })
     return { id, read: api.objects(otherId).map(o => o.id), get: api.get(id, { scene: otherId })?.symbol, viewed: canvas.scene.id }
@@ -172,10 +172,10 @@ try {
 
   // api.undo takes back this user's last edit on the viewed Scene.
   const [extra] = await gm.evaluate(async () => {
-    const api = game.modules.get('point-crawls-and-zone-maps').api
+    const api = game.modules.get('point-crawl-and-zone-maps').api
     return api.add(api.area({ points: [[200, 200], [400, 200], [300, 380]], pattern: 'dots' }))
   })
-  await gm.evaluate(async () => { await game.modules.get('point-crawls-and-zone-maps').api.undo() })
+  await gm.evaluate(async () => { await game.modules.get('point-crawl-and-zone-maps').api.undo() })
   await gm.waitForTimeout(scaled(500))
   const areaGone = !(await saved(gm)).some(o => o.id === extra)
   p.check(typeof extra === 'string' && areaGone, 'an area is built, and api.undo takes it back', { extra })

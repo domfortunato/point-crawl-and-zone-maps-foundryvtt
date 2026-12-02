@@ -49,7 +49,7 @@ try {
   await gm.addStyleTag({ content: '#pause { display: none !important; }' })
 
   const ids = await gm.evaluate(async ({ A, B, AREA_AT }) => {
-    const api = game.modules.get('point-crawls-and-zone-maps').api
+    const api = game.modules.get('point-crawl-and-zone-maps').api
     const [a, b] = await api.add([api.symbol({ x: A.x, y: A.y, symbol: 'minor-site' }), api.symbol({ x: B.x, y: B.y, symbol: 'minor-site' })])
     const [road, other] = await api.add([
       api.line({ from: a, to: b, style: 'major' }),
@@ -90,7 +90,7 @@ try {
   p.check(linked.wp && linked.label && (await byId(gm, ids.wp)).point.sourceId === ids.road && (await byId(gm, ids.label)).point.sourceId === ids.road,
     'the waypoint and the label on it are still linked to it', linked)
 
-  await gm.evaluate(async () => { await game.modules.get('point-crawls-and-zone-maps').api.undo() })
+  await gm.evaluate(async () => { await game.modules.get('point-crawl-and-zone-maps').api.undo() })
   const undone = await until(gm, (id) => (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).find(o => o.id === id)?.style === 'major', ids.road)
   p.check(!!undone, 'undo makes it major again', await byId(gm, ids.road))
 
@@ -138,7 +138,7 @@ try {
     return [road, other].every(id => o.find(x => x.id === id)?.style === 'dotted')
   }, ids)
   p.check(!!both, 'two lines selected both become dotted', { selected, looks })
-  await gm.evaluate(async () => { await game.modules.get('point-crawls-and-zone-maps').api.undo() })
+  await gm.evaluate(async () => { await game.modules.get('point-crawl-and-zone-maps').api.undo() })
   const bothBack = await until(gm, ({ road, other }) => {
     const o = canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []
     return [road, other].every(id => o.find(x => x.id === id)?.style === 'major')

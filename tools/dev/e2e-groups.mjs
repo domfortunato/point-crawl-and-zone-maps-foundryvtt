@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // dev:groups: show, hide and lock a group of objects, for the GM editing (players' views don't change).
-// The Point Crawls and Zone Maps controls have a Layers button; its window has a row per group (images, areas, lines,
+// The Point Crawl and Zone Maps controls have a Layers button; its window has a row per group (images, areas, lines,
 // symbols and waypoints, labels), each with an eye and a lock.
 // - Hiding areas stops drawing them for this user; they are still in the map and saved, a click where
 //   one is selects nothing, and a player still sees them. Showing them draws them again.
@@ -54,10 +54,10 @@ try {
   await gm.evaluate(async (name) => { await foundry.documents.User.create({ name, role: 1 }) }, PLAYER)
   p.cleanup(() => gm.evaluate(async (name) => { await game.users.getName(name)?.delete() }, PLAYER))
   // Whatever a failed run left, every group shown and unlocked.
-  p.cleanup(() => gm.evaluate(async () => { await game.settings.set('point-crawls-and-zone-maps', 'groups', { hidden: [], locked: [] }) }).catch(() => {}))
+  p.cleanup(() => gm.evaluate(async () => { await game.settings.set('point-crawl-and-zone-maps', 'groups', { hidden: [], locked: [] }) }).catch(() => {}))
 
   const ids = await gm.evaluate(async ({ AREA, LINE_Y, SYMBOL, RED }) => {
-    const api = game.modules.get('point-crawls-and-zone-maps').api
+    const api = game.modules.get('point-crawl-and-zone-maps').api
     const [area, line, sym] = await api.add([
       api.area({ points: [[AREA.x - 200, AREA.y - 200], [AREA.x + 200, AREA.y - 200], [AREA.x + 200, AREA.y + 200], [AREA.x - 200, AREA.y + 200]], pattern: 'solid', opacity: 1, color: RED }),
       api.line({ from: [500, LINE_Y], to: [1200, LINE_Y], style: 'major', size: 2 }),
@@ -71,7 +71,7 @@ try {
   const lineBox = { x: 840, y: LINE_Y - 10, w: 20, h: 20 }
 
   const opened = await openLayers(gm)
-  p.check(opened, 'the Point Crawls and Zone Maps controls have a Layers button that opens the Layers window')
+  p.check(opened, 'the Point Crawl and Zone Maps controls have a Layers button that opens the Layers window')
   if (!opened) throw new Error('no Layers window')
   const rows = await gm.evaluate(() => [...document.querySelectorAll('#pczm-layers [data-group]')].map(r => r.dataset.group))
   await p.shot(gm, 'window')

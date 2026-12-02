@@ -68,7 +68,7 @@ try {
   await gm.addStyleTag({ content: '#pause { display: none !important; }' })
   const S = { x: 1500, y: 1000 }
   await gm.evaluate(async ({ x, y }) => {
-    const api = game.modules.get('point-crawls-and-zone-maps').api
+    const api = game.modules.get('point-crawl-and-zone-maps').api
     await api.add([api.symbol({ x, y }), api.line({ from: [x - 600, y + 300], to: [x + 600, y + 300] }), api.area({ points: [[200, 200], [700, 200], [700, 600]] }), api.label({ text: `${'Probe'}`, x: x, y: y - 300 })])
   }, S)
   const tools = await gm.evaluate(() => Object.values(ui.controls.controls.pczm.tools).filter(t => !t.button && !t.toggle).map(t => t.name))
@@ -86,9 +86,9 @@ try {
     opened[button] = !!(await until(gm, (s) => !!document.querySelector(s), selector, { timeout: 8000 }))
     await dismissChrome(gm)
   }
-  await gm.evaluate(async () => { await game.settings.set('point-crawls-and-zone-maps', 'floatingPalette', true) })
+  await gm.evaluate(async () => { await game.settings.set('point-crawl-and-zone-maps', 'floatingPalette', true) })
   opened.palette = !!(await until(gm, () => !!document.querySelector('#pczm-palette'), null, { timeout: 8000 }))
-  await gm.evaluate(async () => { await game.settings.set('point-crawls-and-zone-maps', 'floatingPalette', false) })
+  await gm.evaluate(async () => { await game.settings.set('point-crawl-and-zone-maps', 'floatingPalette', false) })
   await clickAt(gm, S)
   await clickAt(gm, S, { button: 'right' })
   opened.menu = !!(await until(gm, () => !!document.querySelector('.pczm-menu'), null, { timeout: 8000 }))

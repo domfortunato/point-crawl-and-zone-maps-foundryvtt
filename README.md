@@ -1,4 +1,4 @@
-# Point Crawls and Zone Maps for Foundry VTT
+# Point Crawl and Zone Maps for Foundry VTT
 
 Draw maps on a scene without a battle grid:
 
@@ -18,7 +18,7 @@ It can be installed beside Line Map, and neither reads the other's maps.
 
 Install it from its manifest URL, in Foundry's **Install Module** window:
 
-    https://github.com/domfortunato/point-crawls-and-zone-maps/releases/latest/download/module.json
+    https://github.com/domfortunato/point-crawl-and-zone-maps-foundryvtt/releases/latest/download/module.json
 
 ## Drawings
 
@@ -53,7 +53,7 @@ All drawing objects are visible to players by default. As the GM, you can select
 
 A symbol, waypoint or label can open a document: a journal entry or page, a scene, an actor, or
 anything else with a sheet. Link one by dropping the document from the sidebar onto the object
-while the Point Crawls and Zone Maps tools are active, or by choosing **Link document** in the object's right-click
+while the Point Crawl and Zone Maps tools are active, or by choosing **Link document** in the object's right-click
 menu and pasting the document's UUID (copy it from the sheet's header). **Unlink document** in the
 same menu removes the link.
 
@@ -178,7 +178,7 @@ An area can be drawn over the lines instead, for a lake that covers a road or a 
 paths through it: **Draw over lines** in a selected area's right-click menu, and **Draw under lines**
 to put it back. Symbols, waypoints and labels stay above it.
 
-The **Layers** button in the Point Crawls and Zone Maps controls opens a window with a row per layer, each with an eye
+The **Layers** button in the Point Crawl and Zone Maps controls opens a window with a row per layer, each with an eye
 and a lock, for you only, while you edit:
 
 - **The eye** hides the layer from your view, such as all areas while you lay roads under them.
@@ -194,7 +194,7 @@ Some waypoints are directional. You can flip their direction by selecting the wa
 
 ## Keys
 
-Each key acts only while the Point Crawls and Zone Maps layer is active, and each can be changed in Configure
+Each key acts only while the Point Crawl and Zone Maps layer is active, and each can be changed in Configure
 Controls.
 
 - **V, A, L, S, W, P, T, G:** the select, adjust, line, symbol, waypoint, area, text and image tools
@@ -246,9 +246,9 @@ Access other scene specific settings using the settings layer control button.
 ### Floating tool palette
 
 If the tools column on Foundry's left bar is in your way, turn on **Floating tool palette** in
-Configure Settings (Point Crawls and Zone Maps, for this browser). While the Point Crawls and Zone Maps layer is active, its tools,
+Configure Settings (Point Crawl and Zone Maps, for this browser). While the Point Crawl and Zone Maps layer is active, its tools,
 toggles and buttons then sit in a small window you can drag anywhere, and the left bar's tools column
-is hidden; the Point Crawls and Zone Maps button itself stays on the left bar, since Foundry switches to the layer
+is hidden; the Point Crawl and Zone Maps button itself stays on the left bar, since Foundry switches to the layer
 through it. The palette remembers where you put it. Close it to put the tools back on the left bar.
 
 ## Travel routes
@@ -260,12 +260,12 @@ waypoints, the shorter is shown. Lines join where their ends are linked: to a sy
 or to a point along another line, which then branches there. Two symbols with no linked lines
 between them say "No route".
 
-The route shows only on your screen, while the Point Crawls and Zone Maps tools are active, and follows the map as you
+The route shows only on your screen, while the Point Crawl and Zone Maps tools are active, and follows the map as you
 edit it. It is never saved. Hidden objects count, since only the Gamemaster can select.
 
 ## Exporting
 
-The **Export map** button in the Point Crawls and Zone Maps controls (Gamemasters only) saves the map as a picture or a
+The **Export map** button in the Point Crawl and Zone Maps controls (Gamemasters only) saves the map as a picture or a
 PDF, for printing, a handout or a forum post:
 
 - **Area:** the whole scene, or **Select an area** and drag a rectangle on the map (Escape cancels).
@@ -283,12 +283,12 @@ The picture is drawn afresh, without the selection or a travel route.
 
 ## Scripting
 
-Macros and other modules reach the map through `game.modules.get("point-crawls-and-zone-maps").api`. Editing needs a
+Macros and other modules reach the map through `game.modules.get("point-crawl-and-zone-maps").api`. Editing needs a
 user who may update the scene (a Gamemaster); anything the module cannot draw is refused before
 anything is saved.
 
 ```js
-const api = game.modules.get("point-crawls-and-zone-maps").api;
+const api = game.modules.get("point-crawl-and-zone-maps").api;
 // Two settlements, a road between them, a name and a waypoint halfway.
 const [town, keep] = await api.add([
   api.symbol({ x: 600, y: 900, symbol: "major-settlement" }),

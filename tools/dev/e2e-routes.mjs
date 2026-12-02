@@ -60,7 +60,7 @@ try {
   await probeScene(p, gm, 'routes')
 
   const ids = await gm.evaluate(async ({ A, B, C, D }) => {
-    const api = game.modules.get('point-crawls-and-zone-maps').api
+    const api = game.modules.get('point-crawl-and-zone-maps').api
     const [a, b, c, d] = await api.add([A, B, C, D].map(pt => api.symbol({ x: pt.x, y: pt.y, symbol: 'minor-site' })))
     const [ab, ac, cb] = await api.add([api.line({ from: a, to: b }), api.line({ from: a, to: c }), api.line({ from: c, to: b })])
     const [w1, w2, w3, wc] = await api.add([
@@ -85,7 +85,7 @@ try {
   p.check(onRoute > 100 && offRoute === 0, 'the highlight is drawn along the road through the third symbol, not the direct road', { onRoute, offRoute })
   await overview(gm, 'route')
 
-  const fromApi = await gm.evaluate(({ a, b }) => game.modules.get('point-crawls-and-zone-maps').api.route(a, b), ids)
+  const fromApi = await gm.evaluate(({ a, b }) => game.modules.get('point-crawl-and-zone-maps').api.route(a, b), ids)
   p.check(same(fromApi?.waypoints, [ids.wc]) && same(fromApi?.lines, [ids.ac, ids.cb]) && fromApi.length > 0,
     'api.route gives the same route, with its length', fromApi)
 
@@ -98,7 +98,7 @@ try {
 
   // A road from D ending on the middle of the direct road joins it there.
   const dj = await gm.evaluate(async ({ d, ab }) => {
-    const api = game.modules.get('point-crawls-and-zone-maps').api
+    const api = game.modules.get('point-crawl-and-zone-maps').api
     const line = api.line({ from: d, to: [1320, 1000] })
     line.points[1] = { point: null, sourceId: ab, sourceT: 0.4 }
     const [id] = await api.add(line)
@@ -115,7 +115,7 @@ try {
   await gm.waitForTimeout(scaled(400))
   s = await shown(gm)
   p.check(!!s.none && s.texts.length === 0, 'on another layer no route is shown', s)
-  const flag = await gm.evaluate(() => JSON.stringify(canvas.scene.flags['point-crawls-and-zone-maps'] ?? {}))
+  const flag = await gm.evaluate(() => JSON.stringify(canvas.scene.flags['point-crawl-and-zone-maps'] ?? {}))
   p.check(!/route/i.test(flag), 'nothing about the route is saved on the Scene')
 
   p.check(moduleWarnings(p.warnings).length === 0, 'no deprecation warning from this module in the whole probe', moduleWarnings(p.warnings))

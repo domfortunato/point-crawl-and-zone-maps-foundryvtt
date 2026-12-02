@@ -1,7 +1,7 @@
 {
-    "name": "point-crawls-and-zone-maps",
+    "name": "point-crawl-and-zone-maps",
     "version": "1.0.0",
-    "description": "Build tools for the Point Crawls and Zone Maps module",
+    "description": "Build tools for the Point Crawl and Zone Maps module",
     "scripts": {
         "build": "gulp build",
         "watch": "gulp watch",

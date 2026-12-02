@@ -124,7 +124,7 @@ export class MapLayer extends layers.InteractionLayer {
         return typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c) ? c.toLowerCase() : null;
     }
 
-    /** The settings part of a map, as it is saved in flags.point-crawls-and-zone-maps.map. */
+    /** The settings part of a map, as it is saved in flags.point-crawl-and-zone-maps.map. */
     static settingsOf(data: { color?: string, isLightMode?: boolean, symbolScale?: number, labelFont?: string, halo?: boolean | null, haloColor?: string | null, theme?: string | null }): Omit<LayerData, "objects"> {
         const color = MapLayer.colorOf(data);
         return {
@@ -281,9 +281,9 @@ export class MapLayer extends layers.InteractionLayer {
         // Another user's save: take in the objects it names. This client's own saves are already on
         // its canvas, and so are any of its edits still on their way to the server.
         Hooks.on("updateScene", (obj, updates, options, userId) => {
-            if (updates.flags?.["point-crawls-and-zone-maps"]) MapLayer._announceChanges(obj, updates.flags["point-crawls-and-zone-maps"], userId);
-            if (obj === canvas.scene && updates.flags?.["point-crawls-and-zone-maps"] && userId !== game.user.id) {
-                this._mergeRemote(updates.flags["point-crawls-and-zone-maps"]);
+            if (updates.flags?.["point-crawl-and-zone-maps"]) MapLayer._announceChanges(obj, updates.flags["point-crawl-and-zone-maps"], userId);
+            if (obj === canvas.scene && updates.flags?.["point-crawl-and-zone-maps"] && userId !== game.user.id) {
+                this._mergeRemote(updates.flags["point-crawl-and-zone-maps"]);
             }
         });
 
@@ -331,17 +331,17 @@ export class MapLayer extends layers.InteractionLayer {
             return cls ? cls.moveData(o, move) : o;
         });
         // Only the points move, and every object's keys stay the same, so a plain merge is exact.
-        for (const o of objects) foundry.utils.setProperty(changed, `flags.point-crawls-and-zone-maps.objects.${o.id}`, o);
+        for (const o of objects) foundry.utils.setProperty(changed, `flags.point-crawl-and-zone-maps.objects.${o.id}`, o);
     }
 
     /**
      * The map saved on a Scene, sorted for drawing, or undefined when it has none.
-     * `flags.point-crawls-and-zone-maps.objects` holds each object under its own id and `flags.point-crawls-and-zone-maps.map` the
+     * `flags.point-crawl-and-zone-maps.objects` holds each object under its own id and `flags.point-crawl-and-zone-maps.map` the
      * settings, so a save sends only the objects it changed and the server merges saves of different
      * objects from different Gamemasters. Settings saved before anything is drawn leave only `map`.
      */
     static readFlag(scene: any): LayerData | undefined {
-        const flag = scene?.flags?.["point-crawls-and-zone-maps"];
+        const flag = scene?.flags?.["point-crawl-and-zone-maps"];
         if (!flag?.objects && !flag?.map) return undefined;
         const objects = Object.entries((flag.objects ?? {}) as Record<string, ObjectData>)
             .filter(([key, o]) => MapLayer.isObjectEntry(key, o))
@@ -351,7 +351,7 @@ export class MapLayer extends layers.InteractionLayer {
     }
 
     /**
-     * Whether an entry of `flags.point-crawls-and-zone-maps.objects` is an object: it has a type and is filed under its
+     * Whether an entry of `flags.point-crawl-and-zone-maps.objects` is an object: it has a type and is filed under its
      * own id. An edit merged into a key another Gamemaster's save had just deleted leaves only the
      * edited keys there, with neither.
      */
@@ -359,11 +359,11 @@ export class MapLayer extends layers.InteractionLayer {
         return !!o && typeof o === "object" && typeof o.type === "string" && o.id === key;
     }
 
-    /** Deletions for every entry of a Scene's `flags.point-crawls-and-zone-maps.objects` that is not an object. */
+    /** Deletions for every entry of a Scene's `flags.point-crawl-and-zone-maps.objects` that is not an object. */
     static strayDeletions(scene: any): Record<string, any> {
         const update: Record<string, any> = {};
-        for (const [key, o] of Object.entries(scene?.flags?.["point-crawls-and-zone-maps"]?.objects ?? {})) {
-            if (!MapLayer.isObjectEntry(key, o)) Object.assign(update, MapLayer._deletion("flags.point-crawls-and-zone-maps.objects", key));
+        for (const [key, o] of Object.entries(scene?.flags?.["point-crawl-and-zone-maps"]?.objects ?? {})) {
+            if (!MapLayer.isObjectEntry(key, o)) Object.assign(update, MapLayer._deletion("flags.point-crawl-and-zone-maps.objects", key));
         }
         return update;
     }
@@ -379,12 +379,12 @@ export class MapLayer extends layers.InteractionLayer {
         for (const o of to.objects) {
             const was = before.get(o.id);
             before.delete(o.id);
-            if (!was || JSON.stringify(was) !== JSON.stringify(o)) update[`flags.point-crawls-and-zone-maps.objects.${o.id}`] = o;
+            if (!was || JSON.stringify(was) !== JSON.stringify(o)) update[`flags.point-crawl-and-zone-maps.objects.${o.id}`] = o;
         }
-        for (const id of before.keys()) Object.assign(update, MapLayer._deletion("flags.point-crawls-and-zone-maps.objects", id));
+        for (const id of before.keys()) Object.assign(update, MapLayer._deletion("flags.point-crawl-and-zone-maps.objects", id));
         const settings = MapLayer.settingsOf(to);
         const oldSettings = from && MapLayer.settingsOf(from);
-        if (JSON.stringify(settings) !== JSON.stringify(oldSettings)) update["flags.point-crawls-and-zone-maps.map"] = settings;
+        if (JSON.stringify(settings) !== JSON.stringify(oldSettings)) update["flags.point-crawl-and-zone-maps.map"] = settings;
         return Object.keys(update).length ? update : null;
     }
 
@@ -412,7 +412,7 @@ export class MapLayer extends layers.InteractionLayer {
     // listeners piled up on every visit to the layer.
     // The undo record is cleared on leaving the layer and with the canvas (_tearDown), not on coming
     // to it: an edit a macro made through the API while the Gamemaster was on another layer stays
-    // undoable when they switch to Point Crawls and Zone Maps.
+    // undoable when they switch to Point Crawl and Zone Maps.
     _activate() {
         this._attachStageHandlers();
     }
@@ -613,7 +613,7 @@ export class MapLayer extends layers.InteractionLayer {
     /** The groups this user hides and locks (a client setting). */
     get groups(): { hidden: string[], locked: string[] } {
         let value: any;
-        try { value = game.settings.get("point-crawls-and-zone-maps", "groups"); } catch { value = null; }
+        try { value = game.settings.get("point-crawl-and-zone-maps", "groups"); } catch { value = null; }
         const list = (v: any) => Array.isArray(v) ? v.filter((g: any) => MapLayer.Groups.includes(g)) : [];
         return { hidden: list(value?.hidden), locked: list(value?.locked) };
     }
@@ -634,7 +634,7 @@ export class MapLayer extends layers.InteractionLayer {
         const groups = this.groups;
         const list = new Set(groups[kind]);
         if (on) list.add(group); else list.delete(group);
-        await game.settings.set("point-crawls-and-zone-maps", "groups", { ...groups, [kind]: [...list] });
+        await game.settings.set("point-crawl-and-zone-maps", "groups", { ...groups, [kind]: [...list] });
     }
 
     /** The groups changed: what can no longer be picked is deselected, and the map drawn again. */
@@ -1660,7 +1660,7 @@ export class MapLayer extends layers.InteractionLayer {
      * Their save reached this canvas first and this one's was put on top of it, so take the Scene's.
      */
     _takeSavedVersions(update: Record<string, any>) {
-        const prefix = "flags.point-crawls-and-zone-maps.objects.";
+        const prefix = "flags.point-crawl-and-zone-maps.objects.";
         const ids = Object.keys(update).filter(k => k.startsWith(prefix)).map(k => k.slice(prefix.length));
         if (!ids.length) return;
         const saved = new Map((MapLayer.readFlag(canvas.scene)?.objects ?? []).map(o => [o.id, o]));
@@ -1758,7 +1758,7 @@ export class MapLayer extends layers.InteractionLayer {
             return {
                 name: "pczm",
                 // After core's controls (0 to 8 in v14). Unset, core's sort compared against
-                // undefined (NaN), so where Point Crawls and Zone Maps landed was left to the sort.
+                // undefined (NaN), so where Point Crawl and Zone Maps landed was left to the sort.
                 order: 9,
                 title: "pczm.tools.control",
                 layer: "pczm",

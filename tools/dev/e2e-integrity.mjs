@@ -110,8 +110,8 @@ try {
   // 4. A broken entry in the flag.
   await gm.evaluate(async () => {
     await canvas.scene.update({
-      'flags.point-crawls-and-zone-maps.objects.fragment00000001': { isRevealed: true },
-      'flags.point-crawls-and-zone-maps.objects.misfiled00000001': { id: 'otherId000000001', type: 'symbol', isRevealed: true, point: { point: [100, 100] }, symbol: 'curiosity' }
+      'flags.point-crawl-and-zone-maps.objects.fragment00000001': { isRevealed: true },
+      'flags.point-crawl-and-zone-maps.objects.misfiled00000001': { id: 'otherId000000001', type: 'symbol', isRevealed: true, point: { point: [100, 100] }, symbol: 'curiosity' }
     })
     canvas.pczm.fetchData()
     canvas.pczm.redraw()
@@ -120,15 +120,15 @@ try {
   p.check(!loadedIds.some(id => !(id === kept || id === both)), 'broken flag entries are not loaded as objects', loadedIds)
   await addSymbol(gm, 0.8, 0.2)
   await settle(gm)
-  const keys = await gm.evaluate(() => Object.keys(canvas.scene.flags['point-crawls-and-zone-maps']?.objects ?? {}))
+  const keys = await gm.evaluate(() => Object.keys(canvas.scene.flags['point-crawl-and-zone-maps']?.objects ?? {}))
   p.check(!keys.includes('fragment00000001') && !keys.includes('misfiled00000001'), 'and the next save removes them from the Scene', keys)
 
   // 5. A link to an object of a type this build does not know.
   await gm.evaluate(async () => {
     const r = canvas.dimensions.sceneRect
     await canvas.scene.update({
-      'flags.point-crawls-and-zone-maps.objects.unknownType00001': { id: 'unknownType00001', type: 'no-such-type', isRevealed: true, sort: 50, extra: 7 },
-      'flags.point-crawls-and-zone-maps.objects.linkedLine000001': {
+      'flags.point-crawl-and-zone-maps.objects.unknownType00001': { id: 'unknownType00001', type: 'no-such-type', isRevealed: true, sort: 50, extra: 7 },
+      'flags.point-crawl-and-zone-maps.objects.linkedLine000001': {
         id: 'linkedLine000001', type: 'line', isRevealed: true, sort: 51, style: 'major',
         points: [{ point: [r.x + 300, r.y + 1500], sourceId: 'unknownType00001', sourceT: 0 }, { point: [r.x + 900, r.y + 1500], sourceId: null, sourceT: null }]
       }
@@ -153,9 +153,9 @@ try {
   await gm.evaluate(async () => {
     const r = canvas.dimensions.sceneRect
     const pt = (fx, fy) => [r.x + r.width * fx, r.y + r.height * fy]
-    await canvas.scene.update({ 'flags.point-crawls-and-zone-maps': new foundry.data.operators.ForcedDeletion() })
+    await canvas.scene.update({ 'flags.point-crawl-and-zone-maps': new foundry.data.operators.ForcedDeletion() })
     await canvas.scene.update({
-      'flags.point-crawls-and-zone-maps': {
+      'flags.point-crawl-and-zone-maps': {
         map: { isLightMode: false, symbolScale: 1 },
         objects: {
           firstEditSym0001: { id: 'firstEditSym0001', type: 'symbol', isRevealed: true, sort: 0, point: { point: pt(0.2, 0.6) }, symbol: 'curiosity' },

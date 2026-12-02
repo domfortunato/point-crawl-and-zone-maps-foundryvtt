@@ -26,7 +26,7 @@ const themeOptions = (page) => page.evaluate((FORM) => [...document.querySelecto
 const pickTheme = async (page, id) => {
   await openSettings(page)
   await page.locator(`${FORM} select[name="theme"]`).first().selectOption(id)
-  const ok = await until(page, (id) => canvas.scene.flags?.['point-crawls-and-zone-maps']?.map?.theme === id &&
+  const ok = await until(page, (id) => canvas.scene.flags?.['point-crawl-and-zone-maps']?.map?.theme === id &&
     canvas.pczm.objects.some(o => o.constructor.type === 'image' && o.src === CONFIG.pczm.themes[id]?.background), id)
   await page.waitForTimeout(scaled(800))
   await closeSettings(page)
@@ -34,7 +34,7 @@ const pickTheme = async (page, id) => {
 }
 const map = (page) => page.evaluate(() => {
   const L = canvas.pczm
-  const m = canvas.scene.flags?.['point-crawls-and-zone-maps']?.map ?? {}
+  const m = canvas.scene.flags?.['point-crawl-and-zone-maps']?.map ?? {}
   const backgrounds = L.objects.filter(o => o.constructor.type === 'image').map(o => ({ src: o.src, rect: o.rect, sort: o.sort }))
   const lowest = Math.min(...L.objects.map(o => o.sort))
   return { saved: m, color: L.color, labelFont: L.labelFont, halo: L.halo, backgrounds, lowest, count: L.objects.length, sceneRect: [canvas.dimensions.sceneRect.x, canvas.dimensions.sceneRect.y, canvas.dimensions.sceneRect.width, canvas.dimensions.sceneRect.height] }
@@ -174,7 +174,7 @@ try {
   // The values a theme sets stay editable.
   await openSettings(gm)
   await gm.evaluate((FORM) => { document.querySelector(`${FORM} color-picker[name="color"]`).value = '#203040' }, FORM)
-  const edited = await until(gm, () => canvas.scene.flags?.['point-crawls-and-zone-maps']?.map?.color === '#203040')
+  const edited = await until(gm, () => canvas.scene.flags?.['point-crawl-and-zone-maps']?.map?.color === '#203040')
   await closeSettings(gm)
   m = await map(gm)
   p.check(!!edited && m.saved.theme === 'fantasy', 'a value the theme set can be changed afterwards, and the theme stays', m.saved)

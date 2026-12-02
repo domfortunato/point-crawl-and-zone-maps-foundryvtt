@@ -56,7 +56,7 @@ try {
   const sceneId = await probeScene(p, gm, 'order')
   await gm.addStyleTag({ content: '#pause { display: none !important; }' })
   const ids = await gm.evaluate(async ({ RED, BLUE, GREEN, a, b, c }) => {
-    const api = game.modules.get('point-crawls-and-zone-maps').api
+    const api = game.modules.get('point-crawl-and-zone-maps').api
     const [areaRed, areaBlue, areaGreen] = await api.add([
       api.area({ points: a, pattern: 'solid', opacity: 1, color: RED }),
       api.area({ points: b, pattern: 'solid', opacity: 1, color: BLUE }),
@@ -94,11 +94,11 @@ try {
 
   // One undo.
   const backSort = await sortOf(gm, ids.areaRed)
-  await gm.evaluate(async () => { await game.modules.get('point-crawls-and-zone-maps').api.undo() })
+  await gm.evaluate(async () => { await game.modules.get('point-crawl-and-zone-maps').api.undo() })
   await sortChanged(gm, ids.areaRed, backSort)
   await deselect(gm)
   p.check(near(await colorAt(gm, overlap), RED), 'one undo puts it back on top')
-  await gm.evaluate(async () => { await game.modules.get('point-crawls-and-zone-maps').api.redo() })
+  await gm.evaluate(async () => { await game.modules.get('point-crawl-and-zone-maps').api.redo() })
   await gm.waitForTimeout(scaled(600))
 
   // Two selected keep their order: green over blue at their overlap (green is newer), both over red.
@@ -124,7 +124,7 @@ try {
 
   // Areas stay under lines whatever their order.
   const lateArea = await gm.evaluate(async () => {
-    const api = game.modules.get('point-crawls-and-zone-maps').api
+    const api = game.modules.get('point-crawl-and-zone-maps').api
     const [id] = await api.add(api.area({ points: [[900, 1400], [1100, 1400], [1100, 1600], [900, 1600]], pattern: 'solid', opacity: 1, color: '#2e7d32' }))
     return id
   })
@@ -134,7 +134,7 @@ try {
 
   // Symbols: an uncoloured one brought in front of a newer red one (each colour is painted apart).
   const syms = await gm.evaluate(async (RED) => {
-    const api = game.modules.get('point-crawls-and-zone-maps').api
+    const api = game.modules.get('point-crawl-and-zone-maps').api
     const [plain] = await api.add(api.symbol({ x: 1800, y: 1500, symbol: 'major-settlement', size: 3 }))
     const [red] = await api.add(api.symbol({ x: 1810, y: 1500, symbol: 'major-settlement', size: 3, color: RED }))
     return { plain, red }
