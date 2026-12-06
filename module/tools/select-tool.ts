@@ -4,7 +4,7 @@ import { colorOption } from "../classes/colors.js";
 import { ObjectType } from "../classes/object.js";
 import { Tool, ToolHotkey } from "../classes/tool.js";
 import { AdjustmentPoint, Vec2 } from "../dto.js";
-import { add2, eq2, length2, sub2 } from "../helpers/utils.js";
+import { eq2, sub2 } from "../helpers/utils.js";
 import { Symbol } from "../objects/symbol.js";
 import { ContextMenu, SizeOption, ZoneOption } from "../apps/context-menu.js";
 import { ConstrainedPoint } from "../classes/constrained-point.js";
@@ -14,6 +14,7 @@ import { DrawTextTool } from "./draw-text.js";
 import { MapImage } from "../objects/image.js";
 import { Area } from "../objects/area.js";
 import { Zone } from "../objects/zone.js";
+import { DragOperation, affectedPoints, boxOf, moveBy } from "./linked-move.js";
 
 /**
  * Which of the objects under a click is picked first: symbols, then lines and labels, then areas and
@@ -24,11 +25,6 @@ import { Zone } from "../objects/zone.js";
 function pickOrder(a: ObjectType, b: ObjectType): number {
     const rank = (o: ObjectType) => o instanceof Symbol ? 0 : o instanceof MapImage ? 3 : o instanceof Area ? 2 : 1;
     return (rank(a) - rank(b)) || ((b.sort ?? 0) - (a.sort ?? 0));
-}
-
-enum DragOperation {
-    move,
-    select
 }
 
 export class SelectTool extends Tool {
@@ -43,8 +39,7 @@ export class SelectTool extends Tool {
         const selection = preserve ? this.layer.selection : [];
 
         if (pt2) {
-            const min: Vec2 = [Math.min(pt1[0], pt2[0]), Math.min(pt1[1], pt2[1])];
-            const max: Vec2 = [Math.max(pt1[0], pt2[0]), Math.max(pt1[1], pt2[1])];
+            const [min, max] = boxOf(pt1, pt2);
     
             const selected = this.layer.pickable
                 .filter(obj => obj.testSelection(min, max))
@@ -408,9 +403,7 @@ export class SelectTool extends Tool {
         const selection = this.layer.selection;
         if (!selection.length || this.dragOperation !== undefined) return false;
         this.adjustmentPoints = this._movePoints(selection);
-        for (const apt of this.affectedAdjustmentPoints) {
-            apt.object.setAdjustmentPoint(apt.index, new ConstrainedPoint(apt.type, add2(apt.original, d)), true);
-        }
+        moveBy(this.affectedAdjustmentPoints, d, true);
         this.adjustmentPoints = undefined;
         this.layer.redraw();
         this.layer.recordSoon();
@@ -425,16 +418,9 @@ export class SelectTool extends Tool {
         if (this.dragOperation === DragOperation.select) {
             this.layer.clearPreview();
 
-            if (length2(d) > 3) {
-                const gfx = this.layer.preview.addChild(new PIXI.Graphics());
-                gfx
-                    .lineStyle(2, 0x00ffff)
-                    .drawRect(...pt1, ...d)
-            }
+            this.drawBoxOutline(pt1, d);
         } else {
-            for (const apt of this.affectedAdjustmentPoints) {
-                apt.object.setAdjustmentPoint(apt.index, new ConstrainedPoint(apt.type, add2(apt.original, d)), false);
-            }
+            moveBy(this.affectedAdjustmentPoints, d, false);
             this.layer.redraw(false);
         }
     }
@@ -449,9 +435,7 @@ export class SelectTool extends Tool {
 
             this._updateSelection(event.shiftKey, pt1, pt2);
         } else {
-            for (const apt of this.affectedAdjustmentPoints) {
-                apt.object.setAdjustmentPoint(apt.index, new ConstrainedPoint(apt.type, add2(apt.original, d)), true);
-            }
+            moveBy(this.affectedAdjustmentPoints, d, true);
             await this.layer.registerHistory();
             this.layer.redraw();
         }
@@ -484,20 +468,6 @@ export class SelectTool extends Tool {
     }
 
     get affectedAdjustmentPoints(): AdjustmentPoint[] {
-        const pointGroups: Record<string, AdjustmentPoint[]> = {};
-        for (const pt of this.adjustmentPoints) {
-            const key = `${pt.original[0]},${pt.original[1]}`;
-            pointGroups[key] = [...(pointGroups[key] ?? []), pt];
-        }
-
-        return Object.values(pointGroups).flatMap(pts => {
-            let candidates;
-            if (this.layer.adjustLinked) {
-                candidates = pts.filter(pt => !pt.isConstrained);
-            } else {
-                candidates = pts.filter(pt => !!pt.isConstrained).slice(0, 1);
-            }
-            return candidates.length ? candidates : pts;
-        });
+        return affectedPoints(this.adjustmentPoints, this.layer.adjustLinked);
     }
 }

@@ -1,5 +1,8 @@
-import { Point } from "../dto.js";
+import { Point, Vec2 } from "../dto.js";
 import type { MapLayer } from "../map-layer.js";
+import { add2, length2, sub2 } from "../helpers/utils.js";
+
+const { getTemplate } = foundry.applications.handlebars;
 
 export enum ToolHotkey {
     reveal,
@@ -17,6 +20,11 @@ export class Tool {
      * awaits in activate() checks it is still the same activation before it puts anything on screen.
      */
     activation: object | null = null;
+
+    /** The tool's options bar at the top of the screen, while it is active (tools with a bar). */
+    declare optionsElement: any;
+    /** The bar's compiled template, once loaded. */
+    declare optionsTemplate: any;
 
     constructor(public layer: MapLayer) {}
 
@@ -40,6 +48,62 @@ export class Tool {
             bar.querySelectorAll(`[data-action="${action}"]`).forEach((el: any) => {
                 el.addEventListener("click", () => handler(el));
             });
+        }
+    }
+
+    /** The options bar's template, for a tool that has a bar (it sets one up in activate()). */
+    get optionsTemplatePath(): string | undefined {
+        return undefined;
+    }
+
+    /** What the options bar's template is rendered with. */
+    optionsContext(): object {
+        return {};
+    }
+
+    /** The options bar's data-action handlers, each given the element clicked. */
+    optionsActions(): Record<string, (target: any) => void> {
+        return {};
+    }
+
+    async _setupOptionsElement() {
+        const activation = this.activation;
+        this.optionsTemplate = await getTemplate(this.optionsTemplatePath);
+        // Deactivated (or activated again) while the template loaded: the bar is not this activation's.
+        if (!activation || this.activation !== activation) return;
+        this.optionsElement = Tool.makeOptionsBar();
+
+        this._updateOptionsElement();
+    }
+
+    _updateOptionsElement() {
+        const html = this.optionsTemplate(this.optionsContext());
+        Tool.fillOptionsBar(this.optionsElement, html, this.optionsActions());
+    }
+
+    _removeOptionsElement() {
+        this.optionsElement?.remove();
+    }
+
+    /** The cyan cross on a snap point, added to the layer's preview over what is drawn there. */
+    drawSnapMarker(pt: Vec2) {
+        const gfx = this.layer.preview.addChild(new PIXI.Graphics());
+        const size = 20;
+        gfx
+            .lineStyle(2, 0x00ffff)
+            .moveTo(...sub2(pt, [size, size]))
+            .lineTo(...add2(pt, [size, size]))
+            .moveTo(...sub2(pt, [size, -size]))
+            .lineTo(...add2(pt, [size, -size]));
+    }
+
+    /** A dragged box's outline, from pt1 by d, added to the preview once the drag is more than a wobble. */
+    drawBoxOutline(pt1: Vec2, d: Vec2, width = 2, color = 0x00ffff) {
+        if (length2(d) > 3) {
+            const gfx = this.layer.preview.addChild(new PIXI.Graphics());
+            gfx
+                .lineStyle(width, color)
+                .drawRect(...pt1, ...d)
         }
     }
 

@@ -1,18 +1,13 @@
 import { ConstrainedPoint } from "../classes/constrained-point.js";
 import { Tool } from "../classes/tool.js"
 import { Point, PointType, SnapPoint, SnapType, Vec2 } from "../dto.js";
-import { add2, length2, pathLength, simplifyPath, sub2 } from "../helpers/utils.js";
+import { length2, pathLength, simplifyPath, sub2 } from "../helpers/utils.js";
 import { Line } from "../objects/line.js";
 import { templatePath } from "../constants.js";
-
-const { getTemplate } = foundry.applications.handlebars;
 
 export class DrawLineTool extends Tool {
     stroke: ConstrainedPoint[];
     snapPoint: SnapPoint;
-
-    optionsElement: any;
-    optionsTemplate: any;
 
     activeStyle: string = Object.keys(CONFIG.pczm.lineStyles)[0];
     /** Freehand: a drag records the path it takes, and the line is a smooth curve along it. */
@@ -32,26 +27,23 @@ export class DrawLineTool extends Tool {
     }
 
     deactivate() {
-        this.optionsElement?.remove();
+        this._removeOptionsElement();
     }
 
-    async _setupOptionsElement() {
-        const activation = this.activation;
-        this.optionsTemplate = await getTemplate(templatePath("draw-line-tool-options"));
-        // Deactivated (or activated again) while the template loaded: the bar is not this activation's.
-        if (!activation || this.activation !== activation) return;
-        this.optionsElement = Tool.makeOptionsBar();
-
-        this._updateOptionsElement();
+    get optionsTemplatePath(): string {
+        return templatePath("draw-line-tool-options");
     }
 
-    _updateOptionsElement() {
-        const html = this.optionsTemplate({
+    optionsContext() {
+        return {
             styles: this.styles,
             activeStyle: this.activeStyle,
             freehand: this.freehand
-        });
-        Tool.fillOptionsBar(this.optionsElement, html, {
+        };
+    }
+
+    optionsActions() {
+        return {
             "toggle-freehand": () => {
                 this.freehand = !this.freehand;
                 this._updateOptionsElement();
@@ -60,7 +52,7 @@ export class DrawLineTool extends Tool {
                 this.activeStyle = target.dataset.lineStyle;
                 this._updateOptionsElement();
             }
-        });
+        };
     }
 
     _getLineObject(): Line {
@@ -89,14 +81,7 @@ export class DrawLineTool extends Tool {
         }
 
         if (this.snapPoint) {
-            const gfx = this.layer.preview.addChild(new PIXI.Graphics());
-            const size = 20;
-            gfx
-                .lineStyle(2, 0x00ffff)
-                .moveTo(...sub2(this.snapPoint.pt, [size, size]))
-                .lineTo(...add2(this.snapPoint.pt, [size, size]))
-                .moveTo(...sub2(this.snapPoint.pt, [size, -size]))
-                .lineTo(...add2(this.snapPoint.pt, [size, -size]));
+            this.drawSnapMarker(this.snapPoint.pt);
         }
     }
 

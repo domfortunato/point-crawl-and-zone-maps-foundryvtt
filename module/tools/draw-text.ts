@@ -2,7 +2,6 @@ import type { MapLayer } from "../map-layer.js";
 import { ConstrainedPoint } from "../classes/constrained-point.js";
 import { Tool, ToolHotkey } from "../classes/tool.js"
 import { Point, PointType, SnapPoint, SnapType, Vec2 } from "../dto.js";
-import { add2, sub2 } from "../helpers/utils.js";
 import { Text, TextStyle } from "../objects/text.js";
 import { templatePath } from "../constants.js";
 
@@ -19,14 +18,7 @@ export class DrawTextTool extends Tool {
         this.layer.clearPreview();
 
         if (this.snapPoint) {
-            const gfx = this.layer.preview.addChild(new PIXI.Graphics());
-            const size = 20;
-            gfx
-                .lineStyle(2, 0x00ffff)
-                .moveTo(...sub2(this.snapPoint.pt, [size, size]))
-                .lineTo(...add2(this.snapPoint.pt, [size, size]))
-                .moveTo(...sub2(this.snapPoint.pt, [size, -size]))
-                .lineTo(...add2(this.snapPoint.pt, [size, -size]));
+            this.drawSnapMarker(this.snapPoint.pt);
         }
     }
 

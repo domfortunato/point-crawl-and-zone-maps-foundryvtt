@@ -2,16 +2,10 @@ import { ConstrainedPoint } from "../classes/constrained-point.js";
 import { ObjectType } from "../classes/object.js";
 import { Tool } from "../classes/tool.js"
 import { Point, PointType, SnapPoint, SnapType, Vec2 } from "../dto.js";
-import { add2, sub2 } from "../helpers/utils.js";
 import { templatePath } from "../constants.js";
-
-const { getTemplate } = foundry.applications.handlebars;
 
 export class BaseIconTool extends Tool {
     snapPoint: SnapPoint;
-
-    optionsElement: any;
-    optionsTemplate: any;
 
     activeSymbol: string;
 
@@ -33,44 +27,34 @@ export class BaseIconTool extends Tool {
     }
 
     deactivate() {
-        this.optionsElement?.remove();
+        this._removeOptionsElement();
     }
 
-    async _setupOptionsElement() {
-        const activation = this.activation;
-        this.optionsTemplate = await getTemplate(templatePath("draw-symbol-tool-options"));
-        // Deactivated (or activated again) while the template loaded: the bar is not this activation's.
-        if (!activation || this.activation !== activation) return;
-        this.optionsElement = Tool.makeOptionsBar();
-
-        this._updateOptionsElement();
+    get optionsTemplatePath(): string {
+        return templatePath("draw-symbol-tool-options");
     }
 
-    _updateOptionsElement() {
-        const html = this.optionsTemplate({
+    optionsContext() {
+        return {
             symbols: this.symbolCollection,
             activeSymbol: this.activeSymbol
-        });
-        Tool.fillOptionsBar(this.optionsElement, html, {
+        };
+    }
+
+    optionsActions() {
+        return {
             "set-symbol": (target) => {
                 this.activeSymbol = target.dataset.lineStyle;
                 this._updateOptionsElement();
             }
-        });
+        };
     }
 
     _updatePreview() {
         this.layer.clearPreview();
 
         if (this.snapPoint) {
-            const gfx = this.layer.preview.addChild(new PIXI.Graphics());
-            const size = 20;
-            gfx
-                .lineStyle(2, 0x00ffff)
-                .moveTo(...sub2(this.snapPoint.pt, [size, size]))
-                .lineTo(...add2(this.snapPoint.pt, [size, size]))
-                .moveTo(...sub2(this.snapPoint.pt, [size, -size]))
-                .lineTo(...add2(this.snapPoint.pt, [size, -size]));
+            this.drawSnapMarker(this.snapPoint.pt);
         }
     }
 

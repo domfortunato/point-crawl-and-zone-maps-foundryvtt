@@ -1,19 +1,14 @@
 import { ConstrainedPoint } from "../classes/constrained-point.js";
 import { Tool } from "../classes/tool.js";
 import { AdjustmentPoint, Vec2 } from "../dto.js";
-import { add2, compareDistance, length2, sub2 } from "../helpers/utils.js";
+import { add2, compareDistance, sub2 } from "../helpers/utils.js";
 import { Area } from "../objects/area.js";
 import { AdjustTool } from "./adjust-tool.js";
 import { templatePath } from "../constants.js";
 
-const { getTemplate } = foundry.applications.handlebars;
-
 export class DrawAreaTool extends Tool {
     /** The narrowest a dragged rectangle may be, in map pixels: anything thinner is a wobble. */
     static MinDragSize = 8;
-
-    optionsElement: any;
-    optionsTemplate: any;
 
     selectedAdjustmentPoint: AdjustmentPoint;
 
@@ -38,25 +33,22 @@ export class DrawAreaTool extends Tool {
 
     deactivate() {
         this.cancel();
-        this.optionsElement?.remove();
+        this._removeOptionsElement();
     }
 
-    async _setupOptionsElement() {
-        const activation = this.activation;
-        this.optionsTemplate = await getTemplate(templatePath("draw-area-tool-options"));
-        // Deactivated (or activated again) while the template loaded: the bar is not this activation's.
-        if (!activation || this.activation !== activation) return;
-        this.optionsElement = Tool.makeOptionsBar();
-
-        this._updateOptionsElement();
+    get optionsTemplatePath(): string {
+        return templatePath("draw-area-tool-options");
     }
 
-    _updateOptionsElement() {
-        const html = this.optionsTemplate({
+    optionsContext() {
+        return {
             styles: CONFIG.pczm.patterns,
             activePattern: this.activePattern
-        });
-        Tool.fillOptionsBar(this.optionsElement, html, {
+        };
+    }
+
+    optionsActions() {
+        return {
             "set-area-pattern": (target) => {
                 this.activePattern = target.dataset.areaPattern;
                 this._updateOptionsElement();
@@ -67,7 +59,7 @@ export class DrawAreaTool extends Tool {
                     this.layer.redraw();
                 }
             }
-        });
+        };
     }
 
     updateIndicators() {
@@ -271,13 +263,7 @@ export class DrawAreaTool extends Tool {
         } else {
             this.layer.clearPreview();
 
-            if (length2(d) > 3) {
-                const lineWidth = CONFIG.pczm.patterns[this.activePattern]?.lineWidth ?? 4;
-                const gfx = this.layer.preview.addChild(new PIXI.Graphics());
-                gfx
-                    .lineStyle(lineWidth, 0x0)
-                    .drawRect(...pt1, ...d)
-            }
+            this.drawBoxOutline(pt1, d, CONFIG.pczm.patterns[this.activePattern]?.lineWidth ?? 4, 0x0);
         }
     }
 

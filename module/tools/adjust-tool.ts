@@ -1,15 +1,11 @@
 import { ConstrainedPoint } from "../classes/constrained-point.js";
 import { Tool } from "../classes/tool.js";
 import { AdjustmentPoint, SnapPoint, SnapType, Vec2 } from "../dto.js";
-import { add2, compareDistance, containsAabb, eq2, length2, sub2 } from "../helpers/utils.js";
-
-enum DragOperation {
-    move,
-    select
-}
+import { add2, compareDistance, containsAabb, eq2, sub2 } from "../helpers/utils.js";
+import { DragOperation, PointRadius, affectedPoints, boxOf } from "./linked-move.js";
 
 export class AdjustTool extends Tool {
-    static PointRadius = 10;
+    static PointRadius = PointRadius;
 
     adjustmentPoints: AdjustmentPoint[];
     selectedAdjustmentPoints: AdjustmentPoint[] = [];
@@ -76,14 +72,7 @@ export class AdjustTool extends Tool {
         }
 
         if (this.snapPoint) {
-            const gfx = this.layer.preview.addChild(new PIXI.Graphics());
-            const size = 20;
-            gfx
-                .lineStyle(2, 0x00ffff)
-                .moveTo(...sub2(this.snapPoint.pt, [size, size]))
-                .lineTo(...add2(this.snapPoint.pt, [size, size]))
-                .moveTo(...sub2(this.snapPoint.pt, [size, -size]))
-                .lineTo(...add2(this.snapPoint.pt, [size, -size]));
+            this.drawSnapMarker(this.snapPoint.pt);
         }
     }
 
@@ -139,12 +128,7 @@ export class AdjustTool extends Tool {
             this.layer.clearPreview();
             this.updateIndicators();
 
-            if (length2(d) > 3) {
-                const gfx = this.layer.preview.addChild(new PIXI.Graphics());
-                gfx
-                    .lineStyle(2, 0x00ffff)
-                    .drawRect(...pt1, ...d)            
-            }
+            this.drawBoxOutline(pt1, d);
         } else {
             for (const apt of this.affectedAdjustmentPoints) {
                 const pt = add2(apt.original, d);
@@ -166,8 +150,7 @@ export class AdjustTool extends Tool {
         const d = add2(sub2(pt2, pt1), event.interactionData.pointOffset ?? [0, 0]);
 
         if (this.dragOperation === DragOperation.select) {
-            const min: Vec2 = [Math.min(pt1[0], pt2[0]), Math.min(pt1[1], pt2[1])];
-            const max: Vec2 = [Math.max(pt1[0], pt2[0]), Math.max(pt1[1], pt2[1])];
+            const [min, max] = boxOf(pt1, pt2);
 
             const covered = this.adjustmentPoints.filter(pt => containsAabb(pt.original, [min, max]));
             if (!event.shiftKey) {
@@ -198,20 +181,6 @@ export class AdjustTool extends Tool {
     }
 
     get affectedAdjustmentPoints(): AdjustmentPoint[] {
-        const pointGroups: Record<string, AdjustmentPoint[]> = {};
-        for (const pt of this.selectedAdjustmentPoints) {
-            const key = `${pt.original[0]},${pt.original[1]}`;
-            pointGroups[key] = [...(pointGroups[key] ?? []), pt];
-        }
-
-        return Object.values(pointGroups).flatMap(pts => {
-            let candidates;
-            if (this.layer.adjustLinked) {
-                candidates = pts.filter(pt => !pt.isConstrained);
-            } else {
-                candidates = pts.filter(pt => !!pt.isConstrained).slice(0, 1);
-            }
-            return candidates.length ? candidates : pts;
-        });
+        return affectedPoints(this.selectedAdjustmentPoints, this.layer.adjustLinked);
     }
 }
