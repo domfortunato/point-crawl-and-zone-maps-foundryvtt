@@ -2,15 +2,9 @@ import { ObjectData, ObjectType } from "./classes/object.js";
 import { Tool, ToolHotkey } from "./classes/tool.js";
 import { Vec2, SnapType, SnapPoint } from "./dto.js";
 import { length2, sub2 } from "./helpers/utils.js";
-import { DrawLineTool } from "./tools/draw-line.js";
-import { DrawSymbolTool } from "./tools/draw-symbol.js";
-import { DrawWaypointTool } from "./tools/draw-waypoint.js";
-import { DrawAreaTool } from "./tools/draw-area.js";
-import { DrawZoneTool } from "./tools/draw-zone.js";
-import { DrawTextTool } from "./tools/draw-text.js";
-import { DrawImageTool } from "./tools/draw-image.js";
-import { SelectTool } from "./tools/select-tool.js";
-import { AdjustTool } from "./tools/adjust-tool.js";
+import type { DrawAreaTool } from "./tools/draw-area.js";
+import type { SelectTool } from "./tools/select-tool.js";
+import { TOOLS, toolControls } from "./tools/registry.js";
 import { ScenePropertiesApp } from "./apps/scene-properties.js";
 import { LayersApp } from "./apps/layers.js";
 import { ExportApp } from "./apps/export.js";
@@ -241,17 +235,7 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
     constructor() {
         super();
 
-        this.tools = {
-            selectObject: new SelectTool(this),
-            adjustObject: new AdjustTool(this),
-            drawLine: new DrawLineTool(this),
-            drawSymbol: new DrawSymbolTool(this),
-            drawWaypoint: new DrawWaypointTool(this),
-            drawArea: new DrawAreaTool(this),
-            drawZone: new DrawZoneTool(this),
-            drawText: new DrawTextTool(this),
-            drawImage: new DrawImageTool(this)
-        };
+        this.tools = Object.fromEntries(TOOLS.map(t => [t.name, new t.cls(this)]));
         this.activeTool = this.tools['selectObject'];
         this.stageHandlers = {
             mousedown: this._leftMouseDown.bind(this),
@@ -1735,78 +1719,7 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
                     }
                 },
                 tools: {
-                    selectObject: {
-                        order: 1,
-                        name: "selectObject",
-                        title: "pczm.tools.selectObject",
-                        icon: "fas fa-arrow-pointer",
-                        visible: true,
-                        onChange: (event, active) => { active && canvas.pczm.activateTool("selectObject"); }
-                    },
-                    adjustObject: {
-                        order: 2,
-                        name: "adjustObject",
-                        title: "pczm.tools.adjustObject",
-                        icon: "fas fa-up-down-left-right",
-                        visible: true,
-                        onChange: (event, active) => { active && canvas.pczm.activateTool("adjustObject"); }
-                    },
-                    drawLine: {
-                        order: 3,
-                        name: "drawLine",
-                        title: "pczm.tools.drawLine",
-                        icon: "fas fa-slash",
-                        visible: true,
-                        onChange: (event, active) => { active && canvas.pczm.activateTool("drawLine"); }
-                    },
-                    drawSymbol: {
-                        order: 4,
-                        name: "drawSymbol",
-                        title: "pczm.tools.drawSymbol",
-                        icon: "fas fa-shapes",
-                        visible: true,
-                        onChange: (event, active) => { active && canvas.pczm.activateTool("drawSymbol"); }
-                    },
-                    drawWaypoint: {
-                        order: 5,
-                        name: "drawWaypoint",
-                        title: "pczm.tools.drawWaypoint",
-                        icon: "fas fa-circle-nodes",
-                        visible: true,
-                        onChange: (event, active) => { active && canvas.pczm.activateTool("drawWaypoint"); }
-                    },
-                    drawArea: {
-                        order: 6,
-                        name: "drawArea",
-                        title: "pczm.tools.drawArea",
-                        icon: "fas fa-vector-polygon",
-                        visible: true,
-                        onChange: (event, active) => { active && canvas.pczm.activateTool("drawArea"); }
-                    },
-                    drawZone: {
-                        order: 7,
-                        name: "drawZone",
-                        title: "pczm.tools.drawZone",
-                        icon: "fas fa-vector-square",
-                        visible: true,
-                        onChange: (event, active) => { active && canvas.pczm.activateTool("drawZone"); }
-                    },
-                    drawText: {
-                        order: 8,
-                        name: "drawText",
-                        title: "pczm.tools.drawText",
-                        icon: "fas fa-text",
-                        visible: true,
-                        onChange: (event, active) => { active && canvas.pczm.activateTool("drawText"); }
-                    },
-                    drawImage: {
-                        order: 9,
-                        name: "drawImage",
-                        title: "pczm.tools.drawImage",
-                        icon: "fas fa-image",
-                        visible: true,
-                        onChange: (event, active) => { active && canvas.pczm.activateTool("drawImage"); }
-                    },
+                    ...toolControls(),
                     clearObjects: {
                         order: 10,
                         name: "clearObjects",
