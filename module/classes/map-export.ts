@@ -2,6 +2,7 @@ import type { MapLayer } from "../map-layer.js";
 import type { ObjectType } from "./object.js";
 import { Text } from "../objects/text.js";
 import { Zone } from "../objects/zone.js";
+import { maxTextureSize } from "../render/map-renderer.js";
 
 /**
  * The map's export: the map, or a rectangle of it, drawn afresh offscreen as an image file, and the
@@ -21,8 +22,7 @@ export class MapExporter {
 
     /** The largest image side the GPU can make. */
     get maxExportSize(): number {
-        const gl = canvas.app.renderer.gl;
-        return gl?.getParameter(gl.MAX_TEXTURE_SIZE) ?? 4096;
+        return maxTextureSize();
     }
 
     /**
@@ -34,7 +34,8 @@ export class MapExporter {
     async exportImage({ rect, scale = 1, background = "transparent", hidden = false, type = "image/png" }:
         { rect?: { x: number, y: number, width: number, height: number }, scale?: number, background?: string, hidden?: boolean, type?: string } = {}): Promise<Blob> {
         const layer = this.layer;
-        if (!layer.objectContainer) throw new Error(game.i18n.localize("pczm.export.notDrawn"));
+        const drawing = layer.renderer;
+        if (!drawing.objectContainer) throw new Error(game.i18n.localize("pczm.export.notDrawn"));
         const r = rect ?? canvas.dimensions.sceneRect;
         const area = { x: Math.round(r.x), y: Math.round(r.y), width: Math.round(r.width), height: Math.round(r.height) };
         const s = [1, 2, 4].includes(Number(scale)) ? Number(scale) : 1;
@@ -50,7 +51,7 @@ export class MapExporter {
         const build = () => {
             layer.exportView = { revealAll: hidden };
             try {
-                return layer._buildDraw(include);
+                return drawing._buildDraw(include);
             } finally {
                 layer.exportView = null;
             }
@@ -63,7 +64,7 @@ export class MapExporter {
         const containers: any[] = [];
         const dispose = () => {
             // The layer's cached sprites (labels, lines) are not ours to destroy: take them out first.
-            for (const { sprite } of layer.displayCache.values()) sprite.parent?.removeChild(sprite);
+            for (const { sprite } of drawing.displayCache.values()) sprite.parent?.removeChild(sprite);
             containers.splice(0).forEach(c => c.destroy({ children: true }));
         };
         try {
@@ -73,7 +74,7 @@ export class MapExporter {
             containers.push(...Object.values(warm.layers).filter(c => c instanceof PIXI.Container), warm.symbols);
             dispose();
             const end = Date.now() + 8000;
-            while (Date.now() < end && [...layer.sharpTextures.values()].some(t => (t.icon && !t.icon.baseTexture.valid) || (t.footprint && !t.footprint.baseTexture.valid))) {
+            while (Date.now() < end && [...drawing.sharpTextures.values()].some(t => (t.icon && !t.icon.baseTexture.valid) || (t.footprint && !t.footprint.baseTexture.valid))) {
                 await new Promise(resolve => setTimeout(resolve, 50));
             }
             const { layers, symbols } = build();
@@ -106,7 +107,7 @@ export class MapExporter {
             } else {
                 renderer.render(backdrop, { renderTexture: target, clear: true });
             }
-            containers.push(layer._renderLayers(layers, symbols, { render: target, lines, mask }, transform, false));
+            containers.push(drawing._renderLayers(layers, symbols, { render: target, lines, mask }, transform, false));
 
             const out = renderer.extract.canvas(target) as HTMLCanvasElement;
             return await new Promise<Blob>((resolve, reject) => out.toBlob(b => b ? resolve(b) : reject(new Error(game.i18n.localize("pczm.export.failed"))), mime, 0.95));
@@ -115,9 +116,9 @@ export class MapExporter {
             layer.exportScale = 1;
             dispose();
             textures.forEach(t => t.destroy(true));
-            layer.lineFilter.uniforms.lineTexture = layer.lineTexture;
-            layer.lineFilter.uniforms.maskTexture = layer.maskTexture;
-            layer.lineFilter.uniforms.screenDimensions = [canvas.dimensions.width, canvas.dimensions.height];
+            drawing.lineFilter.uniforms.lineTexture = drawing.lineTexture;
+            drawing.lineFilter.uniforms.maskTexture = drawing.maskTexture;
+            drawing.lineFilter.uniforms.screenDimensions = [canvas.dimensions.width, canvas.dimensions.height];
             layer.redraw();
         }
     }

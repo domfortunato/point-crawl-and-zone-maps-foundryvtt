@@ -15,7 +15,7 @@ import { Area } from "./objects/area.js";
 import { DocumentLinks } from "./classes/links.js";
 import { TravelRoutes } from "./classes/routes.js";
 import { MapExporter } from "./classes/map-export.js";
-import { HALO_FRAGMENT, LINE_FRAGMENT, LINE_VERTEX, TINT_FRAGMENT } from "./render/shaders.js";
+import { MapRenderer } from "./render/map-renderer.js";
 import { MapClipboard } from "./classes/clipboard.js";
 import { FLAG_OBJECTS, MODULE_ID } from "./constants.js";
 import type { LayerData, MapSettings } from "./map-data.js";
@@ -86,16 +86,10 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
     routes = new TravelRoutes(this);
     /** The export: the offscreen picture and the drag that picks its area. */
     exporter = new MapExporter(this);
+    /** The drawing: textures, render targets and filters, the display cache and the redraw. */
+    renderer = new MapRenderer(this);
     revealNewObjects = true;
     adjustLinked = true;
-
-    symbolTextures: TextureCollection = {};
-    waypointTextures: TextureCollection = {};
-    patternTextures: TextureCollection = {};
-    /** Symbol and waypoint art rasterised above its native size, made on first use (see texturesAt). */
-    sharpTextures = new Map<string, { icon: any, footprint: any }>();
-    /** Images' textures by path: a texture, null while loading, false when it could not be loaded. */
-    imageTextures = new Map<string, any>();
 
     color = MapLayer.defaultColor;
     symbolScale = 1.0;
@@ -193,29 +187,49 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
         return CONFIG.pczm?.labelFonts?.[0] ?? "Alegreya";
     }
 
-    // GPU render targets, made once per canvas draw in _draw and destroyed in _tearDown.
-    renderTexture: any;
-    lineTexture: any;
-    maskTexture: any;
-    // Made in _draw. Declared only, so no constructor code is emitted for them.
-    declare lineFilter: any;
-    declare objectContainer: any;
-    declare renderSprite: any;
+    // Made in _draw. Declared only, so no constructor code is emitted for it.
     declare preview: any;
-    // The display objects of the last redraw: destroyed at the start of the next one (objects read
-    // their sprite's size between redraws, so they cannot be destroyed straight after rendering).
-    drawn: any[] = [];
-    // The two symbol tints, one pass each over every symbol of that color (made in _draw).
-    symbolFilter: any;
-    selectedSymbolFilter: any;
-    // The halo's color over every revealed symbol's halo, and over hidden ones' at the hidden alpha.
-    haloFilter: any;
-    hiddenHaloFilter: any;
-    // Label sprites and line graphics kept across redraws, by object id. A drag redraws on every
-    // mouse move, and rasterising every label and rebuilding every line each time was most of a big
-    // map's redraw; now only what the drag moves is rebuilt, when its look (the key) changes.
-    displayCache = new Map<string, { key: string, sprite: any }>();
-    displayUsed = new Set<string>();
+
+    // The renderer's (MapRenderer), read through the layer by objects, tools, the export and probes.
+    get symbolTextures(): TextureCollection {
+        return this.renderer.symbolTextures;
+    }
+
+    get waypointTextures(): TextureCollection {
+        return this.renderer.waypointTextures;
+    }
+
+    get patternTextures(): TextureCollection {
+        return this.renderer.patternTextures;
+    }
+
+    get imageTextures(): Map<string, any> {
+        return this.renderer.imageTextures;
+    }
+
+    get renderTexture(): any {
+        return this.renderer.renderTexture;
+    }
+
+    get lineTexture(): any {
+        return this.renderer.lineTexture;
+    }
+
+    get maskTexture(): any {
+        return this.renderer.maskTexture;
+    }
+
+    get objectContainer(): any {
+        return this.renderer.objectContainer;
+    }
+
+    get drawn(): any[] {
+        return this.renderer.drawn;
+    }
+
+    get displayCache(): Map<string, { key: string, sprite: any }> {
+        return this.renderer.displayCache;
+    }
 
     // Sorting in the primary group (see _draw).
     elevation = 0;
@@ -249,28 +263,7 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
             pointerout: this._pointerOut.bind(this)
         };
 
-        this.symbolTextures = Object.fromEntries(Object.entries(CONFIG.pczm.symbols).map(([key, value]: [string, any]) => {
-            return [key, {
-                icon: PIXI.Texture.from(value.icon),
-                footprint: value.footprint ? PIXI.Texture.from(value.footprint) : undefined
-            }];
-        }));
-        this.waypointTextures = Object.fromEntries(Object.entries(CONFIG.pczm.waypoints).map(([key, value]: [string, any]) => {
-            return [key, {
-                icon: PIXI.Texture.from(value.icon),
-                footprint: value.footprint ? PIXI.Texture.from(value.footprint) : undefined
-            }];
-        }));
-        this.patternTextures = Object.fromEntries(
-            Object.entries(CONFIG.pczm.patterns)
-                .filter(([key, value]: [string, any]) => value.texture)
-                .map(([key, value]: [string, any]) => {
-                    return [key, {
-                        icon: PIXI.Texture.from(value.texture, { wrapMode: PIXI.WRAP_MODES.REPEAT }),
-                        footprint: undefined
-                    }];
-                })
-        );
+        this.renderer.makeTextures();
 
         Hooks.on("dropCanvasData", (board, data) => this.links.onDrop(data));
 
@@ -396,89 +389,23 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
         this.preview?.removeChildren().forEach(c => c.destroy({ children: true }));
     }
 
-    /** Destroy the previous redraw's display objects. Shared textures (icons, render targets) and cached displays are kept. */
-    _disposeDrawn() {
-        this.objectContainer?.removeChildren();
-        for (const { sprite } of this.displayCache.values()) sprite.parent?.removeChild(sprite);
-        this.drawn.forEach(c => c.destroy({ children: true }));
-        this.drawn = [];
-    }
-
-    /**
-     * An object's display object from the cache, or a new one from make() when the object is new or
-     * its look (key) changed. Those not asked for during a redraw are destroyed at its end.
-     */
+    /** cachedDisplay in render/map-renderer.ts. */
     cachedDisplay(id: string, key: string, make: () => any): any {
-        this.displayUsed.add(id);
-        const hit = this.displayCache.get(id);
-        if (hit?.key === key && !hit.sprite.destroyed) return hit.sprite;
-        hit?.sprite.destroy(true);
-        const sprite = make();
-        this.displayCache.set(id, { key, sprite });
-        return sprite;
-    }
-
-    _pruneDisplays(all = false) {
-        for (const [id, { sprite }] of this.displayCache) {
-            if (all || !this.displayUsed.has(id)) {
-                sprite.parent?.removeChild(sprite);
-                sprite.destroy(true);
-                this.displayCache.delete(id);
-            }
-        }
-        this.displayUsed.clear();
+        return this.renderer.cachedDisplay(id, key, make);
     }
 
     hotkeyPressed(key: ToolHotkey) {
         this.activeTool?.hotkeyPressed(key);
     }
 
-    /**
-     * A symbol's or waypoint's textures, rasterised for the scale they are drawn at. The plain ones
-     * hold the art at its native size, which a big symbol stretched into a blur, so above scale 1 the
-     * SVG is rasterised again at 2 or 4 times (with the same resolution, so the sprite's size is the
-     * same). Those are made once, on first use; until one has loaded, the plain one is drawn and the
-     * map is redrawn when it arrives.
-     */
+    /** texturesAt in render/map-renderer.ts. */
     texturesAt(config: "symbols" | "waypoints", plain: TextureCollection, key: string, scale: number): { icon: any, footprint: any } | undefined {
-        // A symbol this build does not know is drawn as the collection's first, and keeps its own key.
-        const known = plain[key] ? key : Object.keys(plain)[0];
-        const fallback = plain[known];
-        const resolution = scale <= 1 ? 1 : scale <= 2 ? 2 : 4;
-        const art = CONFIG.pczm[config]?.[known];
-        if (resolution === 1 || !art) return fallback;
-        const id = `${config}:${known}:${resolution}`;
-        let sharp = this.sharpTextures.get(id);
-        if (!sharp) {
-            const make = (src: string | undefined) => {
-                if (!src) return undefined;
-                // Not PIXI.Texture.from: its cache is keyed by the URL alone, and would hand back the plain one.
-                const texture = new PIXI.Texture(new PIXI.BaseTexture(src, { resolution, resourceOptions: { scale: resolution } }));
-                if (!texture.baseTexture.valid) texture.baseTexture.once("loaded", () => this.redraw());
-                return texture;
-            };
-            sharp = { icon: make(art.icon), footprint: make(art.footprint) };
-            this.sharpTextures.set(id, sharp);
-        }
-        const ready = sharp.icon?.baseTexture.valid && (!sharp.footprint || sharp.footprint.baseTexture.valid);
-        return ready ? sharp : fallback;
+        return this.renderer.texturesAt(config, plain, key, scale);
     }
 
-    /**
-     * An image's texture, through Foundry's texture loader (which caches it), or null while it loads
-     * and false when it cannot be loaded; the map is redrawn when the load ends. A texture the loader
-     * has since freed is loaded again.
-     */
+    /** imageTexture in render/map-renderer.ts. */
     imageTexture(src: string): any {
-        const known = this.imageTextures.get(src);
-        if (known === null || known === false) return known;
-        if (known && known.baseTexture && !known.baseTexture.destroyed && known.valid) return known;
-        this.imageTextures.set(src, null);
-        foundry.canvas.loadTexture(src).then((texture: any) => {
-            this.imageTextures.set(src, texture ?? false);
-            this.redraw();
-        });
-        return null;
+        return this.renderer.imageTexture(src);
     }
 
     /**
@@ -728,19 +655,8 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
     }
 
     async _draw(options) {
-        // The render targets are made by the first redraw with something to draw (_makeTargets).
-        this.lineFilter = new PIXI.Filter(LINE_VERTEX, LINE_FRAGMENT, { screenDimensions: [canvas.dimensions.width, canvas.dimensions.height] });
-
-        // Symbols are painted in one color each: one filter per color, over a container of every
-        // symbol in it. A filter per sprite cost a render pass per symbol on every redraw.
-        const tint = this.tintShader = TINT_FRAGMENT;
-        this.symbolFilter = new PIXI.Filter(null, tint, { tintColor: this._objectColor });
-        this.selectedSymbolFilter = new PIXI.Filter(null, tint, { tintColor: this._selectionColor });
-        // A halo is many copies of a symbol's art, overlapping: painted at full alpha, then made
-        // see-through as a whole, or the overlaps of a hidden symbol's copies would add up.
-        const haloTint = HALO_FRAGMENT;
-        this.haloFilter = new PIXI.Filter(null, haloTint, { tintColor: this._haloColor, alpha: 1.0 });
-        this.hiddenHaloFilter = new PIXI.Filter(null, haloTint, { tintColor: this._haloColor, alpha: 0.4 });
+        // The render targets are made by the first redraw with something to draw (MapRenderer._makeTargets).
+        this.renderer.makeFilters();
 
         // In the primary group, sit just above the background of the level being viewed: v14 draws
         // each level's background at that level's bottom elevation, so at elevation 0 a raised
@@ -751,9 +667,9 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
         this.sort = 1;
         if (this.parent) this.parent.sortDirty = true;
 
-        this.objectContainer = new PIXI.Container();
+        this.renderer.objectContainer = new PIXI.Container();
 
-        this.renderSprite = this.addChild(new PIXI.Sprite());
+        this.renderer.renderSprite = this.addChild(new PIXI.Sprite());
 
         this.routes.container = this.addChild(new PIXI.Container());
 
@@ -789,148 +705,14 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
         })));
     }
 
-    /**
-     * Make the map's render targets, once there is something to draw: a Scene with no map pays for
-     * none (they are each the canvas's size, and every Scene had three). A target bigger than the GPU
-     * allows cannot be made at all, so a canvas that large is drawn at a lower resolution, as core
-     * does for the fog of war.
-     */
-    _makeTargets() {
-        const { width, height } = canvas.dimensions;
-        const gl = canvas.app.renderer.gl;
-        const max = gl?.getParameter(gl.MAX_TEXTURE_SIZE) ?? 4096;
-        const size = { width, height, resolution: Math.min(1, max / Math.max(width, height)) };
-        this.renderTexture = PIXI.RenderTexture.create(size);
-        this.lineTexture = PIXI.RenderTexture.create(size);
-        this.maskTexture = PIXI.RenderTexture.create(size);
-        this.renderSprite.texture = this.renderTexture;
-    }
-
-    /** The symbols' tint shader, and one filter per color of its own in use, kept for the canvas's life. */
-    tintShader: string;
-    tintFilters = new Map<string, any>();
-
+    /** tintFilter in render/map-renderer.ts. */
     tintFilter(color: string): any {
-        let filter = this.tintFilters.get(color);
-        if (!filter || filter.destroyed) {
-            filter = new PIXI.Filter(null, this.tintShader, { tintColor: foundry.utils.Color.from(color).rgb });
-            this.tintFilters.set(color, filter);
-        }
-        return filter;
+        return this.renderer.tintFilter(color);
     }
 
+    /** redraw in render/map-renderer.ts: the objects drawn again into the layer's sprite. */
     redraw(highQuality = true) {
-        // Nothing to draw into before the canvas has drawn this layer (_draw makes the containers).
-        if (!this.objectContainer) return;
-        if (!this.renderTexture) {
-            if (!this.objects.length) return;
-            this._makeTargets();
-        }
-        this._disposeDrawn();
-
-        // A group this user hides (the Layers window) is not drawn for them.
-        const hidden = this.groups.hidden;
-        const { layers, symbols } = this._buildDraw(obj => !hidden.includes(MapLayer.groupOf(obj)));
-        this._pruneDisplays();
-        this.routes.update();
-
-        // Areas first: a probe counts a redraw's area outlines in its first container.
-        this.drawn = [layers.areas, layers.lines, layers.footprints, symbols, layers.images, layers.overAreas];
-
-        if (!highQuality) {
-            this.objectContainer.addChild(layers.images);
-            this.objectContainer.addChild(layers.areas);
-            this.objectContainer.addChild(layers.lines);
-            this.objectContainer.addChild(layers.overAreas);
-            this.objectContainer.addChild(symbols);
-            canvas.app.renderer.render(this.objectContainer, { renderTexture: this.renderTexture, clear: true });
-            return;
-        }
-
-        // The line and mask targets are reused: a fresh pair per redraw was never freed (PIXI's texture
-        // GC skips render textures) and leaked two scene-sized textures per click.
-        const lineContainer = this._renderLayers(layers, symbols, { render: this.renderTexture, lines: this.lineTexture, mask: this.maskTexture });
-        this.drawn.push(lineContainer);
-    }
-
-    /**
-     * Draw the objects `include` accepts into a fresh set of containers, in drawing order, each painted
-     * by its filter: images, areas, areas over lines, lines and the symbols' footprints, and "symbols"
-     * (halos, symbols in runs of one color, the selected ones, then labels). The caller renders and
-     * disposes of them.
-     */
-    _buildDraw(include: (obj: ObjectType) => boolean): { layers: any, symbols: any } {
-        // Symbols, in drawing order, as runs of one color (null: the map's), each run a container painted
-        // by its color's filter: a new run starts at each change of color, so a symbol brought to front
-        // is drawn above the others whatever their colors.
-        const runs: { color: string | null, container: any }[] = [];
-        const layers = {
-            tinted: (color: string | null) => {
-                const last = runs[runs.length - 1];
-                if (last && last.color === color) return last.container;
-                const container = new PIXI.Container();
-                runs.push({ color, container });
-                return container;
-            },
-            images: new PIXI.Container(),
-            areas: new PIXI.Container(),
-            overAreas: new PIXI.Container(),
-            lines: new PIXI.Container(),
-            footprints: new PIXI.Container(),
-            halos: new PIXI.Container(),
-            hiddenHalos: new PIXI.Container(),
-            symbols: new PIXI.Container(),
-            selectedSymbols: new PIXI.Container(),
-            labels: new PIXI.Container()
-        }
-
-        this.displayUsed.clear();
-        this.objects.forEach(obj => {
-            if (include(obj)) obj.draw(layers);
-            else obj.undraw();
-        });
-
-        this.symbolFilter.uniforms.tintColor = this._objectColor;
-        this.selectedSymbolFilter.uniforms.tintColor = this._selectionColor;
-        layers.symbols.filters = [this.symbolFilter];
-        layers.selectedSymbols.filters = [this.selectedSymbolFilter];
-        for (const { color, container } of runs) container.filters = [color ? this.tintFilter(color) : this.symbolFilter];
-        this.haloFilter.uniforms.tintColor = this._haloColor;
-        this.hiddenHaloFilter.uniforms.tintColor = this._haloColor;
-        if (layers.halos.children.length) layers.halos.filters = [this.haloFilter];
-        if (layers.hiddenHalos.children.length) layers.hiddenHalos.filters = [this.hiddenHaloFilter];
-        // What is rendered as "symbols": the halos, both tints, then the labels above them.
-        const symbols = new PIXI.Container();
-        symbols.addChild(layers.halos, layers.hiddenHalos, layers.symbols, ...runs.map(r => r.container), layers.selectedSymbols, layers.labels);
-        return { layers, symbols };
-    }
-
-    /**
-     * Render built containers into a target, lines through the line filter (cut where symbols' footprints
-     * are): images, areas, lines, areas over lines, symbols. `transform` places map coordinates in the
-     * target (an export's area and scale); the line and mask targets are the render target's size.
-     * Returns the line container, for the caller to dispose of.
-     */
-    _renderLayers(layers: any, symbols: any, targets: { render: any, lines: any, mask: any }, transform?: any, clear = true): any {
-        const renderer = canvas.app.renderer;
-        renderer.render(layers.lines, { renderTexture: targets.lines, clear: true, transform });
-        renderer.render(layers.footprints, { renderTexture: targets.mask, clear: true, transform });
-
-        const lineContainer = new PIXI.Container();
-        const lineSprite = lineContainer.addChild(new PIXI.Sprite(targets.lines));
-        lineSprite.filters = [this.lineFilter];
-        this.lineFilter.uniforms.lineTexture = targets.lines;
-        this.lineFilter.uniforms.maskTexture = targets.mask;
-        // The filter finds a pixel's place in the line and mask targets by their size: the canvas's,
-        // or an export's.
-        this.lineFilter.uniforms.screenDimensions = [targets.lines.width, targets.lines.height];
-
-        renderer.render(layers.images, { renderTexture: targets.render, clear, transform });
-        renderer.render(layers.areas, { renderTexture: targets.render, clear: false, transform });
-        renderer.render(lineContainer, { renderTexture: targets.render, clear: false });
-        renderer.render(layers.overAreas, { renderTexture: targets.render, clear: false, transform });
-        renderer.render(symbols, { renderTexture: targets.render, clear: false, transform });
-        return lineContainer;
+        this.renderer.redraw(highQuality);
     }
 
     /** Symbol art and label text are rasterised this many times finer (an export at 2× or 4×). */
@@ -979,19 +761,12 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
         // Another Scene, or this one drawn again: the record names this map's objects.
         this.undoHistory = [];
         this.redoHistory = [];
-        this._disposeDrawn();
-        this._pruneDisplays(true);
-        this.objectContainer?.destroy({ children: true });
-        this.objectContainer = undefined;
+        this.renderer.disposeDisplays();
         this.routes.clear();
         // Destroys renderSprite, the route's container and preview with their children (not their textures).
         await super._tearDown(options);
         this.routes.container = null;
-        for (const texture of [this.renderTexture, this.lineTexture, this.maskTexture]) texture?.destroy(true);
-        this.renderTexture = this.lineTexture = this.maskTexture = undefined;
-        // Asked for again through the loader on the next draw, which may have freed them meanwhile.
-        this.imageTextures.clear();
-        this.tintFilters.clear();
+        this.renderer.releaseTargets();
     }
 
     getSnapPoint(pt: Vec2, types: SnapType[], exclude?: ObjectType[]): SnapPoint {
@@ -1033,24 +808,9 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
         return Number(foundry.utils.Color.from(this.haloColorShown));
     }
 
-    /**
-     * A symbol's halo: its art stamped in rings of copies around it, and its footprint, where it has
-     * one, filling its gaps; under every symbol, and painted in the halo color as a whole.
-     */
+    /** stampHalo in render/map-renderer.ts. */
     stampHalo(layers: any, icon: any, footprint: any, x: number, y: number, scale: number, rotation: number, revealed: boolean) {
-        const target = revealed ? layers.halos : layers.hiddenHalos;
-        if (!target || !icon) return;
-        const stamps: [any, Vec2][] = MapLayer._haloOffsets(MapLayer.haloWidth).map(offset => [icon, offset]);
-        if (footprint) stamps.push([footprint, [0, 0]]);
-        for (const [texture, [dx, dy]] of stamps) {
-            const sprite = new PIXI.Sprite(texture);
-            sprite.anchor.set(0.5);
-            sprite.x = x + dx;
-            sprite.y = y + dy;
-            sprite.rotation = rotation;
-            sprite.scale = { x: scale, y: scale };
-            target.addChild(sprite);
-        }
+        this.renderer.stampHalo(layers, icon, footprint, x, y, scale, rotation, revealed);
     }
 
     /** The offsets of a halo's copies: rings at half and full width, so that thin art is covered between them. */
