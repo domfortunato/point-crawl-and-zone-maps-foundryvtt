@@ -15,6 +15,7 @@ import { Area } from "./objects/area.js";
 import { DocumentLinks } from "./classes/links.js";
 import { TravelRoutes } from "./classes/routes.js";
 import { MapExporter } from "./classes/map-export.js";
+import { HALO_FRAGMENT, LINE_FRAGMENT, LINE_VERTEX, TINT_FRAGMENT } from "./render/shaders.js";
 import { MapClipboard } from "./classes/clipboard.js";
 import { FLAG_OBJECTS, MODULE_ID } from "./constants.js";
 import type { LayerData, MapSettings } from "./map-data.js";
@@ -728,84 +729,16 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
 
     async _draw(options) {
         // The render targets are made by the first redraw with something to draw (_makeTargets).
-        this.lineFilter = new PIXI.Filter(`
-            attribute vec2 aVertexPosition;
-
-            uniform mat3 projectionMatrix;
-
-            varying vec2 vTextureCoord;
-            varying vec2 vMaskTextureCoord;
-
-            uniform vec4 inputSize;
-            uniform vec4 outputFrame;
-            uniform vec2 screenDimensions;
-
-            vec4 filterVertexPosition( void )
-            {
-                vec2 position = aVertexPosition * max(outputFrame.zw, vec2(0.)) + outputFrame.xy;
-
-                return vec4((projectionMatrix * vec3(position, 1.0)).xy, 0.0, 1.0);
-            }
-
-            vec2 filterTextureCoord( void )
-            {
-                return aVertexPosition * (outputFrame.zw * inputSize.zw);
-            }
-
-            void main(void)
-            {
-                gl_Position = filterVertexPosition();
-                vTextureCoord = filterTextureCoord();
-                vMaskTextureCoord = (vTextureCoord * inputSize.xy + outputFrame.xy) / screenDimensions;
-            }
-        `, `
-            uniform sampler2D uSampler;
-            uniform sampler2D lineTexture;
-            uniform sampler2D maskTexture;
-
-            varying vec2 vTextureCoord;
-            varying vec2 vMaskTextureCoord;
-
-            void main(void)
-            {
-                vec2 uv = vMaskTextureCoord;
-                vec4 line = texture2D(lineTexture, uv);
-                vec4 mask = texture2D(maskTexture, uv);
-                gl_FragColor = line * (1.0 - mask.a);
-                gl_FragColor.a = line.a * (1.0 - mask.a);
-            }
-        `, { screenDimensions: [canvas.dimensions.width, canvas.dimensions.height] });
+        this.lineFilter = new PIXI.Filter(LINE_VERTEX, LINE_FRAGMENT, { screenDimensions: [canvas.dimensions.width, canvas.dimensions.height] });
 
         // Symbols are painted in one color each: one filter per color, over a container of every
         // symbol in it. A filter per sprite cost a render pass per symbol on every redraw.
-        const tint = this.tintShader = `
-            varying vec2 vTextureCoord;
-            uniform sampler2D uSampler;
-            uniform vec3 tintColor;
-
-            void main(void)
-            {
-                vec4 s = texture2D(uSampler, vTextureCoord);
-                gl_FragColor.a = s.a;
-                gl_FragColor.rgb = tintColor * s.a;
-            }
-        `;
+        const tint = this.tintShader = TINT_FRAGMENT;
         this.symbolFilter = new PIXI.Filter(null, tint, { tintColor: this._objectColor });
         this.selectedSymbolFilter = new PIXI.Filter(null, tint, { tintColor: this._selectionColor });
         // A halo is many copies of a symbol's art, overlapping: painted at full alpha, then made
         // see-through as a whole, or the overlaps of a hidden symbol's copies would add up.
-        const haloTint = `
-            varying vec2 vTextureCoord;
-            uniform sampler2D uSampler;
-            uniform vec3 tintColor;
-            uniform float alpha;
-
-            void main(void)
-            {
-                float a = texture2D(uSampler, vTextureCoord).a * alpha;
-                gl_FragColor = vec4(tintColor * a, a);
-            }
-        `;
+        const haloTint = HALO_FRAGMENT;
         this.haloFilter = new PIXI.Filter(null, haloTint, { tintColor: this._haloColor, alpha: 1.0 });
         this.hiddenHaloFilter = new PIXI.Filter(null, haloTint, { tintColor: this._haloColor, alpha: 0.4 });
 
