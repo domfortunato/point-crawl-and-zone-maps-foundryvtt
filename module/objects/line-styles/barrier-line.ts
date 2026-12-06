@@ -1,3 +1,4 @@
+import { Vec2 } from "../../dto.js";
 import { add2, mult2, normal, normalize, sub2 } from "../../helpers/utils.js";
 import { Line } from "../line.js";
 
@@ -7,32 +8,23 @@ export class BarrierLine extends Line {
     }
 
     makeGraphics(): any {
-        {
-            const poly = new PIXI.Polygon(...this.centerline.flat());
-            poly.closeStroke = false;
-            const gfx = new PIXI.Graphics()
-                .lineStyle(12 * this.size, this._currentColorHex)
-                .drawPolygon(poly);
+        const poly = new PIXI.Polygon(...this.centerline.flat());
+        poly.closeStroke = false;
+        const gfx = new PIXI.Graphics()
+            .lineStyle(12 * this.size, this._currentColorHex)
+            .drawPolygon(poly);
 
-            const path = this.centerline;
-            const pt1b = path[0];
-            const pt2b = path[1];
-            const db = sub2(pt2b, pt1b);
-            const nb = normalize(normal(db));
+        // A tick across each end, square to the end segment a to b, at the point at.
+        const tick = (at: Vec2, a: Vec2, b: Vec2) => {
+            const n = normalize(normal(sub2(b, a)));
             gfx
                 .lineStyle(4 * this.size, this._currentColorHex)
-                .moveTo(...add2(pt1b, mult2(nb, 20 * this.size)))
-                .lineTo(...add2(pt1b, mult2(nb, -20 * this.size)));
-
-            const pt1e = path.at(-2);
-            const pt2e = path.at(-1);
-            const de = sub2(pt2e, pt1e);
-            const ne = normalize(normal(de));
-            gfx
-                .lineStyle(4 * this.size, this._currentColorHex)
-                .moveTo(...add2(pt2e, mult2(ne, 20 * this.size)))
-                .lineTo(...add2(pt2e, mult2(ne, -20 * this.size)));
-            return gfx;
-        }
+                .moveTo(...add2(at, mult2(n, 20 * this.size)))
+                .lineTo(...add2(at, mult2(n, -20 * this.size)));
+        };
+        const path = this.centerline;
+        tick(path[0], path[0], path[1]);
+        tick(path.at(-1), path.at(-2), path.at(-1));
+        return gfx;
     }
 }

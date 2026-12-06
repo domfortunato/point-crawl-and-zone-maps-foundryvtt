@@ -2,6 +2,19 @@ import { PointType, SnapPoint, SnapType, Vec2 } from "../../dto.js";
 import { add2, dotProduct, length2, lengthAndUnitVector, mult2, normal, pathLength, pointAlongPath, sub2 } from "../../helpers/utils.js";
 import { Line } from "../line.js";
 
+/** One wave of the path, from prevPt to nextPt along u, bulging to the side n. */
+function waveTo(gfx: any, prevPt: Vec2, nextPt: Vec2, u: Vec2, n: Vec2, size: number) {
+    const cp1 = add2(prevPt, mult2(add2(u, n), 8.0 * size));
+    const cp2 = add2(nextPt, mult2(add2(mult2(u, -1), n), 8.0 * size));
+    gfx.bezierCurveTo(...cp1, ...cp2, ...nextPt);
+}
+
+/** The points a Graphics' current path runs through, as [x, y] pairs. */
+function pathPoints(gfx: any): Vec2[] {
+    const points = gfx.currentPath.points;
+    return [...Array(points.length / 2).keys()].map(i => [points[i * 2], points[i * 2 + 1]]);
+}
+
 export class WaveLine extends Line {
     get path(): Vec2[] {
         if (this.smooth) return this._curvedPath();
@@ -23,16 +36,13 @@ export class WaveLine extends Line {
             gfx.moveTo(...pt1);
             let prevPt = pt1;
             for (const nextPt of pts) {
-                const cp1 = add2(prevPt, mult2(add2(u, n), 8.0 * this.size));
-                const cp2 = add2(nextPt, mult2(add2(mult2(u, -1), n), 8.0 * this.size));
-                gfx.bezierCurveTo(...cp1, ...cp2, ...nextPt);
+                waveTo(gfx, prevPt, nextPt, u, n, this.size);
 
                 prevPt = nextPt;
                 n = mult2(n, -1);
             }
         }
-        const points = gfx.currentPath.points;
-        return [...Array(points.length / 2).keys()].map(i => [points[i * 2], points[i * 2 + 1]]);
+        return pathPoints(gfx);
     }
 
     /**
@@ -52,14 +62,32 @@ export class WaveLine extends Line {
         for (const nextPt of stops) {
             const [, u] = lengthAndUnitVector(sub2(nextPt, prevPt));
             const n = mult2(normal(u), side);
-            const cp1 = add2(prevPt, mult2(add2(u, n), 8.0 * this.size));
-            const cp2 = add2(nextPt, mult2(add2(mult2(u, -1), n), 8.0 * this.size));
-            gfx.bezierCurveTo(...cp1, ...cp2, ...nextPt);
+            waveTo(gfx, prevPt, nextPt, u, n, this.size);
             prevPt = nextPt;
             side = -side;
         }
-        const points = gfx.currentPath.points;
-        return [...Array(points.length / 2).keys()].map(i => [points[i * 2], points[i * 2 + 1]]);
+        return pathPoints(gfx);
+    }
+
+    /**
+     * The point of a straight line's waves at distance pl along it from pt0 (u its direction): on
+     * the path's segment that spans pl, as far along it as pl is between its ends. Undefined
+     * beyond the path's ends.
+     */
+    _contourAt(pt0: Vec2, u: Vec2, pl: number): Vec2 | undefined {
+        const path = this.path;
+        const n = path.findIndex((pt, i) => (i < path.length - 1) && (dotProduct(u, sub2(pt, pt0)) <= pl) && (dotProduct(u, sub2(path[i+1], pt0)) > pl));
+        if (n >= 0) {
+            const pt1s = path[n];
+            const pt2s = path[n+1];
+            const ds = sub2(pt2s, pt1s);
+            const l1 = dotProduct(u, sub2(pt1s, pt0));
+            const l2 = dotProduct(u, sub2(pt2s, pt0));
+            const t = (pl - l1) / (l2 - l1);
+            const [ls, us] = lengthAndUnitVector(ds);
+            return add2(pt1s, mult2(us, t * ls));
+        }
+        return undefined;
     }
 
     makeGraphics(): any {
@@ -77,14 +105,8 @@ export class WaveLine extends Line {
         const config = CONFIG.pczm.snap;
 
         if (types.includes(SnapType.lineEnd)) {
-            const d0 = length2(sub2(pt, this.points[0].point));
-            const d1 = length2(sub2(pt, this.points[1].point));
-            if (d0 <= config.lineEnd) {
-                result.push(new SnapPoint(this.points[0].point, this, 0, SnapType.lineEnd));
-            }
-            if (d1 <= config.lineEnd) {
-                result.push(new SnapPoint(this.points[1].point, this, 1, SnapType.lineEnd));
-            }
+            // The ends, as a straight line of any style has them.
+            result.push(...super.getSnapPoints(pt, [SnapType.lineEnd]));
         }
         if (!result.length && types.includes(SnapType.lineContour)) {
             const pt0 = this.points[0].point;
@@ -93,17 +115,8 @@ export class WaveLine extends Line {
             const d = sub2(pt1, pt0);
             const [l, u] = lengthAndUnitVector(d);
             const pl = dotProduct(u, p);
-            const path = this.path;
-            const n = path.findIndex((pt, i) => (i < path.length - 1) && (dotProduct(u, sub2(pt, pt0)) <= pl) && (dotProduct(u, sub2(path[i+1], pt0)) > pl));
-            if (n >= 0) {
-                const pt1s = path[n];
-                const pt2s = path[n+1];
-                const ds = sub2(pt2s, pt1s);
-                const l1 = dotProduct(u, sub2(pt1s, pt0));
-                const l2 = dotProduct(u, sub2(pt2s, pt0));
-                const t = (pl - l1) / (l2 - l1);
-                const [ls, us] = lengthAndUnitVector(ds);
-                const spt = add2(pt1s, mult2(us, t * ls));
+            const spt = this._contourAt(pt0, u, pl);
+            if (spt) {
                 const dist = length2(sub2(spt, pt));
 
                 if (dist <= config.line) {
@@ -123,19 +136,8 @@ export class WaveLine extends Line {
             const pt0 = this.points[0].point;
             const pt1 = this.points[1].point;
             const [l, u] = lengthAndUnitVector(sub2(pt1, pt0));
-            const pl = l * t;
-            const path = this.path;
-            const n = path.findIndex((pt, i) => (i < path.length - 1) && (dotProduct(u, sub2(pt, pt0)) <= pl) && (dotProduct(u, sub2(path[i+1], pt0)) > pl));
-            if (n >= 0) {
-                const pt1s = path[n];
-                const pt2s = path[n+1];
-                const ds = sub2(pt2s, pt1s);
-                const l1 = dotProduct(u, sub2(pt1s, pt0));
-                const l2 = dotProduct(u, sub2(pt2s, pt0));
-                const t = (pl - l1) / (l2 - l1);
-                const [ls, us] = lengthAndUnitVector(ds);
-                return add2(pt1s, mult2(us, t * ls));
-            }
+            const spt = this._contourAt(pt0, u, l * t);
+            if (spt) return spt;
         }
         return super.getParametricPoint(t, type);
     }
