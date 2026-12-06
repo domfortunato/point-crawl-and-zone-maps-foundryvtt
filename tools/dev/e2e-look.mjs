@@ -153,6 +153,78 @@ try {
     return { wp: get(ids.wp)?.symbol, area: get(ids.area)?.pattern, a: get(ids.a)?.symbol, count: L.objects.length }
   }, ids)
   p.check(after.wp === 'pass' && after.area === 'dots' && after.a === other && after.count === before.length, 'the changes are the same after a reload', after)
+  // D turns the selected waypoints the other way: a waypoint whose CONFIG.pczm.waypoints entry names a
+  // `reverse` takes that kind, as one edit. A waypoint with no reverse, and a symbol, stay as they are.
+  await tool(gm, 'selectObject')
+  const rev = await gm.evaluate(async () => {
+    const api = game.modules.get('point-crawl-and-zone-maps').api
+    const [line] = await api.add(api.line({ from: [1000, 1850], to: [2800, 1850], style: 'major' }))
+    const [left, right, plain, town] = await api.add([
+      api.waypoint({ line, t: 0.2, symbol: 'elevation-left' }),
+      api.waypoint({ line, t: 0.5, symbol: 'elevation-right' }),
+      api.waypoint({ line, t: 0.8, symbol: 'pass' }),
+      api.symbol({ x: 2400, y: 1500, symbol: 'minor-site' })
+    ])
+    return { line, left, right, plain, town }
+  })
+  const kinds = (page) => page.evaluate((r) => {
+    const s = canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []
+    const of = (id) => ({ saved: s.find(o => o.id === id)?.symbol, live: canvas.pczm.objects.find(o => o.id === id)?.symbol })
+    return { left: of(r.left), right: of(r.right), plain: of(r.plain), town: of(r.town) }
+  }, rev)
+  const records = (page) => page.evaluate(() => canvas.pczm.undoHistory.map(e => e.changes.map(c => c.id).sort()))
+  const selectIds = (page, list) => page.evaluate((list) => { const L = canvas.pczm; L.setSelection(...list.map(id => L.objects.find(o => o.id === id))) }, list)
+  await until(gm, (id) => !!canvas.pczm.objects.find(o => o.id === id)?.sprite, rev.plain)
+  await selectIds(gm, [rev.left, rev.right, rev.plain, rev.town])
+  await gm.evaluate(() => document.activeElement?.blur?.())
+  const h0 = await records(gm)
+  // A real key press: Foundry's keyboard manager, this module's reverseWaypointDirection binding, the select tool.
+  await gm.keyboard.press('d')
+  const turned = await until(gm, (r) => {
+    const s = canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []
+    return s.find(o => o.id === r.left)?.symbol === 'elevation-right' && s.find(o => o.id === r.right)?.symbol === 'elevation-left'
+  }, rev, { timeout: 5000 })
+  const k1 = await kinds(gm)
+  const h1 = await records(gm)
+  p.check(!!turned && k1.left.live === 'elevation-right' && k1.right.live === 'elevation-left' &&
+    k1.plain.saved === 'pass' && k1.plain.live === 'pass' && k1.town.saved === 'minor-site' && k1.town.live === 'minor-site',
+    'D turns the selected elevation waypoints the other way, saved; a pass and a symbol stay as they are', k1)
+  p.check(h1.length === h0.length + 1 && JSON.stringify(h1.at(-1)) === JSON.stringify([rev.left, rev.right].sort()),
+    'as one edit, which names only the two waypoints it turned', { before: h0.length, after: h1.length, last: h1.at(-1) })
+  const art = await gm.evaluate((r) => {
+    const L = canvas.pczm
+    const get = (id) => L.objects.find(o => o.id === id)
+    return {
+      left: !!get(r.left)?.sprite && get(r.left).sprite.texture === L.waypointTextures['elevation-right']?.icon,
+      right: !!get(r.right)?.sprite && get(r.right).sprite.texture === L.waypointTextures['elevation-left']?.icon,
+      linked: get(r.left)?.point.sourceObject?.id === r.line && get(r.right)?.point.sourceObject?.id === r.line
+    }
+  }, rev)
+  p.check(art.left && art.right && art.linked, 'each is drawn with the other art, still on its line', art)
+  await gm.keyboard.press('Control+z')
+  const back = await until(gm, (r) => {
+    const s = canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []
+    return s.find(o => o.id === r.left)?.symbol === 'elevation-left' && s.find(o => o.id === r.right)?.symbol === 'elevation-right'
+  }, rev, { timeout: 5000 })
+  p.check(!!back && (await records(gm)).length === h0.length, 'one Ctrl+Z turns both back', await kinds(gm))
+  // Nothing that can turn: nothing changes, and no edit is recorded.
+  await selectIds(gm, [rev.plain, rev.town])
+  const h2 = (await records(gm)).length
+  await gm.keyboard.press('d')
+  await gm.waitForTimeout(scaled(800))
+  const k3 = await kinds(gm)
+  const h3 = (await records(gm)).length
+  p.check(k3.plain.saved === 'pass' && k3.town.saved === 'minor-site' && k3.left.saved === 'elevation-left' && k3.right.saved === 'elevation-right' && h3 === h2,
+    'D with no elevation waypoint selected changes nothing and records no edit', { k3, before: h2, after: h3 })
+  // Off this layer D is core's (token movement): this module's binding lets it through.
+  await gm.evaluate(() => ui.controls.activate({ control: 'tokens' }))
+  await gm.waitForTimeout(scaled(400))
+  await gm.keyboard.down('d')
+  const toCore = await gm.evaluate(() => game.keyboard.moveKeys.has('right'))
+  await gm.keyboard.up('d')
+  await tool(gm, 'selectObject')
+  p.check(toCore, 'on the Tokens layer D goes on to core', toCore)
+
 
   p.check(moduleWarnings(p.warnings).length === 0, 'no deprecation warning from this module in the whole probe', moduleWarnings(p.warnings))
 } catch (err) {
