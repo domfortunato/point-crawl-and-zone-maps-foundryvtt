@@ -202,9 +202,17 @@ try {
   await until(gm, (rough) => (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).some(o => o.type === 'text' && o.point?.sourceId === rough), rough)
   const l0 = await lab(gm)
   const lt = l0?.saved?.sourceT
+  // How far above the centre line: the line's textAscent (15 px at size 1) and half the label's height
+  // in the scene's label font at 36 px, measured here with core's PreciseText, not the module's helper.
+  const lh = await gm.evaluate(() => {
+    const t = new foundry.canvas.containers.PreciseText('Ford', { fontFamily: [canvas.pczm.labelFont ?? 'Alegreya', 'serif'], fontSize: 36, align: 'center' })
+    const h = t.getLocalBounds().height
+    t.destroy(true)
+    return h
+  })
   p.check(!!l0?.saved && Math.abs(lt - 0.72) < 0.001 && dist(l0.saved.point, waveAt(...R0, 1, lt * dist(...R0))) < 0.5 && dist(l0.anchor, chordAt(...R0, lt)) < 0.01 &&
-    l0.offset[0] === 0 && l0.offset[1] < -15 && !!l0.sprite && Math.abs(l0.sprite[1] - (600 + l0.offset[1])) < 0.5,
-    'a label written on a crest links there, saved on the wave, anchored on the centre line above it', l0)
+    l0.offset[0] === 0 && l0.offset[1] < -15 && Math.abs(l0.offset[1] + 15 + lh / 2) < 0.01 && !!l0.sprite && Math.abs(l0.sprite[1] - (600 + l0.offset[1])) < 0.5,
+    'a label written on a crest links there, saved on the wave, anchored on the centre line 15 px and half its height above it', { ...l0, offsetY: l0 && -(15 + lh / 2) })
 
   // The rough line's end moved, through the API: the line end goes to the new wave at the same t (5.7 px
   // below the slanted centre line now), the waypoint and the label to the new centre line; their saved
