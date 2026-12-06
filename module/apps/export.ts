@@ -1,4 +1,5 @@
 import { templatePath } from "../constants.js";
+import { singletonApp } from "./singleton.js";
 
 const { api } = foundry.applications;
 
@@ -10,7 +11,7 @@ type Rect = { x: number, y: number, width: number, height: number };
  * transparent or white background or the scene's background picture. The drawing is the layer's
  * exportImage.
  */
-export class ExportApp extends api.HandlebarsApplicationMixin(api.ApplicationV2) {
+export class ExportApp extends singletonApp(api.HandlebarsApplicationMixin(api.ApplicationV2)) {
     static DEFAULT_OPTIONS = {
         id: 'pczm-export',
         classes: ['pczm-export'],
@@ -36,6 +37,7 @@ export class ExportApp extends api.HandlebarsApplicationMixin(api.ApplicationV2)
         }
     };
 
+    /** The window, once opened. Its refresh() (singletonApp) shows it again for the Scene now on the canvas. */
     static instance: ExportApp;
 
     /** The area dragged on the map, and the Scene it was dragged on: another Scene's export is of the whole Scene. */
@@ -150,15 +152,5 @@ export class ExportApp extends api.HandlebarsApplicationMixin(api.ApplicationV2)
         canvas.pczm?.capture?.cancel();
         canvas.pczm?.clearPreview();
         return super.close(options);
-    }
-
-    /** Show the window again for the Scene now on the canvas, if it is open. */
-    static refresh() {
-        if (this.instance?.rendered) this.instance.render();
-    }
-
-    static activate() {
-        this.instance = this.instance ?? new ExportApp();
-        this.instance.render({ force: true });
     }
 }

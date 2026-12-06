@@ -1,4 +1,5 @@
 import { templatePath } from "../constants.js";
+import { singletonApp } from "./singleton.js";
 
 const { api } = foundry.applications;
 
@@ -7,7 +8,7 @@ const { api } = foundry.applications;
  * each with an eye that hides the group and a lock that makes it unclickable, for this user only: the
  * map, and what players see, stay as they are. Kept in a client setting, so it survives a reload.
  */
-export class LayersApp extends api.HandlebarsApplicationMixin(api.ApplicationV2) {
+export class LayersApp extends singletonApp(api.HandlebarsApplicationMixin(api.ApplicationV2)) {
     static DEFAULT_OPTIONS = {
         id: 'pczm-layers',
         classes: ['pczm-layers'],
@@ -50,14 +51,5 @@ export class LayersApp extends api.HandlebarsApplicationMixin(api.ApplicationV2)
     static async toggleLocked(event: any, target: any) {
         const group = target.closest("[data-group]")?.dataset.group;
         if (group) await canvas.pczm.setGroup(group, "locked", !canvas.pczm.groups.locked.includes(group));
-    }
-
-    static refresh() {
-        if (this.instance?.rendered) this.instance.render();
-    }
-
-    static activate() {
-        this.instance = this.instance ?? new LayersApp();
-        this.instance.render({ force: true });
     }
 }

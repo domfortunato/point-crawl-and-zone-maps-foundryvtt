@@ -1,10 +1,11 @@
 import { templatePath } from "../constants.js";
+import { singletonApp } from "./singleton.js";
 
 const { api } = foundry.applications;
 
-export class ScenePropertiesApp extends api.HandlebarsApplicationMixin(
+export class ScenePropertiesApp extends singletonApp(api.HandlebarsApplicationMixin(
 	api.ApplicationV2
-) {
+)) {
 	static DEFAULT_OPTIONS = {
 		id: 'pczm-scene-properties',
         classes: ['pczm-scene-properties'],
@@ -71,19 +72,11 @@ export class ScenePropertiesApp extends api.HandlebarsApplicationMixin(
         this.render();
     }
 
-    static instance: ScenePropertiesApp;
-
     /**
-     * Show the viewed Scene's settings again: after a canvas draw (another Scene, maybe) or another
-     * user's save of them. Each change saves every field, so a window left showing a Scene's old
-     * values wrote them into the Scene now viewed, or over another Gamemaster's change.
+     * The window, once opened. Its refresh() (singletonApp) shows the viewed Scene's settings again:
+     * after a canvas draw (another Scene, maybe) or another user's save of them. Each change saves
+     * every field, so a window left showing a Scene's old values wrote them into the Scene now
+     * viewed, or over another Gamemaster's change.
      */
-    static refresh() {
-        if (this.instance?.rendered) this.instance.render();
-    }
-
-    static activate() {
-        this.instance = this.instance ?? new ScenePropertiesApp();
-        this.instance.render({ force: true });
-    }
+    static instance: ScenePropertiesApp;
 }
