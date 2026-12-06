@@ -1,6 +1,6 @@
 import { ConstrainedPoint, ConstrainedPointData } from "../classes/constrained-point.js";
 import { ObjectData } from "../classes/object.js";
-import { TextureCollection } from "../map-layer.js";
+import type { TextureCollection } from "../map-layer.js";
 import { Line } from "./line.js";
 import { Symbol } from "./symbol.js";
 

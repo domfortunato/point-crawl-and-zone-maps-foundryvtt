@@ -30,8 +30,8 @@ interface LayerData {
     // The content color, "#rrggbb". Maps saved before it existed have only isLightMode.
     color?: string;
     // Saved beside the color as its nearest of white (true) and black, for builds that know only those.
-    isLightMode: boolean;
-    symbolScale: number;
+    isLightMode?: boolean;
+    symbolScale?: number;
     labelFont?: string;
     /** The halo behind symbols and labels: true when on, null when off. */
     halo?: boolean | null;
@@ -39,6 +39,17 @@ interface LayerData {
     haloColor?: string | null;
     /** The theme last picked (a CONFIG.pczm.themes key), or null for none. */
     theme?: string | null;
+}
+
+/** The settings part of a map as settingsOf writes it (flags.point-crawl-and-zone-maps.map). */
+interface MapSettings {
+    color: string;
+    isLightMode: boolean;
+    symbolScale: number | undefined;
+    labelFont: string | undefined;
+    halo: true | null;
+    haloColor: string | null;
+    theme: string | null;
 }
 
 interface InterfaceState {
@@ -82,7 +93,7 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
     // A new edit clears it.
     redoHistory: HistoryEntry[] = [];
     // The map as last saved or loaded, deep-copied: an edit is the difference from it.
-    baseline: LayerData;
+    baseline: LayerData | undefined;
     /**
      * Whether the viewed Scene's map is loaded, so an edit can be told from it. False from the layer's
      * tear-down until _draw has read the Scene again: in between the layer holds no objects, and the
@@ -98,7 +109,7 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
     deferredMerges: any[] = [];
 
     tools: Record<string, Tool> = {};
-    activeTool: Tool;
+    activeTool: Tool | null;
     /** Document links: the pointer on linked objects on every layer, the link dialog, drops. */
     links = new DocumentLinks(this);
     /** The travel route between two selected symbols, drawn over the map in this client only. */
@@ -144,7 +155,7 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
     }
 
     /** The settings part of a map, as it is saved in flags.point-crawl-and-zone-maps.map. */
-    static settingsOf(data: { color?: string, isLightMode?: boolean, symbolScale?: number, labelFont?: string, halo?: boolean | null, haloColor?: string | null, theme?: string | null }): Omit<LayerData, "objects"> {
+    static settingsOf(data: { color?: string, isLightMode?: boolean, symbolScale?: number, labelFont?: string, halo?: boolean | null, haloColor?: string | null, theme?: string | null } | undefined): MapSettings {
         const color = MapLayer.colorOf(data);
         return {
             color, isLightMode: MapLayer.isLight(color), symbolScale: data?.symbolScale, labelFont: data?.labelFont,
@@ -1801,7 +1812,7 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
         return objectEntries.map(o => o[0]);
     }
 
-    applyData(data: LayerData) {
+    applyData(data: LayerData | undefined) {
         if (data) {
             this.objects = MapLayer.buildObjects(data.objects ?? []);
             this.color = MapLayer.colorOf(data);

@@ -1,3 +1,4 @@
+import type { MapLayer } from "../map-layer.js";
 import { Vec2 } from "../dto.js";
 import { ObjectType } from "./object.js";
 
@@ -10,7 +11,7 @@ import { ObjectType } from "./object.js";
  * while map notes are toggled off. On the Point Crawl and Zone Maps layer itself the tools own the pointer.
  */
 export class DocumentLinks {
-    layer: any;
+    layer: MapLayer;
     hovered: ObjectType | null = null;
     lastDown: { object: ObjectType, time: number } | null = null;
     anchor: any = null;
@@ -18,7 +19,7 @@ export class DocumentLinks {
 
     static DoubleClickMs = 400;
 
-    constructor(layer: any) {
+    constructor(layer: MapLayer) {
         this.layer = layer;
     }
 

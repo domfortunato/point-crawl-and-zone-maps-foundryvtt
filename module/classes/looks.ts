@@ -1,3 +1,4 @@
+import type { MapLayer } from "../map-layer.js";
 import { LookOption } from "../apps/context-menu.js";
 import { Area } from "../objects/area.js";
 import { Line } from "../objects/line.js";
@@ -10,7 +11,7 @@ import { ObjectType } from "./object.js";
  * style, a symbol's or a waypoint's kind, an area's pattern. Each kind of object names the field that
  * holds its look and the collection it is picked from, as its drawing tool offers it.
  */
-const Kinds: Record<string, { field: string, options: (layer: any) => Record<string, any>, image: (entry: any) => string | undefined }> = {
+const Kinds: Record<string, { field: string, options: (layer: MapLayer) => Record<string, any>, image: (entry: any) => string | undefined }> = {
     line: { field: "style", options: layer => layer.themed(CONFIG.pczm.lineStyles, "lineStyles"), image: e => e.icon },
     waypoint: { field: "symbol", options: () => CONFIG.pczm.waypoints, image: e => e.icon },
     symbol: { field: "symbol", options: layer => layer.themed(CONFIG.pczm.symbols, "symbols"), image: e => e.icon },
@@ -33,7 +34,7 @@ export function lookKind(o: ObjectType): string | null {
 }
 
 /** The menu's row of looks, for a selection all of one kind; none for a mixed one. */
-export function lookOption(layer: any, selection: ObjectType[]): LookOption | undefined {
+export function lookOption(layer: MapLayer, selection: ObjectType[]): LookOption | undefined {
     const kind = selection.length ? lookKind(selection[0]) : null;
     if (!kind || !selection.every(o => lookKind(o) === kind)) return undefined;
     const { field, options, image } = Kinds[kind];
@@ -60,7 +61,7 @@ export function lookOption(layer: any, selection: ObjectType[]): LookOption | un
  * Give objects of one kind another look, as one edit. The map is rebuilt from its data, since a
  * line's style decides its class; ids, points and links are kept as they are.
  */
-export async function setLook(layer: any, objects: ObjectType[], key: string) {
+export async function setLook(layer: MapLayer, objects: ObjectType[], key: string) {
     const kind = objects.length ? lookKind(objects[0]) : null;
     if (!kind || !(key in all[kind]())) return;
     const field = Kinds[kind].field;

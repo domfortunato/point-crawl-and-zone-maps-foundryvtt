@@ -1,5 +1,5 @@
 import { Point, Vec2 } from "../dto.js";
-import { MapLayer } from "../map-layer.js";
+import type { MapLayer } from "../map-layer.js";
 
 export enum ToolHotkey {
     reveal,

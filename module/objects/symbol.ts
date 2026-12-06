@@ -2,7 +2,7 @@ import { ConstrainedPoint, ConstrainedPointData } from "../classes/constrained-p
 import { ObjectData, ObjectDrawLayers, ObjectIdMapping, ObjectType, PointMover } from "../classes/object.js";
 import { AdjustmentPoint, PointType, SnapPoint, SnapType, Vec2 } from "../dto.js";
 import { add2, containsAabb, intersectAabb, length2, sub2 } from "../helpers/utils.js";
-import { TextureCollection } from "../map-layer.js";
+import type { TextureCollection } from "../map-layer.js";
 
 export interface SymbolData extends ObjectData {
     point: ConstrainedPointData;

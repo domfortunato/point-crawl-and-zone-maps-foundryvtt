@@ -1,3 +1,4 @@
+import type { MapLayer } from "../map-layer.js";
 import { ConstrainedPoint } from "../classes/constrained-point.js";
 import { Tool, ToolHotkey } from "../classes/tool.js"
 import { Point, PointType, SnapPoint, SnapType, Vec2 } from "../dto.js";
@@ -91,7 +92,7 @@ export class DrawTextTool extends Tool {
      * Edit the label at a point (a double-click with the select or text tool). Another user's save
      * while the dialog is open rebuilds the map's objects, so the label is found again by its id.
      */
-    static async editTextAt(layer: any, eventPt: Vec2) {
+    static async editTextAt(layer: MapLayer, eventPt: Vec2) {
         const text = layer.pickable.find(obj => obj instanceof Text && obj.testSelection(eventPt)) as Text;
         // Only a double-click on a text edits it; anywhere else there is nothing to do.
         if (!text) return;

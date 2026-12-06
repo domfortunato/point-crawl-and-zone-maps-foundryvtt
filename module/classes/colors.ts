@@ -1,3 +1,4 @@
+import type { MapLayer } from "../map-layer.js";
 import { ColorOption } from "../apps/context-menu.js";
 import { ObjectType } from "./object.js";
 
@@ -5,7 +6,7 @@ import { ObjectType } from "./object.js";
  * Per-object colors (the right-click menu's row of colors). An object with no color of its own
  * (null) is drawn in the scene's content color and follows it when it changes.
  */
-export function colorOption(layer: any, selection: ObjectType[]): ColorOption | undefined {
+export function colorOption(layer: MapLayer, selection: ObjectType[]): ColorOption | undefined {
     const colorable = selection.filter(o => o.colorable);
     if (!colorable.length) return undefined;
     const current = new Set(colorable.map(o => o.color));
@@ -26,7 +27,7 @@ export function colorOption(layer: any, selection: ObjectType[]): ColorOption | 
 }
 
 /** Give objects a color (null: the scene's), as one edit. */
-export function setColor(layer: any, objects: ObjectType[], color: string | null) {
+export function setColor(layer: MapLayer, objects: ObjectType[], color: string | null) {
     const c = color === null ? null : ObjectType.colorOf(color);
     if (color !== null && !c) return;
     const changed = objects.filter(o => o.colorable && o.color !== c);
@@ -37,7 +38,7 @@ export function setColor(layer: any, objects: ObjectType[], color: string | null
 }
 
 /** Ask for any color (a dialog: the browser's own picker would close the menu), and give it. */
-async function promptColor(layer: any, objects: ObjectType[], current: string | null) {
+async function promptColor(layer: MapLayer, objects: ObjectType[], current: string | null) {
     const ids = new Set(objects.map(o => o.id));
     const result = await foundry.applications.api.DialogV2.input({
         window: { title: "pczm.menu.color.custom" },

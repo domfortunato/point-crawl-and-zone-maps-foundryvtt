@@ -1,4 +1,4 @@
-import { ObjectType } from "./classes/object.js";
+import type { ObjectType } from "./classes/object.js";
 import { eq2 } from "./helpers/utils.js";
 
 export type Point = { x: number, y: number }

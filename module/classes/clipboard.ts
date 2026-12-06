@@ -1,3 +1,4 @@
+import type { MapLayer } from "../map-layer.js";
 import { Vec2 } from "../dto.js";
 import { generateId } from "../helpers/generate-id.js";
 import { ObjectData, ObjectType } from "./object.js";
@@ -12,10 +13,10 @@ export class MapClipboard {
     static objects: ObjectData[] | null = null;
 
     /** The data of some of a map's objects, without links to the rest. */
-    static copyOf(layer: any, selection: ObjectType[]): ObjectData[] {
+    static copyOf(layer: MapLayer, selection: ObjectType[]): ObjectData[] {
         const ids = new Set(selection.map(o => o.id));
         // Copies, built from the map's data, so the map's own objects are not touched.
-        const built: ObjectType[] = layer.constructor.buildObjects(structuredClone(layer.serialized.objects));
+        const built: ObjectType[] = (layer.constructor as typeof MapLayer).buildObjects(structuredClone(layer.serialized.objects));
         const outside = new Set(built.filter(o => !ids.has(o.id)));
         const kept = built.filter(o => ids.has(o.id));
         for (const o of kept) {

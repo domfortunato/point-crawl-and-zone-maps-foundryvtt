@@ -1,3 +1,4 @@
+import type { MapLayer } from "../map-layer.js";
 import { Vec2 } from "../dto.js";
 import { pathLength } from "../helpers/utils.js";
 import { Line } from "../objects/line.js";
@@ -161,12 +162,12 @@ export function findRoute(objects: ObjectType[], from: ObjectType, to: ObjectTyp
  * saved, and it shows only while the Point Crawl and Zone Maps tools are in use.
  */
 export class TravelRoutes {
-    layer: any;
+    layer: MapLayer;
     container: any = null;
     /** What is shown: the two ends, and the route between them (null: none). */
     shown: { from: string, to: string, route: Route | null } | null = null;
 
-    constructor(layer: any) {
+    constructor(layer: MapLayer) {
         this.layer = layer;
     }
 
@@ -201,7 +202,7 @@ export class TravelRoutes {
             at = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
         }
 
-        const light = this.layer.constructor.isLight(foundry.utils.Color.from(color).css);
+        const light = (this.layer.constructor as typeof MapLayer).isLight(foundry.utils.Color.from(color).css);
         const text = new PIXI.Text(this.countText(route), {
             fontFamily: [this.layer.labelFont ?? "Alegreya", "serif"],
             fontSize: 44,
