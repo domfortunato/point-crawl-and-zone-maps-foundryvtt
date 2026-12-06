@@ -2,6 +2,8 @@
 // dev:polish: the smaller findings of review #2.
 // - Every Point Crawl and Zone Maps key is a Gamemaster's (restricted), so players' Configure Controls do not list
 //   actions that can never work for them.
+// - Every key (its id, name, keys, order and how core treats it) and every tool of the control (its order,
+//   name, title, icon and kind) is as it is registered today.
 // - Delete is core's key (rebindable as core's): there is no second Delete binding of this module,
 //   which never ran, since core's took the key first; the layer tells core whether it handled it.
 // - The Point Crawl and Zone Maps control's title is translatable, and the "delete all" confirmation has a title.
@@ -46,6 +48,61 @@ try {
   // Names.
   const title = await gm.evaluate(() => ({ title: ui.controls.controls.pczm?.title, has: game.i18n.has(ui.controls.controls.pczm?.title ?? '') }))
   p.check(title.has, "the Point Crawl and Zone Maps control's title is a translatable key", title)
+  // Every key and every tool, as they are registered today, in order: the refactor may build them
+  // another way, but each must come out the same.
+  const plain = (key) => ({ editable: [{ key, modifiers: [] }], uneditable: [], repeat: false })
+  const nudge = (key) => ({ editable: [{ key, modifiers: [] }, { key, modifiers: ['Shift'] }], uneditable: [], repeat: true })
+  const KEYS = [
+    ['selectTool', plain('KeyV')], ['adjustTool', plain('KeyA')], ['drawLineTool', plain('KeyL')], ['drawSymbolTool', plain('KeyS')],
+    ['drawWaypointTool', plain('KeyW')], ['drawAreaTool', plain('KeyP')], ['drawZoneTool', plain('KeyZ')], ['drawTextTool', plain('KeyT')],
+    ['drawImageTool', plain('KeyG')], ['revealObjects', plain('KeyR')], ['hideObjects', plain('KeyH')], ['reverseWaypointDirection', plain('KeyD')],
+    ['boldText', plain('KeyB')], ['italicText', plain('KeyI')], ['finishArea', plain('Enter')], ['growObjects', plain('BracketRight')],
+    ['shrinkObjects', plain('BracketLeft')], ['toggleLinked', plain('KeyN')],
+    ['undo', { name: 'KEYBINDINGS.Undo', editable: [], uneditable: [{ key: 'KeyZ', modifiers: ['Control'] }], repeat: false }],
+    ['nudgeUp', nudge('ArrowUp')], ['nudgeDown', nudge('ArrowDown')], ['nudgeLeft', nudge('ArrowLeft')], ['nudgeRight', nudge('ArrowRight')],
+    ['redo', { editable: [], uneditable: [{ key: 'KeyY', modifiers: ['Control'] }, { key: 'KeyZ', modifiers: ['Control', 'Shift'] }], repeat: false }]
+  ].map(([id, b]) => ({ id: `${MODULE_ID}.${id}`, name: b.name ?? `pczm.keybindings.${id}`, editable: b.editable, uneditable: b.uneditable, repeat: b.repeat }))
+  const registered = await gm.evaluate((id) => {
+    const mine = [...game.keybindings.actions.entries()].filter(([k]) => k.startsWith(`${id}.`))
+    const bindings = (list) => list.map(b => ({ key: b.key, modifiers: [...(b.modifiers ?? [])] }))
+    return {
+      list: mine.map(([k, a]) => ({ id: k, name: a.name, editable: bindings(a.editable), uneditable: bindings(a.uneditable), repeat: a.repeat })),
+      how: mine.map(([k, a]) => ({
+        id: k, namespace: a.namespace, restricted: a.restricted, priority: a.precedence === CONST.KEYBINDING_PRECEDENCE.PRIORITY,
+        reserved: a.reservedModifiers.length, onDown: typeof a.onDown, onUp: typeof a.onUp, named: game.i18n.has(a.name), order: a.order
+      }))
+    }
+  }, MODULE_ID)
+  p.check(JSON.stringify(registered.list) === JSON.stringify(KEYS), 'the 24 keys are registered in order, each with its id, name and keys',
+    registered.list.map((k, i) => JSON.stringify(k) === JSON.stringify(KEYS[i]) ? k.id : { got: k, want: KEYS[i] ?? null }))
+  const oddKeys = registered.how.filter((k, i) => !(k.namespace === MODULE_ID && k.restricted === true && k.priority && k.reserved === 0 &&
+    k.onDown === 'function' && k.onUp === 'undefined' && k.named && k.order === registered.how[0].order + i))
+  p.check(registered.how.length === 24 && oddKeys.length === 0,
+    "each is a Gamemaster's, at priority, with an onDown and no onUp, a translated name, registered one after another", oddKeys)
+  const TOOLS = [
+    ['selectObject', 'pczm.tools.selectObject', 'fas fa-arrow-pointer', 'tool'], ['adjustObject', 'pczm.tools.adjustObject', 'fas fa-up-down-left-right', 'tool'],
+    ['drawLine', 'pczm.tools.drawLine', 'fas fa-slash', 'tool'], ['drawSymbol', 'pczm.tools.drawSymbol', 'fas fa-shapes', 'tool'],
+    ['drawWaypoint', 'pczm.tools.drawWaypoint', 'fas fa-circle-nodes', 'tool'], ['drawArea', 'pczm.tools.drawArea', 'fas fa-vector-polygon', 'tool'],
+    ['drawZone', 'pczm.tools.drawZone', 'fas fa-vector-square', 'tool'], ['drawText', 'pczm.tools.drawText', 'fas fa-text', 'tool'],
+    ['drawImage', 'pczm.tools.drawImage', 'fas fa-image', 'tool'], ['clearObjects', 'pczm.tools.trash', 'fas fa-trash', 'button'],
+    ['newObjectsRevealed', 'pczm.tools.newObjectsRevealed', 'fas fa-eye', 'toggle'], ['adjustLinked', 'pczm.tools.adjustLinked', 'fas fa-arrows-left-right', 'toggle'],
+    ['pczmLayers', 'pczm.tools.layers', 'fas fa-layer-group', 'button'], ['pczmExport', 'pczm.tools.export', 'fas fa-file-export', 'button'],
+    ['pczmSettings', 'pczm.tools.settings', 'fas fa-cog', 'button']
+  ].map(([name, title, icon, kind], i) => ({ key: name, name, order: i + 1, title, icon, kind, visible: kind === 'toggle' ? null : true, named: true }))
+  const control = await gm.evaluate(() => {
+    const c = ui.controls.controls.pczm
+    return {
+      control: c && { name: c.name, order: c.order, title: c.title, layer: c.layer, icon: c.icon, activeTool: c.activeTool, visible: c.visible },
+      tools: Object.entries(c?.tools ?? {}).map(([key, t]) => ({
+        key, name: t.name, order: t.order, title: t.title, icon: t.icon, kind: t.toggle ? 'toggle' : t.button ? 'button' : 'tool',
+        visible: t.visible ?? null, named: game.i18n.has(t.title ?? '')
+      }))
+    }
+  })
+  p.check(JSON.stringify(control.control) === JSON.stringify({ name: 'pczm', order: 9, title: 'pczm.tools.control', layer: 'pczm', icon: 'fas fa-route', activeTool: 'selectObject', visible: true }),
+    'the control is named, placed and titled as before, with the select tool first', control.control)
+  p.check(JSON.stringify(control.tools) === JSON.stringify(TOOLS), 'its 15 tools come in order 1 to 15, each with its name, title, icon and kind',
+    control.tools.map((t, i) => JSON.stringify(t) === JSON.stringify(TOOLS[i]) ? t.key : { got: t, want: TOOLS[i] ?? null }))
   const unnamed = {}
   for (const t of ['drawLine', 'drawSymbol', 'drawWaypoint', 'drawArea']) {
     await tool(gm, t)
