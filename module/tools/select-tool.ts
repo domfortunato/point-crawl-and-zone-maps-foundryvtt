@@ -170,24 +170,14 @@ export class SelectTool extends Tool {
                     icon: 'fa-eye-slash',
                     label: 'pczm.menu.hide',
                     handler: () => {
-                        const objs = this.layer.selection.filter(o => o.isRevealed);
-                        if (objs.length) {
-                            objs.forEach(obj => { obj.isRevealed = false; });
-                            this.layer.registerHistory();
-                            this.layer.redraw();
-                        }
+                        this.setRevealed(false, false);
                     }
                 },
                 right: {
                     icon: 'fa-eye',
                     label: 'pczm.menu.reveal',
                     handler: () => {
-                        const objs = this.layer.selection.filter(o => !o.isRevealed);
-                        if (objs.length) {
-                            objs.forEach(obj => { obj.isRevealed = true; });
-                            this.layer.registerHistory();
-                            this.layer.redraw();
-                        }
+                        this.setRevealed(true, false);
                     }
                 }
             }, [this._sizeOption(), this._scaleOption(), this._opacityOption(), this._rotationOption()].filter(o => o), lookOption(this.layer, this.layer.selection), colorOption(this.layer, this.layer.selection), this._zoneOption(single));
@@ -443,21 +433,27 @@ export class SelectTool extends Tool {
         this.dragOperation = undefined;
     }
 
+    /**
+     * Reveal the selection to players (on) or hide it (off). From the menu (always false) only the
+     * objects that change are set, and nothing is recorded or redrawn when none does; the R and H
+     * keys (always true) set every selected object and call registerHistory either way.
+     */
+    setRevealed(on: boolean, always: boolean) {
+        const sel = this.layer.selection;
+        const objs = always ? sel : sel.filter(o => !!o.isRevealed !== on);
+        if (!always && !objs.length) return;
+        objs.forEach(obj => { obj.isRevealed = on; });
+        this.layer.registerHistory();
+        this.layer.redraw();
+    }
+
     async onDeleteKey(event: any) {
         this.layer.deleteObjects(...this.layer.selection);
     }
 
     hotkeyPressed(key: ToolHotkey): void {
-        if (key === ToolHotkey.reveal) {
-            this.layer.selection.forEach(obj => { obj.isRevealed = true; });
-            this.layer.registerHistory();
-            this.layer.redraw();
-        }
-        if (key === ToolHotkey.hide) {
-            this.layer.selection.forEach(obj => { obj.isRevealed = false; });
-            this.layer.registerHistory();
-            this.layer.redraw();
-        }
+        if (key === ToolHotkey.reveal) this.setRevealed(true, true);
+        if (key === ToolHotkey.hide) this.setRevealed(false, true);
         if (key === ToolHotkey.grow) this.layer.stepSizes(0.5);
         if (key === ToolHotkey.shrink) this.layer.stepSizes(-0.5);
         if (key === ToolHotkey.reverse) {
