@@ -57,9 +57,18 @@ interface HistoryEntry {
     changes: ObjectChange[];
 }
 
+/** A mouse button held on the stage: where it went down (on screen and on the map), where it is now, and whether it is a drag. */
+interface PointerPress {
+    screenOrigin: { x: number, y: number };
+    origin: any;
+    destination: any;
+    isDragging?: boolean;
+    timer?: any;
+}
+
 export type TextureCollection = Record<string, { icon: any, footprint: any }>;
 
-export class MapLayer extends layers.InteractionLayer {
+export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstructor) {
     static MaxUndo = 100;
 
     objects: ObjectType[] = [];
@@ -214,6 +223,11 @@ export class MapLayer extends layers.InteractionLayer {
     renderTexture: any;
     lineTexture: any;
     maskTexture: any;
+    // Made in _draw. Declared only, so no constructor code is emitted for them.
+    declare lineFilter: any;
+    declare objectContainer: any;
+    declare renderSprite: any;
+    declare preview: any;
     // The display objects of the last redraw: destroyed at the start of the next one (objects read
     // their sprite's size between redraws, so they cannot be destroyed straight after rendering).
     drawn: any[] = [];
@@ -236,6 +250,10 @@ export class MapLayer extends layers.InteractionLayer {
 
     // Stage handlers bound once, so _deactivate removes exactly what _activate added.
     stageHandlers: Record<string, (event: any) => void>;
+    // The left and right buttons held now, and the last left click (a second within 250 ms and 3 px is a double click).
+    declare interactionData: PointerPress | undefined;
+    declare lastInteractionData: PointerPress | undefined;
+    declare interactionDataRight: PointerPress | undefined;
 
     // The name core records to restore the active layer after a canvas redraw, and the scene
     // control activate() switches to. Unset, it was "", so a redraw dropped the GM onto Tokens.

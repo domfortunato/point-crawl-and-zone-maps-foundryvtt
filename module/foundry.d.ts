@@ -22,3 +22,27 @@ declare const URL: any;
 /** An image file in memory (the export). */
 type Blob = any;
 type HTMLCanvasElement = any;
+
+/**
+ * The part of core's InteractionLayer that MapLayer uses, with what it inherits from CanvasLayer and
+ * PIXI.Container. A type only: at run time MapLayer extends foundry.canvas.layers.InteractionLayer.
+ */
+interface InteractionLayer {
+    /** InteractionLayer: whether this is the active layer (a getter over a private field). */
+    readonly active: boolean;
+    /** PIXI.DisplayObject. */
+    visible: boolean;
+    parent: any;
+    readonly worldTransform: any;
+    /** PIXI.Container: adds the children and returns the first. */
+    addChild<T>(child: T, ...more: any[]): T;
+    /** CanvasLayer: removes and destroys every child. */
+    _tearDown(options?: any): Promise<void>;
+    /** InteractionLayer: whether a Dismiss key press was handled (false). */
+    _onDismissKey(event: any): boolean;
+}
+
+interface InteractionLayerConstructor {
+    new (): InteractionLayer;
+    readonly layerOptions: { name: string, baseClass: any, zIndex: number };
+}
