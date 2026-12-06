@@ -16,6 +16,8 @@ import { DocumentLinks } from "./classes/links.js";
 import { TravelRoutes } from "./classes/routes.js";
 import { MapExporter } from "./classes/map-export.js";
 import { MapRenderer } from "./render/map-renderer.js";
+import { PointerInput } from "./classes/pointer-input.js";
+import type { PointerPress } from "./classes/pointer-input.js";
 import { MapClipboard } from "./classes/clipboard.js";
 import { FLAG_OBJECTS, MODULE_ID } from "./constants.js";
 import type { LayerData, MapSettings } from "./map-data.js";
@@ -37,15 +39,6 @@ interface ObjectChange {
 /** One undoable edit: the objects it changed, made or removed. */
 interface HistoryEntry {
     changes: ObjectChange[];
-}
-
-/** A mouse button held on the stage: where it went down (on screen and on the map), where it is now, and whether it is a drag. */
-interface PointerPress {
-    screenOrigin: { x: number, y: number };
-    origin: any;
-    destination: any;
-    isDragging?: boolean;
-    timer?: any;
 }
 
 export type TextureCollection = Record<string, { icon: any, footprint: any }>;
@@ -236,12 +229,26 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
     sortLayer = 0;
     sort = 1;
 
-    // Stage handlers bound once, so _deactivate removes exactly what _activate added.
-    stageHandlers: Record<string, (event: any) => void>;
-    // The left and right buttons held now, and the last left click (a second within 250 ms and 3 px is a double click).
-    declare interactionData: PointerPress | undefined;
-    declare lastInteractionData: PointerPress | undefined;
-    declare interactionDataRight: PointerPress | undefined;
+    // The pointer on the stage: its handlers, bound once, and the buttons held now (PointerInput).
+    pointer: PointerInput;
+
+    /** The left button held now (PointerInput): a drag under way defers other users' saves; leaving the layer or ending a drag clears it. */
+    get interactionData(): PointerPress | undefined {
+        return this.pointer.interactionData;
+    }
+
+    set interactionData(value: PointerPress | undefined) {
+        this.pointer.interactionData = value;
+    }
+
+    /** The right button held now (PointerInput). */
+    get interactionDataRight(): PointerPress | undefined {
+        return this.pointer.interactionDataRight;
+    }
+
+    set interactionDataRight(value: PointerPress | undefined) {
+        this.pointer.interactionDataRight = value;
+    }
 
     // The name core records to restore the active layer after a canvas redraw, and the scene
     // control activate() switches to. Unset, it was "", so a redraw dropped the GM onto Tokens.
@@ -254,14 +261,7 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
 
         this.tools = Object.fromEntries(TOOLS.map(t => [t.name, new t.cls(this)]));
         this.activeTool = this.tools['selectObject'];
-        this.stageHandlers = {
-            mousedown: this._leftMouseDown.bind(this),
-            mouseup: this._leftMouseUp.bind(this),
-            rightdown: this._rightMouseDown.bind(this),
-            rightup: this._rightMouseUp.bind(this),
-            pointermove: this._pointerMove.bind(this),
-            pointerout: this._pointerOut.bind(this)
-        };
+        this.pointer = new PointerInput(this);
 
         this.renderer.makeTextures();
 
@@ -284,7 +284,7 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
         Hooks.on("canvasReady", () => {
             this.links.attach();
             if (this.active) {
-                this._attachStageHandlers();
+                this.pointer.attach();
                 if (!this.activeTool && this.tools[game.activeTool]) this.activateTool(game.activeTool);
             }
             ScenePropertiesApp.refresh();
@@ -326,20 +326,6 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
         return deletion(parent, key);
     }
 
-    /** Add the stage handlers; safe to repeat, since each is removed by identity first. */
-    _attachStageHandlers() {
-        for (const [type, handler] of Object.entries(this.stageHandlers)) {
-            canvas.stage.removeEventListener(type, handler);
-            canvas.stage.addEventListener(type, handler);
-        }
-    }
-
-    _detachStageHandlers() {
-        for (const [type, handler] of Object.entries(this.stageHandlers)) {
-            canvas.stage.removeEventListener(type, handler);
-        }
-    }
-
     // Core's activate()/deactivate() call these only on a real change of state. The handlers are
     // bound once and removed by identity: a fresh .bind() would match nothing, and a set of
     // listeners piled up on every visit to the layer.
@@ -347,14 +333,14 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
     // to it: an edit a macro made through the API while the Gamemaster was on another layer stays
     // undoable when they switch to Point Crawl and Zone Maps.
     _activate() {
-        this._attachStageHandlers();
+        this.pointer.attach();
     }
 
     _deactivate() {
         // An export area being picked is given up: the drag would go to another layer's tools.
         this.capture?.cancel();
         this.recordNow();
-        this._detachStageHandlers();
+        this.pointer.detach();
         this.interactionData = undefined;
         this.interactionDataRight = undefined;
         // Takes the tool's option bar and preview off screen; the tool's own onChange(true)
@@ -873,133 +859,6 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
         }
         if ((this.tools.selectObject as SelectTool)?.closeMenu()) return true;
         return super._onDismissKey(event);
-    }
-
-    _leftMouseDown(event) {
-        (this.tools.selectObject as SelectTool)?.closeMenu();
-        const pt = event.data.getLocalPosition(canvas.app.stage);
-        if (this.capture) {
-            this.capture.down(pt);
-            return;
-        }
-        this.interactionData = {
-            screenOrigin: { x: event.global.x, y: event.global.y },
-            origin: pt,
-            destination: pt
-        };
-    }
-    
-    _leftMouseUp(event) {
-        if (this.capture) {
-            this.capture.up(event.data.getLocalPosition(canvas.app.stage));
-            return;
-        }
-        if (this.interactionData) {
-            const pt = event.data.getLocalPosition(canvas.app.stage);
-            this.interactionData.destination = pt;
-            event.interactionData = this.interactionData;
-
-            let isDoubleClick = false;
-            if (this.lastInteractionData) {
-                const dx = this.interactionData.screenOrigin.x - this.lastInteractionData.screenOrigin.x;
-                const dy = this.interactionData.screenOrigin.y - this.lastInteractionData.screenOrigin.y;
-                const dist = Math.sqrt(dx * dx + dy * dy);
-
-                if (dist <= 3) {
-                    isDoubleClick = true;
-                }
-
-                this.lastInteractionData = undefined;
-            }
-
-            if (!isDoubleClick) {
-                if (!this.interactionData.isDragging) {
-                    this.tools[game.activeTool]?.onClickLeft(event);     
-                } else {
-                    // Saves that came in during the drag are taken in once it is dropped.
-                    Promise.resolve(this.tools[game.activeTool]?.onDragLeftDrop(event)).finally(() => this._flushMerges());
-                }
-    
-                this.interactionData.timer = setTimeout(() => {
-                    this.lastInteractionData = undefined;
-                }, 250);
-                this.lastInteractionData = this.interactionData;
-            } else {
-                this.tools[game.activeTool]?.onDoubleClick(event);
-            }
-        }
-
-        this.interactionData = undefined;
-    }
-
-    _rightMouseDown(event) {
-        (this.tools.selectObject as SelectTool)?.closeMenu();
-        const pt = event.data.getLocalPosition(canvas.app.stage);
-        this.interactionDataRight = {
-            screenOrigin: { x: event.global.x, y: event.global.y },
-            origin: pt,
-            destination: pt
-        };
-    }
-
-    _rightMouseUp(event) {
-        if (this.interactionDataRight && !this.interactionDataRight.isDragging) {
-            event.interactionData = this.interactionDataRight;
-            this.tools[game.activeTool]?.onClickRight(event);
-        }
-        this.interactionDataRight = undefined;
-    }
-
-    _pointerMove(event) {
-        if (this.capture) {
-            this.capture.move(event.data.getLocalPosition(canvas.app.stage));
-            return;
-        }
-        (this.tools.selectObject as SelectTool)?.closeMenuIfAway(event.global);
-        if (this.interactionData) {
-            const pt = event.data.getLocalPosition(canvas.app.stage);
-            this.interactionData.destination = pt;
-            event.interactionData = this.interactionData;
-
-            if (!this.interactionData.isDragging) {
-                const dx = this.interactionData.screenOrigin.x - event.global.x;
-                const dy = this.interactionData.screenOrigin.y - event.global.y;
-                const dist = Math.sqrt(dx * dx + dy * dy);
-
-                if (dist > 3) {
-                    this.interactionData.isDragging = true;
-                    this.tools[game.activeTool]?.onDragLeftStart(event);
-                }
-            } else {
-                this.tools[game.activeTool]?.onDragLeftMove(event);
-            }
-        }
-
-        if (this.interactionDataRight) {
-            if (!this.interactionDataRight.isDragging) {
-                const dx = this.interactionDataRight.screenOrigin.x - event.global.x;
-                const dy = this.interactionDataRight.screenOrigin.y - event.global.y;
-                const dist = Math.sqrt(dx * dx + dy * dy);
-
-                if (dist > 3) {
-                    this.interactionDataRight.isDragging = true;
-                }
-            }
-        }
-
-        if (!this.interactionData?.isDragging && event.srcElement === canvas.app.view) {
-            const pt = event.data.getLocalPosition(canvas.app.stage);
-            pt.x = Math.round(pt.x);
-            pt.y = Math.round(pt.y);
-            this.tools[game.activeTool]?.onMouseMove(event, pt);
-        }
-    }
-
-    _pointerOut(event) {
-        event.interactionData = this.interactionData;
-        this.tools[game.activeTool]?.onMouseOut(event);
-        // The release will not reach the canvas, so the drag will never be dropped.
-        this.cancelDrag();
     }
 
     /**
