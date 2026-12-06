@@ -5,6 +5,7 @@
     "scripts": {
         "build": "gulp build",
         "watch": "gulp watch",
+        "typecheck": "tsc -p tsconfig.json --noEmit",
         "release": "node tools/release.mjs",
         "dev:setup": "node tools/dev/e2e-setup.mjs",
         "dev:draw": "node tools/dev/e2e-draw.mjs",
