@@ -3,7 +3,7 @@ import { lookOption } from "../classes/looks.js";
 import { colorOption } from "../classes/colors.js";
 import { ObjectType } from "../classes/object.js";
 import { Tool, ToolHotkey } from "../classes/tool.js";
-import { AdjustmentPoint, SnapPoint, Vec2 } from "../dto.js";
+import { AdjustmentPoint, Vec2 } from "../dto.js";
 import { add2, eq2, length2, sub2 } from "../helpers/utils.js";
 import { Symbol } from "../objects/symbol.js";
 import { ContextMenu, SizeOption, ZoneOption } from "../apps/context-menu.js";
@@ -32,9 +32,6 @@ enum DragOperation {
 }
 
 export class SelectTool extends Tool {
-    selectedObjects = [];
-    snapPoint: SnapPoint;
-
     menu: ContextMenu;
     /** Where the menu is centred, in the canvas view's pixels. */
     menuAt: { x: number, y: number };

@@ -239,13 +239,6 @@ export class Text extends ObjectType {
         const anchor = this.point.point;
         const [offset, orientation] = this._transformedProperties;
 
-        // const index = canvas.pczm.activeTool === canvas.pczm.tools['selectObject'] ? 2 : 0;
-        // const result = [new AdjustmentPoint(this.pointType, this, index, anchor, !!this.point.sourceObject)];
-        // if (index === 0 && length2(offset) > 0) {
-        //     result.push(new AdjustmentPoint(this.pointType, this, 1, add2(anchor, offset), !!this.point.sourceObject));
-        // }
-        // return result;
-
         if (canvas.pczm.activeTool === canvas.pczm.tools['selectObject']) {
             if (!this.point.sourceObject) {
                 return [new AdjustmentPoint(this.pointType, this, 2, anchor, !!this.point.sourceObject)];

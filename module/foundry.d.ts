@@ -9,7 +9,6 @@ declare const console: any;
 declare const PIXI: any;
 declare const structuredClone: any;
 declare const crypto: any;
-declare function fetch(target: string): any;
 declare function btoa(arg: string): string;
 declare function setTimeout(...args: any[]): any;
 declare function clearTimeout(...args: any[]): any;

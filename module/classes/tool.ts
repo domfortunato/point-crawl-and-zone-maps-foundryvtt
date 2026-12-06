@@ -1,4 +1,4 @@
-import { Point, Vec2 } from "../dto.js";
+import { Point } from "../dto.js";
 import type { MapLayer } from "../map-layer.js";
 
 export enum ToolHotkey {

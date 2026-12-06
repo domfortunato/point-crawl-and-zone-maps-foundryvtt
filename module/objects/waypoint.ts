@@ -1,13 +1,7 @@
-import { ConstrainedPoint, ConstrainedPointData } from "../classes/constrained-point.js";
-import { ObjectData } from "../classes/object.js";
+import { ConstrainedPoint } from "../classes/constrained-point.js";
 import type { TextureCollection } from "../map-layer.js";
 import { Line } from "./line.js";
 import { Symbol } from "./symbol.js";
-
-export interface WaypointData extends ObjectData {
-    point: ConstrainedPointData;
-    symbol: string;
-}
 
 export class Waypoint extends Symbol {
     static type = "waypoint"

@@ -4,27 +4,6 @@ export function compareDistance(pt1: Vec2, pt2: Vec2, ref: number): number {
     return (pt1[0] - pt2[0]) * (pt1[0] - pt2[0]) + (pt1[1] - pt2[1]) * (pt1[1] - pt2[1]) - ref * ref;
 }
 
-export function absAngle(pt1: Vec2, pt2: Vec2, pt3: Vec2): number {
-    const dAx = pt2[0] - pt1[0];
-    const dAy = pt2[1] - pt1[1];
-    const dBx = pt3[0] - pt2[0];
-    const dBy = pt3[1] - pt2[1];
-    let angle = Math.atan2(dAx * dBy - dAy * dBx, dAx * dBx + dAy * dBy);
-    if (angle < 0) { angle = angle * -1; }
-    return angle;
-}
-
-export function lineIntersection(p1: Vec2, d1: Vec2, p2: Vec2, d2: Vec2): Vec2 {
-    const det = d1[0] * d2[1] - d2[0] * d1[1];
-    if (det === 0) {
-        return null;
-    }
-
-    const t = ((p2[0] - p1[0]) * d2[1] - (p2[1] - p1[1]) * d2[0]) / det;
-
-    return [p1[0] + t * d1[0], p1[1] + t * d1[1]];
-}
-
 export function distanceToLine(testPt: Vec2, linePt1: Vec2, linePt2: Vec2, allowNonparallel = false): number {
     const d = sub2(linePt2, linePt1);
     const [l, u] = lengthAndUnitVector(d);
@@ -77,10 +56,6 @@ export function sub2(a: Vec2, b: Vec2): Vec2 {
 
 export function mult2(a: Vec2, c: number): Vec2 {
     return [a[0] * c, a[1] * c];
-}
-
-export function div2(a: Vec2, c: number): Vec2 {
-    return [a[0] / c, a[1] / c];
 }
 
 export function eq2(a: Vec2, b: Vec2): boolean {

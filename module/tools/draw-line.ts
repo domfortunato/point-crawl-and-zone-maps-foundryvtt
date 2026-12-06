@@ -100,7 +100,7 @@ export class DrawLineTool extends Tool {
         }
     }
 
-    _submitStroke(event) {
+    _submitStroke() {
         this.layer.addObject(this._getLineObject());
     }
 
@@ -112,7 +112,6 @@ export class DrawLineTool extends Tool {
     onDragLeftStart(event) {
         const eventPt: Vec2 = [event.interactionData.origin.x, event.interactionData.origin.y];
         this.snapPoint = this.layer.getSnapPoint(eventPt, [SnapType.lineContour, SnapType.lineEnd, SnapType.symbol]);
-        const pt = this.snapPoint ? this.snapPoint.pt : eventPt;
         
         this.stroke = [
             ConstrainedPoint.fromSnapOrPoint(PointType.line, eventPt, this.snapPoint),
@@ -121,14 +120,11 @@ export class DrawLineTool extends Tool {
         this.trace = [eventPt];
 
         this._updatePreview();
-
-        return true;
     }
 
     onDragLeftMove(event) {
         const eventPt: Vec2 = [event.interactionData.destination.x, event.interactionData.destination.y];
         this.snapPoint = this.layer.getSnapPoint(eventPt, [SnapType.lineContour, SnapType.lineEnd, SnapType.symbol]);
-        const pt = this.snapPoint ? this.snapPoint.pt : eventPt;
         
         const end = ConstrainedPoint.fromSnapOrPoint(PointType.line, eventPt, this.snapPoint);
         if (this.freehand) {
@@ -146,7 +142,7 @@ export class DrawLineTool extends Tool {
 
     async onDragLeftDrop(event) {
         if (pathLength(this.stroke.map(pt => pt.point)) > 10) {
-            this._submitStroke(event);
+            this._submitStroke();
         }
         this.layer.clearPreview();
         this.stroke = undefined;

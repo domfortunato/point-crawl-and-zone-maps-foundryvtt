@@ -1,4 +1,4 @@
-import { ObjectData, ObjectType, UnknownObject } from "./classes/object.js";
+import { ObjectData, ObjectType } from "./classes/object.js";
 import { Tool, ToolHotkey } from "./classes/tool.js";
 import { Vec2, SnapType, SnapPoint } from "./dto.js";
 import { length2, sub2 } from "./helpers/utils.js";
@@ -84,7 +84,6 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
     static MaxUndo = 100;
 
     objects: ObjectType[] = [];
-    placeables: any[] = [];
 
     // This user's own edits, newest last. Each holds only the objects it touched, so an undo takes
     // back that edit and leaves alone whatever another Gamemaster drew meanwhile; whole-map
@@ -752,7 +751,6 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
         if (withUndo) {
             this.registerHistory();
         }
-        // this.quadtree.clear();
     }
 
     addObject(obj: ObjectType) {
@@ -1293,10 +1291,6 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
         this.tintFilters.clear();
     }
 
-    getSnapPoints(pt: Vec2, types: SnapType[]): SnapPoint[] {
-        return this.objects.flatMap(obj => obj.getSnapPoints(pt, types));
-    }
-
     getSnapPoint(pt: Vec2, types: SnapType[], exclude?: ObjectType[]): SnapPoint {
         let snaps = this.objects
             .filter(obj => !exclude || !exclude.includes(obj))
@@ -1556,11 +1550,6 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
         return true;
     }
 
-    /**
-     * Record an edit for undo and save it. The record is the difference from the last saved state,
-     * taken before the save is awaited: callers do not await this, and a record pushed after the
-     * await held whatever the map looked like by then, so two quick edits came back as one.
-     */
     /** A record due once a burst of quick edits (nudges) stops; recordNow() makes it at once. */
     _recordTimer: any = null;
 
@@ -1577,6 +1566,11 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
         this.registerHistory();
     }
 
+    /**
+     * Record an edit for undo and save it. The record is the difference from the last saved state,
+     * taken before the save is awaited: callers do not await this, and a record pushed after the
+     * await held whatever the map looked like by then, so two quick edits came back as one.
+     */
     async registerHistory() {
         if (!this._refuseUnloaded()) return;
         const entry = this._diff(this.baseline, this.serialized);
