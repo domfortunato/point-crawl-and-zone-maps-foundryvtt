@@ -133,14 +133,33 @@ export class Text extends ObjectType {
         };
     }
 
-    get _pixiOptions(): any {
-        // The halo is a stroke round the glyphs, under their fill: twice as thick as it reaches out.
-        const halo = canvas.pczm?.halo
-            ? { stroke: canvas.pczm._haloColorHex, strokeThickness: 2 * canvas.pczm.constructor.haloWidth, lineJoin: 'round' }
+    /**
+     * The halo, for labels and zone names while the scene has it on: a stroke round the glyphs,
+     * under their fill, twice as thick as it reaches out. {} when it is off.
+     */
+    static haloStyle(): any {
+        const layer: any = canvas.pczm;
+        return layer?.halo
+            ? { stroke: layer._haloColorHex, strokeThickness: 2 * layer.constructor.haloWidth, lineJoin: 'round' }
             : {};
+    }
+
+    /**
+     * The layer's sprite for a label (or a zone's name or tags) under this id, kept across redraws
+     * and made again only when its text or any of its options changed: every look input is in the key.
+     */
+    static cachedText(id: string, content: string, options: any): any {
+        return canvas.pczm.cachedDisplay(id, JSON.stringify([content, options]), () => {
+            const t = new PreciseText(content, options);
+            t.anchor.set(0.5);
+            return t;
+        });
+    }
+
+    get _pixiOptions(): any {
         return {
             ...Text._staticPixiOptions,
-            ...halo,
+            ...Text.haloStyle(),
             fontSize: Text._staticPixiOptions.fontSize * this.size,
             fontStyle: this.style === TextStyle.italic || this.style === TextStyle.bolditalic ? 'italic' : 'normal',
             fontWeight: this.style === TextStyle.bold || this.style === TextStyle.bolditalic ? 'bold': 'normal',
@@ -200,13 +219,7 @@ export class Text extends ObjectType {
         const pt = this.point.point;
         // The sprite is the layer's, kept across redraws while the label looks the same: rasterising
         // every label on every mouse move of a drag was most of a big map's redraw.
-        const options = this._pixiOptions;
-        const key = JSON.stringify([this.text, options.fontFamily, options.fontSize, options.fontStyle, options.fontWeight, options.fill, options.stroke ?? null, options.strokeThickness ?? 0]);
-        const text = canvas.pczm.cachedDisplay(this.id, key, () => {
-            const t = new PreciseText(this.text, options);
-            t.anchor.set(0.5);
-            return t;
-        });
+        const text = Text.cachedText(this.id, this.text, this._pixiOptions);
         text.alpha = this.shownRevealed ? 1.0 : 0.4;
 
         const [offset, orientation] = this._transformedProperties;

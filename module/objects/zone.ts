@@ -4,8 +4,6 @@ import { poleOfInaccessibility } from "../helpers/utils.js";
 import { Area, AreaData } from "./area.js";
 import { Text } from "./text.js";
 
-const { PreciseText } = foundry.canvas.containers;
-
 export interface ZoneData extends AreaData {
     /** The zone's name, drawn inside it; "" for none. */
     name: string;
@@ -122,14 +120,10 @@ export class Zone extends Area {
     }
 
     _textOptions(scale: number, width: number): any {
-        const layer: any = canvas.pczm;
-        // The halo, as labels have it: a stroke round the glyphs, under their fill.
-        const halo = layer?.halo
-            ? { stroke: layer._haloColorHex, strokeThickness: 2 * layer.constructor.haloWidth, lineJoin: 'round' }
-            : {};
         return {
             ...Text._staticPixiOptions,
-            ...halo,
+            // The halo, as labels have it.
+            ...Text.haloStyle(),
             fontSize: Math.round(Text._staticPixiOptions.fontSize * scale),
             fill: this._currentColorHex,
             wordWrap: true,
@@ -138,12 +132,7 @@ export class Zone extends Area {
     }
 
     _text(id: string, content: string, options: any): any {
-        const key = JSON.stringify([content, options.fontFamily, options.fontSize, options.fill, options.stroke ?? null, options.strokeThickness ?? 0, options.wordWrapWidth]);
-        return canvas.pczm.cachedDisplay(id, key, () => {
-            const t = new PreciseText(content, options);
-            t.anchor.set(0.5);
-            return t;
-        });
+        return Text.cachedText(id, content, options);
     }
 
     undraw() {
