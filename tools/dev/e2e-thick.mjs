@@ -5,7 +5,7 @@
 // - Every style scales as a whole: a curved rough line's waves, a dotted line's dots, a barrier.
 // - The waypoint and the label on a thickened line stay where they were, linked.
 // - ] grows a selected line by half a size; one undo takes a change back; it survives a reload.
-import { clickAt, moduleWarnings, probe, probeScene, reload, scaled, sweep, tool, until, viewScene } from './lib.mjs'
+import { clickAt, dragThrough, moduleWarnings, probe, probeScene, reload, scaled, sweep, tool, until, viewScene, writeLabel } from './lib.mjs'
 
 const p = probe('dev:thick', { watchdogMs: 300000 })
 
@@ -114,6 +114,115 @@ try {
   await until(gm, (id) => (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).find(o => o.id === id)?.size === 4, ids.dotted)
   const dottedAfter = await drawn(gm, ids.dotted)
   p.check(dottedAfter && dottedAfter.h >= before.dotted.h * 3.5, "a dotted line's dots are four times as big at size 4", { before: before.dotted, after: dottedAfter })
+  // A straight rough line, and what is linked to it. A line end is drawn on its waves; a waypoint and a
+  // label are drawn on its straight centre line. Each follows when the rough line moves.
+  const R0 = [[1800, 600], [2800, 600]]
+  const R1 = [[1800, 600], [2700, 700]]
+  const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1])
+  const chordAt = (p0, p1, t) => [p0[0] + (p1[0] - p0[0]) * t, p0[1] + (p1[1] - p0[1]) * t]
+  /**
+   * The rough style's wave, d px along a straight line from p0 to p1: a crest every 32 px (times the size),
+   * each a cubic from one stop to the next with its control points 8 px (times the size) forward and to one
+   * side, the side alternating, the last stretch running to the end. Worked out here, not read from the module.
+   */
+  const waveAt = (p0, p1, size, d) => {
+    const l = dist(p0, p1)
+    const u = [(p1[0] - p0[0]) / l, (p1[1] - p0[1]) / l]
+    const n = [-u[1], u[0]]
+    const step = 32 * size
+    const count = Math.max(Math.floor((l - step / 2) / step), 0)
+    const k = Math.min(Math.floor(d / step), count)
+    const start = k * step
+    const len = (k === count ? l : (k + 1) * step) - start
+    const a = 8 * size
+    const along = (s) => 3 * (1 - s) ** 2 * s * a + 3 * (1 - s) * s * s * (len - a) + s ** 3 * len
+    let lo = 0
+    let hi = 1
+    for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; if (along(m) < d - start) lo = m; else hi = m }
+    const s = (lo + hi) / 2
+    const off = (k % 2 ? -1 : 1) * 3 * a * s * (1 - s)
+    return [p0[0] + u[0] * d + n[0] * off, p0[1] + u[1] * d + n[1] * off]
+  }
+  const rough = await gm.evaluate(async (R0) => {
+    const api = game.modules.get('point-crawl-and-zone-maps').api
+    const [id] = await api.add(api.line({ from: R0[0], to: R0[1], style: 'rough' }))
+    return id
+  }, R0)
+  await until(gm, (id) => !!canvas.pczm.displayCache.get(id), rough)
+  const roughSaved = await saved(gm, rough)
+  p.check(roughSaved?.style === 'rough' && roughSaved.smooth === null && roughSaved.points.length === 2, 'a straight rough line to link to', roughSaved)
+
+  // A line drawn to it, its end let go 3 px beyond a crest (304 px along, where the wave is 6 px up).
+  await tool(gm, 'drawLine')
+  const majorStyle = gm.locator('#ui-top [data-line-style="major"]').first()
+  if (await majorStyle.count()) await majorStyle.click()
+  await gm.waitForTimeout(scaled(300))
+  await dragThrough(gm, [{ x: 2104, y: 900 }, { x: 2104, y: 745 }, { x: 2104, y: 591 }])
+  const end = (page) => page.evaluate((rough) => {
+    const L = canvas.pczm
+    const line = L.objects.find(o => o.constructor.type === 'line' && o.points.at(-1)?.sourceObject?.id === rough)
+    const s = (L.constructor.readFlag(canvas.scene)?.objects ?? []).find(o => o.id === line?.id)
+    return line ? { id: line.id, drawn: line.points.at(-1).point, saved: s?.points.at(-1) ?? null, start: s?.points[0] ?? null } : null
+  }, rough)
+  await until(gm, (rough) => (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).some(o => o.type === 'line' && o.points?.at(-1)?.sourceId === rough), rough)
+  const e0 = await end(gm)
+  const t0 = e0?.saved?.sourceT
+  const wave0 = e0 ? waveAt(...R0, 1, t0 * dist(...R0)) : null
+  p.check(!!e0?.saved && e0.saved.sourceId === rough && e0.start?.sourceId === null && Math.abs(t0 - (e0.saved.point[0] - 1800) / 1000) < 1e-9 &&
+    dist(e0.saved.point, [2104, 591]) <= 1,
+    "a line end let go by a straight rough line's wave links to it; saved is the pointer, its t the pointer's distance along the line", e0)
+  p.check(!!e0 && dist(e0.drawn, wave0) < 0.5 && 600 - e0.drawn[1] > 5 && Math.abs(dist(e0.drawn, e0.saved.point) - 3) < 1,
+    'and it is drawn on the wave there, 6 px off the centre line, not at the pointer', { drawn: e0?.drawn, wave: wave0, saved: e0?.saved?.point })
+
+  // A waypoint drawn on its centre line, 528 px along (where the wave is 6 px down).
+  await tool(gm, 'drawWaypoint')
+  await clickAt(gm, { x: 2328, y: 600 })
+  const wp = (page) => page.evaluate((rough) => {
+    const L = canvas.pczm
+    const w = L.objects.find(o => o.constructor.type === 'waypoint' && o.point.sourceObject?.id === rough)
+    const s = (L.constructor.readFlag(canvas.scene)?.objects ?? []).find(o => o.id === w?.id)
+    return w ? { id: w.id, drawn: w.point.point, saved: s?.point ?? null } : null
+  }, rough)
+  await until(gm, (rough) => (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).some(o => o.type === 'waypoint' && o.point?.sourceId === rough), rough)
+  const w0 = await wp(gm)
+  const wt = w0?.saved?.sourceT
+  p.check(!!w0?.saved && Math.abs(wt - 0.528) < 0.001 && dist(w0.drawn, chordAt(...R0, wt)) < 0.01 && dist(w0.saved.point, w0.drawn) < 0.01 &&
+    dist(w0.drawn, waveAt(...R0, 1, wt * dist(...R0))) > 5,
+    'a waypoint drawn on it links to it on its centre line, saved and drawn there, not on the wave', { w0, wave: w0 && waveAt(...R0, 1, wt * dist(...R0)) })
+
+  // A label written on a crest, 720 px along (6 px down): saved where it snapped, on the wave, but
+  // anchored on the centre line, above it.
+  await writeLabel(gm, { x: 2520, y: 606 }, 'Ford')
+  const lab = (page) => page.evaluate((rough) => {
+    const L = canvas.pczm
+    const o = L.objects.find(o => o.constructor.type === 'text' && o.point.sourceObject?.id === rough)
+    const s = (L.constructor.readFlag(canvas.scene)?.objects ?? []).find(x => x.id === o?.id)
+    return o ? { id: o.id, anchor: o.point.point, offset: o.offset, sprite: o.sprite ? [o.sprite.x, o.sprite.y] : null, saved: s?.point ?? null } : null
+  }, rough)
+  await until(gm, (rough) => (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).some(o => o.type === 'text' && o.point?.sourceId === rough), rough)
+  const l0 = await lab(gm)
+  const lt = l0?.saved?.sourceT
+  p.check(!!l0?.saved && Math.abs(lt - 0.72) < 0.001 && dist(l0.saved.point, waveAt(...R0, 1, lt * dist(...R0))) < 0.5 && dist(l0.anchor, chordAt(...R0, lt)) < 0.01 &&
+    l0.offset[0] === 0 && l0.offset[1] < -15 && !!l0.sprite && Math.abs(l0.sprite[1] - (600 + l0.offset[1])) < 0.5,
+    'a label written on a crest links there, saved on the wave, anchored on the centre line above it', l0)
+
+  // The rough line's end moved, through the API: the line end goes to the new wave at the same t (5.7 px
+  // below the slanted centre line now), the waypoint and the label to the new centre line; their saved
+  // points and t stay as they were.
+  await gm.evaluate(async ({ rough, R1 }) => {
+    await game.modules.get('point-crawl-and-zone-maps').api.update({ id: rough, points: R1.map(point => ({ point, sourceId: null, sourceT: null })) })
+  }, { rough, R1 })
+  await until(gm, (rough) => (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).find(o => o.id === rough)?.points?.[1]?.point?.[1] === 700, rough)
+  const e1 = await end(gm)
+  const w1 = await wp(gm)
+  const l1 = await lab(gm)
+  const wave1 = waveAt(...R1, 1, t0 * dist(...R1))
+  p.check(!!e1 && dist(e1.drawn, wave1) < 0.5 && dist(e1.drawn, chordAt(...R1, t0)) > 4 && JSON.stringify(e1.saved) === JSON.stringify(e0.saved),
+    'moved, the rough line takes the line end to its new wave at the same t; what is saved for the end stays as it was', { drawn: e1?.drawn, wave: wave1, saved: e1?.saved, before: e0?.saved })
+  p.check(!!w1 && !!l1 && dist(w1.drawn, chordAt(...R1, wt)) < 0.01 && dist(l1.anchor, chordAt(...R1, lt)) < 0.01 &&
+    JSON.stringify(w1.saved) === JSON.stringify(w0.saved) && JSON.stringify(l1.saved) === JSON.stringify(l0.saved),
+    'and the waypoint and the label to its new centre line, what is saved for them as it was', { w1, l1 })
+  await tool(gm, 'selectObject')
 
   // ] grows a barrier by half a size.
   await gm.evaluate((id) => { const L = canvas.pczm; L.setSelection(L.objects.find(o => o.id === id)) }, ids.barrier)
@@ -136,6 +245,9 @@ try {
   await until(gm, (id) => !!canvas.pczm.displayCache.get(id), ids.major)
   const reloaded = await thickness(gm, 1000, 500)
   p.check(Math.abs(reloaded - majorAfter) <= 1, 'the thick line is the same after a reload', { reloaded, majorAfter })
+  const e2 = await end(gm)
+  p.check(!!e2?.saved && JSON.stringify(e2.saved) === JSON.stringify(e0.saved) && dist(e2.drawn, waveAt(...R1, 1, e2.saved.sourceT * dist(...R1))) < 0.5,
+    "after a reload the line end is on the rough line's wave still, linked at the same t", e2)
 
   const api = await gm.evaluate(() => game.modules.get('point-crawl-and-zone-maps').api.line({ from: [0, 0], to: [10, 0], size: 2 }).size)
   p.check(api === 2, 'the API line builder takes a size', api)
