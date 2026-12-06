@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // dev:state: the layer's state holds across redraws, tool changes and windows (review #2).
-// - A canvas redraw that restores Point Crawl and Zone Maps restores its tool too: its option bar, and its keys.
+// - A canvas redraw that restores Point Crawl and Zone Maps restores its tool too: its option bar, and its keys
+//   (H hides and R reveals again).
 // - A tool switched twice in one moment leaves no option bar of the first behind.
 // - A tool change in the middle of a drag ends the drag cleanly: no error, nothing half-moved.
 // - A drag released off the canvas leaves the map as the Scene holds it (PIXI still delivers the
@@ -10,6 +11,8 @@
 // - A label being edited when another Gamemaster saves keeps the edit.
 // - The scene settings window, left open while another Scene is viewed, never writes the first
 //   Scene's settings into the second.
+// - Hide and Reveal in the menu change only the selected objects that need it, and record an edit only
+//   when something changes; H and R with nothing to change record nothing and keep what can be redone.
 import { PROBE_TAG, at, clickAt, probe, probeScene, screenAt, scaled, sweep, tool, until, viewScene, writeLabel } from './lib.mjs'
 
 const GM2 = `${PROBE_TAG} GM2`
@@ -52,8 +55,18 @@ try {
   await gm.waitForTimeout(scaled(800))
   const hidden = await gm.evaluate((id) => canvas.pczm.objects.find(o => o.id === id)?.isRevealed, sid)
   p.check(hidden === false, 'and after a redraw H hides the selected symbol', hidden)
+  // H's save first, so the saved state below can only be R's.
+  const savedHidden = await until(gm, (id) => (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).find(o => o.id === id)?.isRevealed === false, sid, { timeout: 5000 })
+  const beforeR = await gm.evaluate(() => canvas.pczm.undoHistory.length)
   await gm.keyboard.press('r')
   await gm.waitForTimeout(scaled(500))
+  const byR = await until(gm, (id) => {
+    const L = canvas.pczm
+    const saved = (L.constructor.readFlag(canvas.scene)?.objects ?? []).find(o => o.id === id)?.isRevealed
+    const live = L.objects.find(o => o.id === id)?.isRevealed
+    return live === true && saved === true ? { live, saved, records: L.undoHistory.length } : null
+  }, sid, { timeout: 5000 })
+  p.check(!!savedHidden && !!byR && byR.records === beforeR + 1, 'and R reveals it again, saved, as one edit', { savedHidden, byR, beforeR })
 
   // 2. Two tool changes in one moment.
   await gm.evaluate(() => {
@@ -201,6 +214,101 @@ try {
   p.check(stillOpen, 'the settings window is still open after another Scene is viewed', stillOpen)
   p.check(b.saved !== '#00aa00' && b.shown !== '#00aa00', "and a change in it never gives that Scene the first Scene's color", b)
   await gm.evaluate(async () => { for (const app of [...foundry.applications.instances.values()]) if (app.id === 'pczm-scene-properties') await app.close({ animate: false }) })
+  // 8. Hide and reveal, from the menu and by key. The menu changes only the selected objects that need
+  // it, and records an edit only when something changes. H and R set every selected object; with
+  // nothing to change they record nothing either, and what can be redone stays.
+  await probeScene(p, gm, 'state C')
+  await gm.addStyleTag({ content: '#pause { display: none !important; }' })
+  await tool(gm, 'selectObject')
+  const [shown1, shown2, hidden1] = await gm.evaluate(async () => {
+    const api = game.modules.get('point-crawl-and-zone-maps').api
+    return api.add([
+      api.symbol({ x: 800, y: 600, revealed: true }),
+      api.symbol({ x: 1100, y: 600, revealed: true }),
+      api.symbol({ x: 1400, y: 600, revealed: false })
+    ])
+  })
+  const trio = [shown1, shown2, hidden1]
+  const shownState = (page) => page.evaluate((ids) => {
+    const L = canvas.pczm
+    const s = L.constructor.readFlag(canvas.scene)?.objects ?? []
+    return {
+      live: ids.map(id => L.objects.find(o => o.id === id)?.isRevealed ?? null),
+      saved: ids.map(id => s.find(o => o.id === id)?.isRevealed ?? null),
+      records: L.undoHistory.length,
+      redo: L.redoHistory.length,
+      last: (L.undoHistory.at(-1)?.changes ?? []).map(c => c.id).sort()
+    }
+  }, trio)
+  const pick = (...ids) => gm.evaluate((ids) => { const L = canvas.pczm; L.setSelection(...L.objects.filter(o => ids.includes(o.id))) }, ids)
+  /** Right-click on the first symbol with these selected, and pick Hide (left) or Reveal (right). */
+  const fromMenu = async (option, ...ids) => {
+    await pick(...ids)
+    await clickAt(gm, { x: 800, y: 600 }, { button: 'right' })
+    await until(gm, () => !!document.querySelector('#pczm-context-menu'), null, { timeout: 5000 })
+    const item = gm.locator(`.pczm-menu [data-option="${option}"]`).first()
+    const has = await item.count()
+    if (has) await item.click()
+    await gm.waitForTimeout(scaled(600))
+    return has > 0
+  }
+  /** Wait until the saved flags are these. */
+  const savedAs = (want) => until(gm, ({ ids, want }) => {
+    const s = canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []
+    return JSON.stringify(ids.map(id => s.find(o => o.id === id)?.isRevealed ?? null)) === JSON.stringify(want)
+  }, { ids: trio, want }, { timeout: 5000 })
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+  await savedAs([true, true, false])
+  const m0 = await shownState(gm)
+  const hid = await fromMenu('left', shown1, hidden1)
+  await savedAs([false, true, false])
+  const m1 = await shownState(gm)
+  p.check(hid && same(m1.live, [false, true, false]) && same(m1.saved, [false, true, false]) && m1.records === m0.records + 1 && same(m1.last, [shown1]),
+    "the menu's Hide on a shown and a hidden symbol hides the shown one, saved, as one edit naming only it", { m0, m1 })
+  const hidAgain = await fromMenu('left', shown1, hidden1)
+  const m2 = await shownState(gm)
+  p.check(hidAgain && same(m2, m1), "Hide again, on symbols already hidden, changes nothing and records nothing", { m1, m2 })
+  const shown = await fromMenu('right', shown1, hidden1)
+  await savedAs([true, true, true])
+  const m3 = await shownState(gm)
+  p.check(shown && same(m3.live, [true, true, true]) && m3.records === m2.records + 1 && same(m3.last, [shown1, hidden1].sort()),
+    "the menu's Reveal shows both, as one edit naming both", m3)
+  const shownAgain = await fromMenu('right', shown1, hidden1)
+  const m4 = await shownState(gm)
+  p.check(shownAgain && same(m4, m3), 'Reveal again, on symbols already shown, changes nothing and records nothing', { m3, m4 })
+
+  // Something to redo, which a key press that changes nothing must leave.
+  await gm.evaluate(() => document.activeElement?.blur?.())
+  await gm.keyboard.press('Control+z')
+  await savedAs([false, true, false])
+  const k0 = await shownState(gm)
+  p.check(k0.redo === 1 && k0.records === m4.records - 1, 'Ctrl+Z takes the Reveal back, and it can be redone', k0)
+  await pick(shown1, hidden1)
+  await gm.evaluate(() => document.activeElement?.blur?.())
+  await gm.keyboard.press('h')
+  await gm.waitForTimeout(scaled(600))
+  const k1 = await shownState(gm)
+  const hidUndone = await fromMenu('left', shown1, hidden1)
+  const k2 = await shownState(gm)
+  await pick(shown2)
+  await gm.evaluate(() => document.activeElement?.blur?.())
+  await gm.keyboard.press('r')
+  await gm.waitForTimeout(scaled(600))
+  const k3 = await shownState(gm)
+  p.check(hidUndone && same(k1, k0) && same(k2, k0) && same(k3, k0),
+    'H on hidden symbols, Hide from the menu on them, and R on a shown one change nothing, record nothing and keep the redo', { k0, k1, k2, k3 })
+  await pick(shown2, hidden1)
+  await gm.keyboard.press('h')
+  await savedAs([false, false, false])
+  const k4 = await shownState(gm)
+  p.check(same(k4.live, [false, false, false]) && k4.records === k0.records + 1 && same(k4.last, [shown2]) && k4.redo === 0,
+    'H on a shown and a hidden symbol hides the shown one, as one edit naming only it, and nothing is left to redo', k4)
+  await pick(...trio)
+  await gm.keyboard.press('r')
+  await savedAs([true, true, true])
+  const k5 = await shownState(gm)
+  p.check(same(k5.live, [true, true, true]) && k5.records === k4.records + 1 && same(k5.last, [...trio].sort()),
+    'R on all three shows them, as one edit naming all three', k5)
 } catch (err) {
   await p.threw(err)
 }
