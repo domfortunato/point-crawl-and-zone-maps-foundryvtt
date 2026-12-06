@@ -1,4 +1,5 @@
 import { Zone } from "../objects/zone.js";
+import { templatePath } from "../constants.js";
 
 const { api } = foundry.applications;
 
@@ -74,7 +75,7 @@ export class ContextMenu extends api.HandlebarsApplicationMixin(
 
 	static PARTS = {
 		main: {
-			template: "modules/point-crawl-and-zone-maps/templates/context-menu.hbs"
+			template: templatePath("context-menu")
 		}
 	};
 

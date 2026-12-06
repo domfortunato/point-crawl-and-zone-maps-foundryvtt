@@ -3,6 +3,7 @@ import { ObjectType } from "../classes/object.js";
 import { Tool } from "../classes/tool.js"
 import { Point, PointType, SnapPoint, SnapType, Vec2 } from "../dto.js";
 import { add2, sub2 } from "../helpers/utils.js";
+import { templatePath } from "../constants.js";
 
 const { getTemplate } = foundry.applications.handlebars;
 
@@ -37,7 +38,7 @@ export class BaseIconTool extends Tool {
 
     async _setupOptionsElement() {
         const activation = this.activation;
-        this.optionsTemplate = await getTemplate("modules/point-crawl-and-zone-maps/templates/draw-symbol-tool-options.hbs");
+        this.optionsTemplate = await getTemplate(templatePath("draw-symbol-tool-options"));
         // Deactivated (or activated again) while the template loaded: the bar is not this activation's.
         if (!activation || this.activation !== activation) return;
         this.optionsElement = Tool.makeOptionsBar();

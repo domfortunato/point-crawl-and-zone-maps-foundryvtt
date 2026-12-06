@@ -4,6 +4,7 @@ import { Tool, ToolHotkey } from "../classes/tool.js"
 import { Point, PointType, SnapPoint, SnapType, Vec2 } from "../dto.js";
 import { add2, sub2 } from "../helpers/utils.js";
 import { Text, TextStyle } from "../objects/text.js";
+import { templatePath } from "../constants.js";
 
 const { renderTemplate } = foundry.applications.handlebars;
 
@@ -34,7 +35,7 @@ export class DrawTextTool extends Tool {
         try {
             return await foundry.applications.api.DialogV2.prompt({
                 window: { title: game.i18n.localize(title) },
-                content: await renderTemplate('modules/point-crawl-and-zone-maps/templates/text-entry.hbs', { initial }),
+                content: await renderTemplate(templatePath("text-entry"), { initial }),
                 render: (event, dialog) => {
                     dialog.element.querySelector("textarea").addEventListener("keypress", e => {
                         if (e.key === "Enter" && !e.shiftKey) {

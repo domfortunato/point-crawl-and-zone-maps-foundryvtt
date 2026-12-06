@@ -1,3 +1,5 @@
+import { MODULE_ID, templatePath } from "../constants.js";
+
 const { api } = foundry.applications;
 
 /**
@@ -25,7 +27,7 @@ export class PaletteApp extends api.HandlebarsApplicationMixin(api.ApplicationV2
 
     static PARTS = {
         main: {
-            template: "modules/point-crawl-and-zone-maps/templates/palette.hbs"
+            template: templatePath("palette")
         }
     };
 
@@ -34,11 +36,11 @@ export class PaletteApp extends api.HandlebarsApplicationMixin(api.ApplicationV2
     static closingForSync = false;
 
     static get enabled(): boolean {
-        try { return !!game.settings.get("point-crawl-and-zone-maps", "floatingPalette"); } catch { return false; }
+        try { return !!game.settings.get(MODULE_ID, "floatingPalette"); } catch { return false; }
     }
 
     static get savedPosition(): { left?: number, top?: number } {
-        try { return game.settings.get("point-crawl-and-zone-maps", "palettePosition") ?? {}; } catch { return {}; }
+        try { return game.settings.get(MODULE_ID, "palettePosition") ?? {}; } catch { return {}; }
     }
 
     constructor(options: any = {}) {
@@ -89,7 +91,7 @@ export class PaletteApp extends api.HandlebarsApplicationMixin(api.ApplicationV2
 
     /** Where it was dragged, kept for the next time (a client setting), a moment after the drag. */
     _savePosition = foundry.utils.debounce((left: number, top: number) => {
-        game.settings.set("point-crawl-and-zone-maps", "palettePosition", { left: Math.round(left), top: Math.round(top) });
+        game.settings.set(MODULE_ID, "palettePosition", { left: Math.round(left), top: Math.round(top) });
     }, 300);
 
     _onPosition(position: any) {
@@ -110,7 +112,7 @@ export class PaletteApp extends api.HandlebarsApplicationMixin(api.ApplicationV2
     _onClose(options: any) {
         super._onClose?.(options);
         if (PaletteApp.instance === this) PaletteApp.instance = null;
-        if (!PaletteApp.closingForSync && PaletteApp.enabled) game.settings.set("point-crawl-and-zone-maps", "floatingPalette", false);
+        if (!PaletteApp.closingForSync && PaletteApp.enabled) game.settings.set(MODULE_ID, "floatingPalette", false);
         document.body.classList.remove("pczm-palette-on");
     }
 

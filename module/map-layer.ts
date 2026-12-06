@@ -22,6 +22,7 @@ import { Zone } from "./objects/zone.js";
 import { DocumentLinks } from "./classes/links.js";
 import { TravelRoutes } from "./classes/routes.js";
 import { MapClipboard } from "./classes/clipboard.js";
+import { FLAG_MAP, FLAG_OBJECTS, MODULE_ID } from "./constants.js";
 
 const { layers } = foundry.canvas;
 
@@ -324,9 +325,9 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
         // Another user's save: take in the objects it names. This client's own saves are already on
         // its canvas, and so are any of its edits still on their way to the server.
         Hooks.on("updateScene", (obj, updates, options, userId) => {
-            if (updates.flags?.["point-crawl-and-zone-maps"]) MapLayer._announceChanges(obj, updates.flags["point-crawl-and-zone-maps"], userId);
-            if (obj === canvas.scene && updates.flags?.["point-crawl-and-zone-maps"] && userId !== game.user.id) {
-                this._mergeRemote(updates.flags["point-crawl-and-zone-maps"]);
+            if (updates.flags?.[MODULE_ID]) MapLayer._announceChanges(obj, updates.flags[MODULE_ID], userId);
+            if (obj === canvas.scene && updates.flags?.[MODULE_ID] && userId !== game.user.id) {
+                this._mergeRemote(updates.flags[MODULE_ID]);
             }
         });
 
@@ -374,7 +375,7 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
             return cls ? cls.moveData(o, move) : o;
         });
         // Only the points move, and every object's keys stay the same, so a plain merge is exact.
-        for (const o of objects) foundry.utils.setProperty(changed, `flags.point-crawl-and-zone-maps.objects.${o.id}`, o);
+        for (const o of objects) foundry.utils.setProperty(changed, `${FLAG_OBJECTS}.${o.id}`, o);
     }
 
     /**
@@ -384,7 +385,7 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
      * objects from different Gamemasters. Settings saved before anything is drawn leave only `map`.
      */
     static readFlag(scene: any): LayerData | undefined {
-        const flag = scene?.flags?.["point-crawl-and-zone-maps"];
+        const flag = scene?.flags?.[MODULE_ID];
         if (!flag?.objects && !flag?.map) return undefined;
         const objects = Object.entries((flag.objects ?? {}) as Record<string, ObjectData>)
             .filter(([key, o]) => MapLayer.isObjectEntry(key, o))
@@ -405,8 +406,8 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
     /** Deletions for every entry of a Scene's `flags.point-crawl-and-zone-maps.objects` that is not an object. */
     static strayDeletions(scene: any): Record<string, any> {
         const update: Record<string, any> = {};
-        for (const [key, o] of Object.entries(scene?.flags?.["point-crawl-and-zone-maps"]?.objects ?? {})) {
-            if (!MapLayer.isObjectEntry(key, o)) Object.assign(update, MapLayer._deletion("flags.point-crawl-and-zone-maps.objects", key));
+        for (const [key, o] of Object.entries(scene?.flags?.[MODULE_ID]?.objects ?? {})) {
+            if (!MapLayer.isObjectEntry(key, o)) Object.assign(update, MapLayer._deletion(FLAG_OBJECTS, key));
         }
         return update;
     }
@@ -422,12 +423,12 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
         for (const o of to.objects) {
             const was = before.get(o.id);
             before.delete(o.id);
-            if (!was || JSON.stringify(was) !== JSON.stringify(o)) update[`flags.point-crawl-and-zone-maps.objects.${o.id}`] = o;
+            if (!was || JSON.stringify(was) !== JSON.stringify(o)) update[`${FLAG_OBJECTS}.${o.id}`] = o;
         }
-        for (const id of before.keys()) Object.assign(update, MapLayer._deletion("flags.point-crawl-and-zone-maps.objects", id));
+        for (const id of before.keys()) Object.assign(update, MapLayer._deletion(FLAG_OBJECTS, id));
         const settings = MapLayer.settingsOf(to);
         const oldSettings = from && MapLayer.settingsOf(from);
-        if (JSON.stringify(settings) !== JSON.stringify(oldSettings)) update["flags.point-crawl-and-zone-maps.map"] = settings;
+        if (JSON.stringify(settings) !== JSON.stringify(oldSettings)) update[FLAG_MAP] = settings;
         return Object.keys(update).length ? update : null;
     }
 
@@ -659,7 +660,7 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
     /** The groups this user hides and locks (a client setting). */
     get groups(): { hidden: string[], locked: string[] } {
         let value: any;
-        try { value = game.settings.get("point-crawl-and-zone-maps", "groups"); } catch { value = null; }
+        try { value = game.settings.get(MODULE_ID, "groups"); } catch { value = null; }
         const list = (v: any) => Array.isArray(v) ? v.filter((g: any) => MapLayer.Groups.includes(g)) : [];
         return { hidden: list(value?.hidden), locked: list(value?.locked) };
     }
@@ -680,7 +681,7 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
         const groups = this.groups;
         const list = new Set(groups[kind]);
         if (on) list.add(group); else list.delete(group);
-        await game.settings.set("point-crawl-and-zone-maps", "groups", { ...groups, [kind]: [...list] });
+        await game.settings.set(MODULE_ID, "groups", { ...groups, [kind]: [...list] });
     }
 
     /** The groups changed: what can no longer be picked is deselected, and the map drawn again. */
@@ -1741,7 +1742,7 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
      * Their save reached this canvas first and this one's was put on top of it, so take the Scene's.
      */
     _takeSavedVersions(update: Record<string, any>) {
-        const prefix = "flags.point-crawl-and-zone-maps.objects.";
+        const prefix = `${FLAG_OBJECTS}.`;
         const ids = Object.keys(update).filter(k => k.startsWith(prefix)).map(k => k.slice(prefix.length));
         if (!ids.length) return;
         const saved = new Map((MapLayer.readFlag(canvas.scene)?.objects ?? []).map(o => [o.id, o]));

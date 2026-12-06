@@ -4,6 +4,7 @@ import { AdjustmentPoint, Vec2 } from "../dto.js";
 import { add2, compareDistance, length2, sub2 } from "../helpers/utils.js";
 import { Area } from "../objects/area.js";
 import { AdjustTool } from "./adjust-tool.js";
+import { templatePath } from "../constants.js";
 
 const { getTemplate } = foundry.applications.handlebars;
 
@@ -42,7 +43,7 @@ export class DrawAreaTool extends Tool {
 
     async _setupOptionsElement() {
         const activation = this.activation;
-        this.optionsTemplate = await getTemplate("modules/point-crawl-and-zone-maps/templates/draw-area-tool-options.hbs");
+        this.optionsTemplate = await getTemplate(templatePath("draw-area-tool-options"));
         // Deactivated (or activated again) while the template loaded: the bar is not this activation's.
         if (!activation || this.activation !== activation) return;
         this.optionsElement = Tool.makeOptionsBar();

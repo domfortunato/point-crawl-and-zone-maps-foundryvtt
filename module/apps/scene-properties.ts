@@ -1,3 +1,5 @@
+import { templatePath } from "../constants.js";
+
 const { api } = foundry.applications;
 
 export class ScenePropertiesApp extends api.HandlebarsApplicationMixin(
@@ -18,7 +20,7 @@ export class ScenePropertiesApp extends api.HandlebarsApplicationMixin(
 
 	static PARTS = {
 		main: {
-			template: "modules/point-crawl-and-zone-maps/templates/scene-properties.hbs"
+			template: templatePath("scene-properties")
 		}
 	};
 

@@ -1,0 +1,17 @@
+/**
+ * The package id and the paths built from it. A leaf: it imports nothing, so any module may import
+ * it without making an import cycle. Every string here is part of saved data or a served URL and
+ * must stay byte-identical.
+ */
+export const MODULE_ID = "point-crawl-and-zone-maps";
+/** Update keys of the save format: `flags.<id>.objects` (one entry per object id) and `flags.<id>.map`. */
+export const FLAG_OBJECTS = `flags.${MODULE_ID}.objects`;
+export const FLAG_MAP = `flags.${MODULE_ID}.map`;
+/** A template's path: templatePath("export") is "modules/<id>/templates/export.hbs". */
+export function templatePath(name: string): string {
+    return `modules/${MODULE_ID}/templates/${name}.hbs`;
+}
+/** An asset's path: assetPath("lines/dotted.svg") is "modules/<id>/assets/lines/dotted.svg". */
+export function assetPath(rel: string): string {
+    return `modules/${MODULE_ID}/assets/${rel}`;
+}

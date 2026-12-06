@@ -1,3 +1,5 @@
+import { templatePath } from "../constants.js";
+
 const { api } = foundry.applications;
 
 type Rect = { x: number, y: number, width: number, height: number };
@@ -30,7 +32,7 @@ export class ExportApp extends api.HandlebarsApplicationMixin(api.ApplicationV2)
 
     static PARTS = {
         main: {
-            template: "modules/point-crawl-and-zone-maps/templates/export.hbs"
+            template: templatePath("export")
         }
     };
 
