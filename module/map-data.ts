@@ -1,0 +1,193 @@
+import { ObjectType } from "./classes/object.js";
+import type { ObjectData } from "./classes/object.js";
+import type { Vec2 } from "./dto.js";
+import { FLAG_MAP, FLAG_OBJECTS, MODULE_ID } from "./constants.js";
+
+/*
+ * The save format: a map as a Scene holds it, read, compared and turned into updates. Needs no
+ * canvas. MapLayer keeps a static method for each of these (MapLayer.readFlag and the rest), which
+ * the API, probes and other packages call.
+ */
+
+export interface LayerData {
+    objects: ObjectData[];
+    // The content color, "#rrggbb". Maps saved before it existed have only isLightMode.
+    color?: string;
+    // Saved beside the color as its nearest of white (true) and black, for builds that know only those.
+    isLightMode?: boolean;
+    symbolScale?: number;
+    labelFont?: string;
+    /** The halo behind symbols and labels: true when on, null when off. */
+    halo?: boolean | null;
+    /** The halo's color, "#rrggbb", or null for the content color's opposite. */
+    haloColor?: string | null;
+    /** The theme last picked (a CONFIG.pczm.themes key), or null for none. */
+    theme?: string | null;
+}
+
+/** The settings part of a map as settingsOf writes it (flags.point-crawl-and-zone-maps.map). */
+export interface MapSettings {
+    color: string;
+    isLightMode: boolean;
+    symbolScale: number | undefined;
+    labelFont: string | undefined;
+    halo: true | null;
+    haloColor: string | null;
+    theme: string | null;
+}
+
+export const DEFAULT_COLOR = "#000000";
+
+/** A saved map's color: its own, or, saved before there was one, the black or white it had. */
+export function colorOf(data: { color?: string, isLightMode?: boolean } | undefined): string {
+    const c = data?.color;
+    if (typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c)) return c.toLowerCase();
+    return data?.isLightMode ? "#ffffff" : DEFAULT_COLOR;
+}
+
+/** Whether a color is nearer white than black, by its luma. */
+export function isLight(color: string): boolean {
+    const [r, g, b] = foundry.utils.Color.from(color).rgb;
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.5;
+}
+
+/** A saved halo color, or null (automatic) when there is none or it is not a color. */
+export function haloColorOf(c: any): string | null {
+    return typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c) ? c.toLowerCase() : null;
+}
+
+/** The settings part of a map, as it is saved in flags.point-crawl-and-zone-maps.map. */
+export function settingsOf(data: { color?: string, isLightMode?: boolean, symbolScale?: number, labelFont?: string, halo?: boolean | null, haloColor?: string | null, theme?: string | null } | undefined): MapSettings {
+    const color = colorOf(data);
+    return {
+        color, isLightMode: isLight(color), symbolScale: data?.symbolScale, labelFont: data?.labelFont,
+        halo: data?.halo ? true : null,
+        haloColor: haloColorOf(data?.haloColor),
+        theme: typeof data?.theme === "string" && data.theme ? data.theme : null
+    };
+}
+
+/**
+ * preUpdateScene: when a Scene is resized with autoReposition (its config window sets it when
+ * the Scene has a background), core moves every placeable to keep its place on the background.
+ * Move the map the same way, in the same update; it used to stay put and slide off its places.
+ * Runs after core's own _preUpdate, so the transform is core's: scale by the size change, then
+ * offset to the new Scene rectangle.
+ */
+export function onPreUpdateScene(scene: any, changed: any, options: any) {
+    if (!options?.autoReposition) return;
+    const data = readFlag(scene);
+    if (!data?.objects?.length) return;
+
+    const dims: Record<string, any> = {};
+    for (const key of ["width", "height", "padding", "shiftX", "shiftY", "grid"]) {
+        if (key in changed) dims[key] = foundry.utils.deepClone(changed[key]);
+    }
+    const updated = scene.clone(dims);
+    const sx = updated.width / scene.width;
+    const sy = updated.height / scene.height;
+    const ox = updated.dimensions.sceneX - sx * scene.dimensions.sceneX;
+    const oy = updated.dimensions.sceneY - sy * scene.dimensions.sceneY;
+    if (![sx, sy, ox, oy].every(Number.isFinite) || (sx === 1 && sy === 1 && ox === 0 && oy === 0)) return;
+
+    const move = ([x, y]: Vec2): Vec2 => [x * sx + ox, y * sy + oy];
+    const objects = data.objects.map(o => {
+        const cls = CONFIG.pczm.objectTypes[o?.type];
+        return cls ? cls.moveData(o, move) : o;
+    });
+    // Only the points move, and every object's keys stay the same, so a plain merge is exact.
+    for (const o of objects) foundry.utils.setProperty(changed, `${FLAG_OBJECTS}.${o.id}`, o);
+}
+
+/**
+ * The map saved on a Scene, sorted for drawing, or undefined when it has none.
+ * `flags.point-crawl-and-zone-maps.objects` holds each object under its own id and `flags.point-crawl-and-zone-maps.map` the
+ * settings, so a save sends only the objects it changed and the server merges saves of different
+ * objects from different Gamemasters. Settings saved before anything is drawn leave only `map`.
+ */
+export function readFlag(scene: any): LayerData | undefined {
+    const flag = scene?.flags?.[MODULE_ID];
+    if (!flag?.objects && !flag?.map) return undefined;
+    const objects = Object.entries((flag.objects ?? {}) as Record<string, ObjectData>)
+        .filter(([key, o]) => isObjectEntry(key, o))
+        .map(([, o]) => o)
+        .sort(compareSort);
+    return { ...(flag.map ?? {}), objects };
+}
+
+/**
+ * Whether an entry of `flags.point-crawl-and-zone-maps.objects` is an object: it has a type and is filed under its
+ * own id. An edit merged into a key another Gamemaster's save had just deleted leaves only the
+ * edited keys there, with neither.
+ */
+export function isObjectEntry(key: string, o: any): boolean {
+    return !!o && typeof o === "object" && typeof o.type === "string" && o.id === key;
+}
+
+/** Deletions for every entry of a Scene's `flags.point-crawl-and-zone-maps.objects` that is not an object. */
+export function strayDeletions(scene: any): Record<string, any> {
+    const update: Record<string, any> = {};
+    for (const [key, o] of Object.entries(scene?.flags?.[MODULE_ID]?.objects ?? {})) {
+        if (!isObjectEntry(key, o)) Object.assign(update, deletion(FLAG_OBJECTS, key));
+    }
+    return update;
+}
+
+export function compareSort(a: { sort?: number, id: string }, b: { sort?: number, id: string }): number {
+    return ((a.sort ?? 0) - (b.sort ?? 0)) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+}
+
+/** The update that takes a Scene's map from one state to the next, or null when nothing differs. */
+export function flagUpdate(from: LayerData | undefined, to: LayerData): Record<string, any> | null {
+    const update: Record<string, any> = {};
+    const before = new Map((from?.objects ?? []).map(o => [o.id, o]));
+    for (const o of to.objects) {
+        const was = before.get(o.id);
+        before.delete(o.id);
+        if (!was || JSON.stringify(was) !== JSON.stringify(o)) update[`${FLAG_OBJECTS}.${o.id}`] = o;
+    }
+    for (const id of before.keys()) Object.assign(update, deletion(FLAG_OBJECTS, id));
+    const settings = settingsOf(to);
+    const oldSettings = from && settingsOf(from);
+    if (JSON.stringify(settings) !== JSON.stringify(oldSettings)) update[FLAG_MAP] = settings;
+    return Object.keys(update).length ? update : null;
+}
+
+/** Remove a key in an update (Foundry 14's ForcedDeletion operator). */
+export function deletion(parent: string, key: string): Record<string, any> {
+    return { [`${parent}.${key}`]: new foundry.data.operators.ForcedDeletion() };
+}
+
+/**
+ * pczmObjectsChanged (scene, { changed, deleted, settings, userId }) for every save of a map, by
+ * any user, on any Scene: the ids of the objects saved and of those removed, and whether the map's
+ * settings were saved. A map replaced or removed whole names every object.
+ */
+export function announceChanges(scene: any, changes: any, userId: string) {
+    const saved = readFlag(scene);
+    const present = new Set((saved?.objects ?? []).map(o => o.id));
+    const whole = !changes.objects && !changes.map;
+    const named = whole ? [...present] : Object.keys(changes.objects ?? {}).map(k => k.replace(/^-=/, ""));
+    Hooks.callAll("pczmObjectsChanged", scene, {
+        changed: named.filter(id => present.has(id)),
+        deleted: named.filter(id => !present.has(id)),
+        settings: "map" in changes || whole,
+        userId
+    });
+}
+
+/**
+ * Objects from their saved data, in drawing order, with their links resolved by id. Needs no
+ * canvas, so the API builds a Scene's map with it whether the Scene is viewed or not.
+ */
+export function buildObjects(data: ObjectData[]): ObjectType[] {
+    const sorted = [...data]
+        .map((o, i) => ({ ...o, sort: o?.sort ?? i }))
+        .sort(compareSort);
+    const objectEntries: [ObjectType, ObjectData][] = sorted.map(o => [ObjectType.create(o), o]);
+    // A link to an object of a type this build does not know is kept, and drawn at the point
+    // saved with it (UnknownObject gives no point of its own).
+    const objectMap = Object.fromEntries(objectEntries.map(([obj]) => [obj.id, obj]));
+    objectEntries.forEach(([obj, data]) => obj.deserialize(data, objectMap));
+    return objectEntries.map(o => o[0]);
+}
