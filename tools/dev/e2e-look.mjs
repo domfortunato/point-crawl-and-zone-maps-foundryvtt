@@ -216,6 +216,18 @@ try {
   const h3 = (await records(gm)).length
   p.check(k3.plain.saved === 'pass' && k3.town.saved === 'minor-site' && k3.left.saved === 'elevation-left' && k3.right.saved === 'elevation-right' && h3 === h2,
     'D with no elevation waypoint selected changes nothing and records no edit', { k3, before: h2, after: h3 })
+  // On this layer a D keydown stays with this module: its binding takes it, so core's movement does not see
+  // it. With D down, a selected elevation waypoint turns while core's move keys stay without 'right'. (The
+  // auto-repeats of a key held longer do reach core, as before: the binding does not take repeats.)
+  await selectIds(gm, [rev.left])
+  await gm.evaluate(() => document.activeElement?.blur?.())
+  await gm.keyboard.down('d')
+  const held = await until(gm, (id) => (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).find(o => o.id === id)?.symbol === 'elevation-right', rev.left, { timeout: 5000 })
+  const moveKeys = await gm.evaluate(() => [...game.keyboard.moveKeys])
+  await gm.keyboard.up('d')
+  p.check(!!held && !moveKeys.includes('right'), 'on this layer a D keydown stays with this module: it turns the waypoint and core sees no move', { held: !!held, moveKeys })
+  await gm.keyboard.press('Control+z')
+  await until(gm, (id) => (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).find(o => o.id === id)?.symbol === 'elevation-left', rev.left, { timeout: 5000 })
   // Off this layer D is core's (token movement): this module's binding lets it through.
   await gm.evaluate(() => ui.controls.activate({ control: 'tokens' }))
   await gm.waitForTimeout(scaled(400))
