@@ -11,6 +11,8 @@
 // - A box selection begun while the save of the move before it is still unanswered moves nothing.
 // - After a drag cut short (Delete), the line tool draws no stroke on to the pointer and the adjust
 //   tool shows every point again.
+// - A hotkey the active tool does nothing with (R in the line tool) leaves the drag alone: the stroke
+//   is drawn.
 import { at, clickAt, dragThrough, probe, probeScene, reload, scaled, screenAt, sweep, tool, until, viewScene, writeLabel } from './lib.mjs'
 
 const p = probe('dev:edit', { watchdogMs: 300000 })
@@ -294,6 +296,24 @@ try {
   await page.waitForTimeout(scaled(300))
   const lineCut = await page.evaluate(() => ({ stroke: canvas.pczm.tools.drawLine.stroke ?? null, preview: canvas.pczm.preview?.children?.length ?? 0 }))
   p.check(lineCut.stroke === null && lineCut.preview === 0, 'after a stroke cut short by Delete, the line tool draws nothing on to the pointer', lineCut)
+
+  // R half-way through a stroke: the line tool does nothing with R, so the stroke goes on and is drawn.
+  // Only a key the active tool edits on cancels a drag.
+  const shownCount = () => page.evaluate(() => canvas.pczm.objects.length)
+  const k0 = { shown: await shownCount(), saved: await savedCount(page) }
+  const ks = await screenAt(page, await at(page, 0.15, 0.85))
+  await page.evaluate(() => document.activeElement?.blur?.())
+  await page.mouse.move(ks.x, ks.y)
+  await page.mouse.down()
+  await page.mouse.move(ks.x + 60, ks.y - 20, { steps: 6 })
+  await page.keyboard.press('r')
+  await page.waitForTimeout(scaled(300))
+  await page.mouse.move(ks.x + 120, ks.y - 40, { steps: 6 })
+  await page.mouse.up()
+  const strokeSaved = await until(page, (n) => (canvas.pczm.constructor.readFlag(canvas.scene)?.objects?.length ?? 0) > n, k0.saved, { timeout: 5000 }).catch(() => false)
+  const k1 = { shown: await shownCount(), saved: await savedCount(page) }
+  p.check(!!strokeSaved && k1.shown === k0.shown + 1 && k1.saved === k0.saved + 1,
+    'R half-way through a stroke of the line tool, which does nothing with R, leaves the stroke going: the line is drawn', { k0, k1 })
 
   // The adjust tool, a point's move cut short by Delete half-way: the move's state goes with it.
   const D4 = { x: b1.canvas?.[0] ?? D3.x, y: b1.canvas?.[1] ?? D3.y }

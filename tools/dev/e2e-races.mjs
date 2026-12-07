@@ -9,7 +9,8 @@
 // - This client's own saves answered only after the same Scene, drawn again, was read: the layer's
 //   saves made before the redraw, and an API edit made while the map was not loaded (saved straight
 //   to the Scene), are each taken in by the canvas once answered. But not over a newer save of the
-//   same object made since: the canvas keeps the newer one, as the Scene does.
+//   same object made since: the canvas keeps the newer one, as the Scene does. Nor when such a save is
+//   answered during a drag, and so taken in after the drop, which saved the same object again.
 import { dragThrough, moduleWarnings, probe, probeScene, scaled, sweep, tool, until } from './lib.mjs'
 
 const p = probe('dev:races', { watchdogMs: 300000 })
@@ -279,6 +280,100 @@ try {
   p.check(newer.held === 1 && newer.read === true, 'the redraw read the Scene while the older save was still unanswered (the symbol still shown)', newer)
   p.check(newer.saved.x?.shown === true && newer.saved.x?.size === 2 && newer.shown?.shown === true && newer.shown?.size === 2,
     'an older save of a symbol, answered after a newer save of it was sent, leaves the canvas showing the newer symbol, as the Scene does', newer)
+
+  // 6. A save of this client's made before such a redraw (a symbol hidden), answered during a drag, and
+  // so taken in only once the drag is dropped. The drop, as the adjust tool's, saves the same symbol
+  // (it grown) without waiting for the save, then takes in the saves deferred during the drag; one
+  // more save is queued behind (a second symbol grown). The deferred save is older than the drop's,
+  // which the server puts over it: it must not put the symbol back on the canvas, at the drop or after.
+  const dropped = await gm.evaluate(async ({ api }) => {
+    const a = eval(api)
+    const layer = canvas.pczm
+    const L = layer.constructor
+    const scene = canvas.scene
+    const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms))
+    const sr = canvas.dimensions.sceneRect
+    const [x, y] = await a.add([
+      a.symbol({ x: sr.x + 400, y: sr.y + 1700, symbol: 'major-settlement' }),
+      a.symbol({ x: sr.x + 800, y: sr.y + 1700, symbol: 'major-settlement' })
+    ])
+    const out = { x, y }
+    const held = []
+    const update = scene.update
+    scene.update = function (data, options) {
+      if (!Object.keys(data ?? {}).some(k => k.startsWith('flags.point-crawl-and-zone-maps'))) return update.call(this, data, options)
+      return new Promise((resolve, reject) => { held.push(() => update.call(this, data, options).then(resolve, reject)) })
+    }
+    const symbolOf = (id) => {
+      const o = layer.objects.find(v => v.id === id)
+      return o ? { shown: o.isRevealed, size: o.size } : null
+    }
+    let releaseDraw = null
+    try {
+      layer.objects.find(o => o.id === x).isRevealed = false
+      layer.redraw()
+      layer.registerHistory()
+      const loaded = layer._texturesLoaded.bind(layer)
+      layer._texturesLoaded = async () => {
+        await new Promise(resolve => { releaseDraw = resolve })
+        delete layer._texturesLoaded
+        return loaded()
+      }
+      const drawing = canvas.draw(scene)
+      const t0 = Date.now()
+      while ((!releaseDraw || held.length < 1) && Date.now() - t0 < 20000) await sleep(50)
+      out.held = held.length
+      if (releaseDraw) releaseDraw()
+      await drawing
+      out.read = layer.objects.find(o => o.id === x)?.isRevealed
+      // A drag under way, and the older save answered in the middle of it.
+      layer.interactionData = { screenOrigin: { x: 0, y: 0 }, origin: { x: 0, y: 0 }, destination: { x: 0, y: 0 }, isDragging: true }
+      const older = held.shift()
+      if (older) await older()
+      await sleep(200)
+      out.duringDrag = { x: symbolOf(x), deferred: layer.store.deferredMerges.length }
+      // The drop.
+      layer.objects.find(o => o.id === x).size = 2
+      layer.redraw()
+      layer.registerHistory()
+      layer.interactionData = undefined
+      layer._flushMerges()
+      out.atDrop = symbolOf(x)
+      layer.objects.find(o => o.id === y).size = 2
+      layer.redraw()
+      layer.registerHistory()
+    } finally {
+      if (layer.interactionData?.isDragging) {
+        layer.interactionData = undefined
+        layer._flushMerges()
+      }
+      delete scene.update
+      if (releaseDraw) releaseDraw()
+      else delete layer._texturesLoaded
+      for (const go of held.splice(0)) go()
+    }
+    const savedNow = () => {
+      const f = L.readFlag(scene)
+      const o = f?.objects?.find(v => v.id === x)
+      const q = f?.objects?.find(v => v.id === y)
+      return { x: o ? { shown: o.isRevealed, size: o.size } : null, y: q ? { size: q.size } : null }
+    }
+    const t2 = Date.now()
+    out.saved = savedNow()
+    while (!(out.saved.x?.size === 2 && out.saved.y?.size === 2) && Date.now() - t2 < 15000) {
+      await sleep(50)
+      out.saved = savedNow()
+    }
+    await sleep(500)
+    out.shown = symbolOf(x)
+    return out
+  }, { api: API })
+  p.check(dropped.held === 1 && dropped.read === true && dropped.duringDrag?.deferred > 0 && dropped.duringDrag?.x?.shown === true,
+    'the older save was answered during the drag, after the redraw read the Scene, and held back until the drop', dropped)
+  p.check(dropped.atDrop?.shown === true && dropped.atDrop?.size === 2,
+    'when the drop takes in the older save that came in during the drag, the canvas keeps the dropped symbol', dropped)
+  p.check(dropped.saved.x?.shown === true && dropped.saved.x?.size === 2 && dropped.shown?.shown === true && dropped.shown?.size === 2,
+    'once every save is answered, the canvas shows the dropped symbol, as the Scene does', dropped)
 
   p.check(moduleWarnings(p.warnings).length === 0, 'no deprecation warning from this module in the whole probe', moduleWarnings(p.warnings))
 } catch (err) {

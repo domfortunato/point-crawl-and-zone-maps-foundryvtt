@@ -2,7 +2,8 @@
 // dev:corners: an area drawn corner by corner. With the area tool, a click on empty map places the
 // first corner and each click the next, with a preview to the pointer; a double-click, Enter or a click
 // on the first corner finishes (3 corners at least), even a double-click whose second press slips a
-// few pixels; Backspace takes back a corner; Escape cancels.
+// few pixels, and an API edit made while that press is held goes on once it is let go; Backspace takes
+// back a corner; Escape cancels.
 // A drag still draws a rectangle, and an existing area's corners are edited as before.
 import { clickAt, dragThrough, moduleWarnings, probe, probeScene, reload, scaled, screenAt, sweep, tool, until, viewScene } from './lib.mjs'
 
@@ -119,7 +120,8 @@ try {
   p.check(JSON.stringify(kept) === JSON.stringify(trapezoid), 'the trapezoid is the same after a reload', kept)
 
   // A double-click on the last corner whose second press slips 6 px before it is let go: still the
-  // double-click that finishes the shape, with no extra corner.
+  // double-click that finishes the shape, with no extra corner. An API edit made while the slipped
+  // press is held waits for it, and goes on once it is let go.
   await gm.addStyleTag({ content: '#pause { display: none !important; }' })
   await tool(gm, 'drawArea')
   await gm.waitForTimeout(scaled(300))
@@ -128,15 +130,35 @@ try {
   const square = [[2450, 1050], [2850, 1050], [2850, 1450], [2450, 1450]]
   await clicks(gm, square.slice(0, 3).map(([x, y]) => ({ x, y })))
   const ws = await screenAt(gm, { x: square[3][0], y: square[3][1] })
+  // The double click's window is 250 ms of real time, and the API call below takes some of it: the
+  // first click is kept as the last one, its timer stopped, until the second is let go.
+  await gm.evaluate(() => canvas.stage.once('mouseup', () => { window.__pczmClick = canvas.pczm.pointer.lastInteractionData }))
   await gm.mouse.move(ws.x, ws.y)
   await gm.mouse.down()
   await gm.mouse.up()
+  const held = await gm.evaluate(() => {
+    const click = window.__pczmClick
+    if (!click) return false
+    clearTimeout(click.timer)
+    canvas.pczm.pointer.lastInteractionData = click
+    return true
+  })
   await gm.mouse.down()
   await gm.mouse.move(ws.x + 6, ws.y + 2, { steps: 3 })
+  const waiting = await gm.evaluate(() => {
+    const api = game.modules.get('point-crawl-and-zone-maps').api
+    const sr = canvas.dimensions.sceneRect
+    window.__pczmSlipEdit = 'waiting'
+    api.add(api.symbol({ x: sr.x + 300, y: sr.y + 300 })).then(() => { window.__pczmSlipEdit = 'done' }, err => { window.__pczmSlipEdit = String(err?.message ?? err) })
+    return canvas.pczm.interactionData?.isDragging === true
+  })
   await gm.mouse.up()
   const slipped = await newArea(gm, n)
+  const slipEdit = await until(gm, () => window.__pczmSlipEdit !== 'waiting' && window.__pczmSlipEdit, null, { timeout: 8000 }).catch(() => 'waiting')
   p.check(!!slipped && JSON.stringify(round(slipped.points)) === JSON.stringify(square),
     'a double-click whose second press slips 6 px before it is let go still finishes the shape, with no corner added', slipped && round(slipped.points))
+  p.check(held && waiting && slipEdit === 'done',
+    'an API edit made while the slipped press is held goes on once it is let go', { held, waiting, slipEdit })
 
   p.check(moduleWarnings(p.warnings).length === 0, 'no deprecation warning from this module in the whole probe', moduleWarnings(p.warnings))
 } catch (err) {
