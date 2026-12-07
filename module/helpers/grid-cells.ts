@@ -18,6 +18,12 @@ export interface GridSnapshot {
 
 /** The most cells a grid area or zone may have. */
 export const MAX_CELLS = 10000;
+/**
+ * The most cells of a new grid one resample looks at: well over what MAX_CELLS cells of any shape need
+ * (each cell's corners bound the cells looked at for it), so only a saved cell far too big for its grid
+ * reaches it, as it would otherwise freeze the client working through it.
+ */
+const MAX_VISITS = MAX_CELLS * 8;
 
 /** The snapshot of a grid (a Scene's, or the canvas's), or null when it is gridless or unreadable. */
 export function snapshotOf(grid: any): GridSnapshot | null {
@@ -111,7 +117,8 @@ export function translateCells(cells: Cell[], s: GridSnapshot, from: Cell, to: C
  * through `unmap` (the inverse of how the map moved, the identity when it did not), falls in one of the
  * cells. `map` takes a point of s0 forward: each cell's corners bound the cells of s1 looked at for it,
  * so the work goes with the number of cells, however far apart they are. Null when s1 needs more than
- * MAX_CELLS of them: nothing is cut short.
+ * MAX_CELLS of them, or when more than MAX_VISITS cells of s1 had to be looked at (a saved cell far
+ * too big for its grid, which only crafted data has): nothing is cut short.
  */
 export function resampleCells(cells: Cell[], s0: GridSnapshot, s1: GridSnapshot,
     map: (pt: Vec2) => Vec2 = pt => pt, unmap: (pt: Vec2) => Vec2 = pt => pt): Cell[] | null {
@@ -120,6 +127,7 @@ export function resampleCells(cells: Cell[], s0: GridSnapshot, s1: GridSnapshot,
     const have = new Set(cells.map(([i, j]) => cellKey(i, j)));
     const seen = new Set<string>();
     const out: Cell[] = [];
+    let visits = 0;
     for (const [ci, cj] of cells) {
         let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
         for (const v of g0.getVertices({ i: ci, j: cj })) {
@@ -131,6 +139,7 @@ export function resampleCells(cells: Cell[], s0: GridSnapshot, s1: GridSnapshot,
             for (let j = j0 - 1; j <= j1; j++) {
                 const k = cellKey(i, j);
                 if (seen.has(k)) continue;
+                if (++visits > MAX_VISITS) return null;
                 seen.add(k);
                 const c = g1.getCenterPoint({ i, j });
                 const [x, y] = unmap([c.x, c.y]);

@@ -2,7 +2,7 @@ import { ObjectType } from "./classes/object.js";
 import type { ObjectData } from "./classes/object.js";
 import type { Vec2 } from "./dto.js";
 import { FLAG_MAP, FLAG_OBJECTS, MODULE_ID } from "./constants.js";
-import { MAX_CELLS, normalizeCells, readSnapshot, sameGrid, snapshotOf } from "./helpers/grid-cells.js";
+import { MAX_CELLS, normalizeCells, readSnapshot, snapshotOf } from "./helpers/grid-cells.js";
 
 /*
  * The save format: a map as a Scene holds it, read, compared and turned into updates. Needs no
@@ -103,13 +103,15 @@ export function onPreUpdateScene(scene: any, changed: any, options: any) {
 
     const move = ([x, y]: Vec2): Vec2 => [x * sx + ox, y * sy + oy];
     const unmap = ([x, y]: Vec2): Vec2 => [(x - ox) / sx, (y - oy) / sy];
-    // Grid areas and zones: moved by whole cells when the Scene only moved on its grid; otherwise put
-    // on the Scene's new grid, covering the ground they covered, unless that takes more cells than one
-    // may have: then moved by whole cells on their own grid (the grid notice then counts them).
+    // Grid areas and zones: moved by whole cells on their own grid when the Scene only moved (a grid
+    // size change moves it when its padding, whole cells, comes out different: they keep their grid as
+    // after any grid change, and the grid notice counts them). When it was scaled, put on the Scene's
+    // new grid, covering the ground they covered, unless that takes more cells than one may have: then
+    // moved by whole cells on their own grid too.
     const grid = snapshotOf(updated.grid);
     const objects = data.objects.map(o => {
         const cls = CONFIG.pczm.objectTypes[o?.type];
-        if (cls?.resampleData && grid && !(sx === 1 && sy === 1 && sameGrid(readSnapshot((o as any).grid), grid))) {
+        if (cls?.resampleData && grid && (sx !== 1 || sy !== 1)) {
             const next = cls.resampleData(o, grid, move, unmap);
             if (next) return next;
         }
