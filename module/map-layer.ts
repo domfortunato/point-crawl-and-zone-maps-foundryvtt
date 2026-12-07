@@ -942,11 +942,7 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
     static prepareSceneControls(): any {
         // A Gamemaster, or a player picked in the editors setting while a Gamemaster is online (classes/access.ts).
         if (MapAccess.toolsAvailable()) {
-            const gm = game.user.isGM;
-            const tools = toolControls();
-            // The image tool picks files: only for those who may browse them.
-            if (!gm && !game.user.hasPermission("FILES_BROWSE")) delete tools.drawImage;
-            return {
+            const control = {
                 name: "pczm",
                 // After core's controls (0 to 8 in v14). Unset, core's sort compared against
                 // undefined (NaN), so where Point Crawl and Zone Maps landed was left to the sort.
@@ -962,13 +958,13 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
                     }
                 },
                 tools: {
-                    ...tools,
+                    ...toolControls(),
                     clearObjects: {
                         order: 10,
                         name: "clearObjects",
                         title: "pczm.tools.trash",
                         icon: "fas fa-trash",
-                        visible: gm,
+                        visible: true,
                         button: true,
                         onChange: async () => {
                             const scene = canvas.scene;
@@ -994,7 +990,6 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
                         name: "newObjectsRevealed",
                         title: "pczm.tools.newObjectsRevealed",
                         icon: "fas fa-eye",
-                        visible: gm,
                         toggle: true,
                         // Live state: the controls are rebuilt on every canvas draw.
                         active: canvas.pczm?.revealNewObjects ?? true,
@@ -1033,7 +1028,7 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
                         name: "pczmExport",
                         title: "pczm.tools.export",
                         icon: "fas fa-file-export",
-                        visible: gm,
+                        visible: game.user.isGM,
                         button: true,
                         onChange: () => {
                             ExportApp.activate();
@@ -1044,7 +1039,7 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
                         name: "pczmSettings",
                         title: "pczm.tools.settings",
                         icon: "fas fa-cog",
-                        visible: gm,
+                        visible: true,
                         button: true,
                         onChange: () => {
                             ScenePropertiesApp.activate();
@@ -1065,6 +1060,14 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
                 activeTool: "selectObject",
                 visible: true
             };
+            // A player's control: no Delete all, created-revealed toggle, export or scene settings, and
+            // the image tool, which picks files, only for those who may browse them.
+            if (!game.user.isGM) {
+                const tools: Record<string, any> = control.tools;
+                for (const name of ["clearObjects", "newObjectsRevealed", "pczmExport", "pczmSettings"]) delete tools[name];
+                if (!game.user.hasPermission("FILES_BROWSE")) delete tools.drawImage;
+            }
+            return control;
         }
     }
 }
