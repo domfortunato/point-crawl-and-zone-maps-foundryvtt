@@ -5,6 +5,9 @@ below and publishes it as the release's notes, so write it before releasing.
 
 ## Unreleased
 
+- **Players drawing.** A new setting, Players who may draw, lets the players you pick use the map
+  tools while a Gamemaster is online. They draw revealed objects and can change what players can
+  see; hidden objects, hiding, export and the scene settings stay the Gamemaster's.
 - **Grid mode.** On a scene with a square or hex grid, the zone and area tools paint cells: drag to
   paint, Alt or the Eraser to erase, outlined around every cell or only along the border. Grid zones
   and areas move by whole cells, and a menu choice fits them to a changed grid. The line tool draws

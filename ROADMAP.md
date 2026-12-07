@@ -21,11 +21,6 @@ What Point Crawl and Zone Maps intends to build, in order, and what it has set a
   `deleteObjects`, never a save of its own.
 - **It does not read Line Map's maps.** It is a separate package, with no import from it.
 
-## Next
-
-1. **Players drawing.** The Gamemaster picks the players who may draw on the map. Their edits go
-   through a Gamemaster's client, which refuses any change to a hidden object. Probe `dev:players`.
-
 ## Later
 
 1. **Tokens in zones.** Which zone a token stands in, a zone's occupants, and range counted in

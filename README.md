@@ -18,6 +18,8 @@ change as you make it. Hide what the party has not found yet, and reveal it when
   you can rearrange the map without redrawing it.
 - **Hiding and revealing:** hide objects from players and reveal them in play with one key, or
   draw new objects hidden.
+- **Players drawing:** pick the players who may draw on the map too. They change only what players
+  can see, while a Gamemaster is online.
 - **Zones in play:** add and remove a zone's tags from its right-click menu during play.
 - **Grid mode:** on a square or hex grid, paint zones and areas cell by cell, outlined around every
   cell or only along their border, and draw lines along the grid's edges.

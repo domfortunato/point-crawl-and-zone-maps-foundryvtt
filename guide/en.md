@@ -111,6 +111,30 @@ To break these links, toggle the **Adjusting linked points preserves links** opt
 
 All drawing objects are visible to players by default. As the GM, you can select to hide and reveal objects during play. To make new objects appear hidden, toggle the **Created objects are revealed** option in the layer control buttons. Objects can be toggled by either selecting them with the select tool (shift select or area select to select multiple) and either using the context menu (right mouse button) or using the hotkeys **R** (to reveal) and **H** (to hide).
 
+Only a Gamemaster hides and reveals. Players you let draw always draw revealed objects: see
+[Players drawing on the map](#players-drawing-on-the-map).
+
+## Players drawing on the map
+
+Pick the players who may draw in Configure Settings: **Players who may draw**, under Point Crawl and
+Zone Maps. While a Gamemaster is online, those players get the map button on the left bar, and the
+tools with it.
+
+- **What they can do:** draw (always revealed); select, move, restyle, resize and delete what players
+  can see; rename zones and change their tags; copy and paste; undo and redo their own edits.
+- **What stays yours:** hiding and revealing, document links, **Created objects are revealed**, the
+  scene settings, export and **Delete all objects**. The image tool comes only to players who may
+  use the file browser (Foundry's **Use File Browser** permission).
+- **Hidden objects:** players cannot select, move, snap to or link to them, and their travel routes
+  run along revealed lines only.
+- **A Gamemaster online:** a player's edits are saved by a Gamemaster's browser, so their tools go
+  when the last Gamemaster leaves and come back when one joins. Taking a player off the list takes
+  the tools away at once.
+- **Undo:** your Ctrl+Z does not take back a player's edit, nor does theirs take back yours.
+
+Hiding is on screen only. Every player's browser receives the hidden objects with the scene, and a
+player who knows how can read them in the browser's console, but cannot change them.
+
 ## Document links
 
 A symbol, waypoint, label or zone can open a document: a journal entry or page, a scene, an actor, or
@@ -273,7 +297,7 @@ Some waypoints are directional. You can flip their direction by selecting the wa
 ## Keys
 
 Each key acts only while the Point Crawl and Zone Maps layer is active, and each can be changed in Configure
-Controls.
+Controls. Players you let draw have every key but R and H.
 
 - **V, A, L, S, W, P, Z, T, G:** the select, adjust, line, symbol, waypoint, area, zone, text and image tools
 - **R and H:** reveal and hide the selected objects (select tool)
@@ -365,7 +389,8 @@ or to a point along another line, which then branches there. Two symbols with no
 between them say "No route".
 
 The route shows only on your screen, while the Point Crawl and Zone Maps tools are active, and follows the map as you
-edit it. It is never saved. Hidden objects count, since only the Gamemaster can select.
+edit it. It is never saved. For a Gamemaster hidden objects count; a player's route runs along revealed
+objects only.
 
 ## Exporting
 
@@ -388,8 +413,8 @@ The picture is drawn afresh, without the selection or a travel route.
 ## Scripting
 
 Macros and other modules reach the map through `game.modules.get("point-crawl-and-zone-maps").api`. Editing needs a
-user who may update the scene (a Gamemaster); anything the module cannot draw is refused before
-anything is saved.
+user who may update the scene (a Gamemaster); players you let draw edit with the tools, not the API.
+Anything the module cannot draw is refused before anything is saved.
 
 ```js
 const api = game.modules.get("point-crawl-and-zone-maps").api;
@@ -413,7 +438,7 @@ await api.undo();
 - **Exporting:** `exportImage({ rect, scale, background, hidden, type })` resolves to an image Blob
   of the viewed scene's map: `rect` `{ x, y, width, height }` (the scene by default), `scale` 1, 2
   or 4, `background` `"transparent"`, `"white"` or `"scene"`, `hidden` true to include hidden
-  objects, `type` `"image/png"` or `"image/webp"`.
+  objects (a Gamemaster only), `type` `"image/png"` or `"image/webp"`.
 - **Editing:** `add(data)`, `update({ id, ...changes })`, `delete(ids)`, `hide(ids)`, `reveal(ids)` and
   `undo()` and `redo()`. On the scene being viewed, an edit is drawn at once and joins your undo record, so
   Ctrl+Z takes it back, even if the macro ran while another layer was active. If you are dragging
