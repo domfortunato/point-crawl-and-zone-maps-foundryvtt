@@ -31,6 +31,6 @@
     "manifest": "https://github.com/domfortunato/point-crawl-and-zone-maps-foundryvtt/releases/latest/download/module.json",
     "download": "https://github.com/domfortunato/point-crawl-and-zone-maps-foundryvtt/releases/latest/download/module.zip",
     "license": "LICENSE",
-    "readme": "README.md",
+    "readme": "https://github.com/domfortunato/point-crawl-and-zone-maps-foundryvtt#readme",
     "changelog": "https://github.com/domfortunato/point-crawl-and-zone-maps-foundryvtt/blob/main/CHANGELOG.md"
 }

@@ -26,7 +26,7 @@ interface Common {
 }
 
 /**
- * The scripting API, at `game.modules.get("point-crawl-and-zone-maps").api` (README, "Scripting").
+ * The scripting API, at `game.modules.get("point-crawl-and-zone-maps").api` (the guide, "Scripting").
  *
  * - Reading: `objects` and `get` hand back copies of a Scene's saved objects; `route` finds the travel
  *   route between two symbols.

@@ -53,7 +53,7 @@ Hooks.on("init", () => {
     // The label fonts shipped with the module, before the canvas draws.
     registerFonts();
 
-    // The scripting API, for macros and other packages (README, "Scripting").
+    // The scripting API, for macros and other packages (the guide, "Scripting").
     const module = game.modules.get(MODULE_ID);
     if (module) module.api = new MapApi();
 

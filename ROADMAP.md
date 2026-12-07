@@ -11,7 +11,8 @@ What Point Crawl and Zone Maps intends to build, in order, and what it has set a
 - **Every feature starts as a probe.** A probe in `tools/dev/` states the feature's behaviour and
   fails before the feature exists. The feature is done when the probe passes on every Foundry 14
   build the probes run against, so the probe is the specification. A feature also gets a changelog
-  line, and a README section when it is something a user does.
+  line, and a section in the in-game guide (`guide/en.md`) when it is something a user does; the
+  README only sums the features up.
 - **The save format is per-object**: `flags.point-crawl-and-zone-maps.objects.<id>` and `flags.point-crawl-and-zone-maps.map`. A new field on
   an object is written as `null` when unset, never left out, because a save merges into what is
   there. A new look-affecting property goes into the object's draw key, or the cached display stays
@@ -20,19 +21,13 @@ What Point Crawl and Zone Maps intends to build, in order, and what it has set a
   `deleteObjects`, never a save of its own.
 - **It does not read Line Map's maps.** It is a separate package, with no import from it.
 
-## 1. Zones
+## Next
 
-A zone map is a few loosely drawn zones, not to scale, each with a name and a few short tags
-("slippery", "big mushrooms", "objects on fire") that invite play and change as the scene does;
-tokens stand anywhere inside a zone.
-
-- A **zone tool** draws a zone as the area tool draws an area, by a drag or corner by corner, and
-  asks for its name.
-- A zone shows its **name and tags** on the map. The Gamemaster adds and removes tags from the
-  zone's right-click menu during play, and players see them change.
-- Zones take color, pattern, opacity, size, hiding, stacking and the Layers window as areas do,
-  and document links and hover tooltips as symbols do.
-- Probe `dev:zones`.
+1. **Grid mode.** Zones and areas painted cell by cell on a scene's square or hex grid, outlined
+   around every cell or only along their outer border, and lines that run along the grid's edges.
+   Probes `dev:grid` and `dev:gridlines`.
+2. **Players drawing.** The Gamemaster picks the players who may draw on the map. Their edits go
+   through a Gamemaster's client, which refuses any change to a hidden object. Probe `dev:players`.
 
 ## Later
 
