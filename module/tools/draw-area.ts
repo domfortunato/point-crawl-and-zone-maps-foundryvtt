@@ -28,7 +28,7 @@ export class DrawAreaTool extends Tool {
     grid = false;
     /** The outline new grid shapes get, and the selected one is switched to: "cells", or null for the outer border. */
     outline: GridOutline = null;
-    /** The Eraser toggle: strokes erase cells. */
+    /** The Eraser toggle: strokes erase cells. Only with Grid on: turning Grid off turns it off. */
     eraser = false;
     brush = new GridBrush(this);
 
@@ -73,6 +73,8 @@ export class DrawAreaTool extends Tool {
             activePattern: this.activePattern,
             grid: this.grid,
             gridAvailable: !!snapshotOf(canvas.grid),
+            // The Outline and Eraser toggles act on cells: greyed out while Grid is off.
+            gridOn: this.gridActive,
             outlineCells: this.outline === "cells",
             eraser: this.eraser
         };
@@ -93,6 +95,7 @@ export class DrawAreaTool extends Tool {
             "toggle-grid": () => {
                 if (!snapshotOf(canvas.grid)) return;
                 this.grid = !this.grid;
+                if (!this.grid) this.eraser = false;
                 this.cancel();
                 this.brush.clear();
                 this._updateOptionsElement();
@@ -100,6 +103,7 @@ export class DrawAreaTool extends Tool {
             },
             // New grid shapes, and the selected one (as one edit).
             "toggle-outline": () => {
+                if (!this.gridActive) return;
                 this.outline = this.outline === "cells" ? null : "cells";
                 this._updateOptionsElement();
                 const target = this.brush.target();
@@ -110,6 +114,7 @@ export class DrawAreaTool extends Tool {
                 }
             },
             "toggle-eraser": () => {
+                if (!this.gridActive) return;
                 this.eraser = !this.eraser;
                 this._updateOptionsElement();
             }

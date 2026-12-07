@@ -11,7 +11,7 @@
         {{/each}}
         <div class="spacer"></div>
         <a class="pczm-style-select pczm-toggle {{#if grid}}active{{/if}} {{#unless gridAvailable}}disabled{{/unless}}" data-action="toggle-grid" aria-pressed="{{#if grid}}true{{else}}false{{/if}}" aria-disabled="{{#if gridAvailable}}false{{else}}true{{/if}}" aria-label="{{localize "pczm.ui.gridMode"}}" data-tooltip="{{#if gridAvailable}}pczm.ui.gridMode{{else}}pczm.ui.gridModeNone{{/if}}"><i class="fas fa-border-all" aria-hidden="true"></i></a>
-        <a class="pczm-style-select pczm-toggle {{#if outlineCells}}active{{/if}}" data-action="toggle-outline" aria-pressed="{{#if outlineCells}}true{{else}}false{{/if}}" aria-label="{{localize "pczm.ui.gridOutline"}}" data-tooltip="pczm.ui.gridOutline"><i class="fas fa-table-cells" aria-hidden="true"></i></a>
-        <a class="pczm-style-select pczm-toggle {{#if eraser}}active{{/if}}" data-action="toggle-eraser" aria-pressed="{{#if eraser}}true{{else}}false{{/if}}" aria-label="{{localize "pczm.ui.gridEraser"}}" data-tooltip="pczm.ui.gridEraser"><i class="fas fa-eraser" aria-hidden="true"></i></a>
+        <a class="pczm-style-select pczm-toggle {{#if outlineCells}}active{{/if}} {{#unless gridOn}}disabled{{/unless}}" data-action="toggle-outline" aria-pressed="{{#if outlineCells}}true{{else}}false{{/if}}" aria-disabled="{{#if gridOn}}false{{else}}true{{/if}}" aria-label="{{localize "pczm.ui.gridOutline"}}" data-tooltip="pczm.ui.gridOutline"><i class="fas fa-table-cells" aria-hidden="true"></i></a>
+        <a class="pczm-style-select pczm-toggle {{#if eraser}}active{{/if}} {{#unless gridOn}}disabled{{/unless}}" data-action="toggle-eraser" aria-pressed="{{#if eraser}}true{{else}}false{{/if}}" aria-disabled="{{#if gridOn}}false{{else}}true{{/if}}" aria-label="{{localize "pczm.ui.gridEraser"}}" data-tooltip="pczm.ui.gridEraser"><i class="fas fa-eraser" aria-hidden="true"></i></a>
     </div>
 </div>
