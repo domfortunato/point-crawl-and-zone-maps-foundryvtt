@@ -53,13 +53,15 @@ try {
   // Every key and every tool, as they are registered today, in order: the refactor may build them
   // another way, but each must come out the same.
   const plain = (key) => ({ editable: [{ key, modifiers: [] }], uneditable: [], repeat: false })
+  // A tool key or a hotkey takes its repeats as well, so that they never go on to core (its movement).
+  const held = (key) => ({ ...plain(key), repeat: true })
   const nudge = (key) => ({ editable: [{ key, modifiers: [] }, { key, modifiers: ['Shift'] }], uneditable: [], repeat: true })
   const KEYS = [
-    ['selectTool', plain('KeyV')], ['adjustTool', plain('KeyA')], ['drawLineTool', plain('KeyL')], ['drawSymbolTool', plain('KeyS')],
-    ['drawWaypointTool', plain('KeyW')], ['drawAreaTool', plain('KeyP')], ['drawZoneTool', plain('KeyZ')], ['drawTextTool', plain('KeyT')],
-    ['drawImageTool', plain('KeyG')], ['revealObjects', plain('KeyR')], ['hideObjects', plain('KeyH')], ['reverseWaypointDirection', plain('KeyD')],
-    ['boldText', plain('KeyB')], ['italicText', plain('KeyI')], ['finishArea', plain('Enter')], ['growObjects', plain('BracketRight')],
-    ['shrinkObjects', plain('BracketLeft')], ['toggleLinked', plain('KeyN')],
+    ['selectTool', held('KeyV')], ['adjustTool', held('KeyA')], ['drawLineTool', held('KeyL')], ['drawSymbolTool', held('KeyS')],
+    ['drawWaypointTool', held('KeyW')], ['drawAreaTool', held('KeyP')], ['drawZoneTool', held('KeyZ')], ['drawTextTool', held('KeyT')],
+    ['drawImageTool', held('KeyG')], ['revealObjects', held('KeyR')], ['hideObjects', held('KeyH')], ['reverseWaypointDirection', held('KeyD')],
+    ['boldText', held('KeyB')], ['italicText', held('KeyI')], ['finishArea', plain('Enter')], ['growObjects', held('BracketRight')],
+    ['shrinkObjects', held('BracketLeft')], ['toggleLinked', plain('KeyN')],
     ['undo', { name: 'KEYBINDINGS.Undo', editable: [], uneditable: [{ key: 'KeyZ', modifiers: ['Control'] }], repeat: false }],
     ['nudgeUp', nudge('ArrowUp')], ['nudgeDown', nudge('ArrowDown')], ['nudgeLeft', nudge('ArrowLeft')], ['nudgeRight', nudge('ArrowRight')],
     ['redo', { editable: [], uneditable: [{ key: 'KeyY', modifiers: ['Control'] }, { key: 'KeyZ', modifiers: ['Control', 'Shift'] }], repeat: false }]

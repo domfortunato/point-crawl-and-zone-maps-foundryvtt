@@ -457,8 +457,8 @@ export class SelectTool extends Tool {
         if (key === ToolHotkey.shrink) this.layer.stepSizes(-0.5);
         if (key === ToolHotkey.reverse) {
             this.layer.selection.filter(obj => obj instanceof Waypoint).forEach(wp => wp.reverseDirection());
-            canvas.pczm.registerHistory();
-            canvas.pczm.redraw();
+            this.layer.registerHistory();
+            this.layer.redraw();
         }
     }
 

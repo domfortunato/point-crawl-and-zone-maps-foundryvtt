@@ -223,7 +223,8 @@ Controls.
 - **V, A, L, S, W, P, Z, T, G:** the select, adjust, line, symbol, waypoint, area, zone, text and image tools
 - **R and H:** reveal and hide the selected objects (select tool)
 - **D:** flip the selected waypoints (select tool)
-- **B and I:** bold and italic for the selected label (text tool)
+- **B and I:** bold and italic for the selected labels, as one edit: off on all of them when all have
+  it, on for all of them otherwise (text tool)
 - **] and [:** make the selected symbols, waypoints, labels and areas bigger and smaller, and lines thicker and thinner (select and text tools)
 - **N:** toggle whether adjusting linked points preserves links
 - **Arrow keys:** nudge the selected objects a pixel, ten with **Shift**; linked lines and labels

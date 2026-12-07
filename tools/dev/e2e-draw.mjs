@@ -128,7 +128,7 @@ try {
   p.check(await page.evaluate(() => canvas.pczm.objects.find(o => o.constructor.type === 'text')?.style) === 'bold', 'after a reload the label is still bold')
 
   // B on a label of a style this build does not know leaves it as it is, and records nothing. With two
-  // labels selected, B changes only the first in drawing order.
+  // labels selected, B changes both, as one edit.
   const more = await page.evaluate(async () => {
     const api = game.modules.get('point-crawl-and-zone-maps').api
     const [odd, first, second] = await api.add([
@@ -164,11 +164,14 @@ try {
     'B and I leave a label of an unknown style as it is, and record no edit', { o0, o1 })
   await page.evaluate((m) => { const L = canvas.pczm; L.setSelection(...[m.second, m.first].map(id => L.objects.find(o => o.id === id))) }, more)
   await page.keyboard.press('b')
-  await until(page, (id) => (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).find(o => o.id === id)?.style === 'bold', more.first, { timeout: 5000 })
+  await until(page, (m) => {
+    const s = canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []
+    return s.find(o => o.id === m.first)?.style === 'bold' && s.find(o => o.id === m.second)?.style === 'bold'
+  }, more, { timeout: 5000 })
   await page.waitForTimeout(scaled(400))
   const o2 = await styles(page)
-  p.check(o2.first.saved === 'bold' && o2.second.saved === 'normal' && o2.second.live === 'normal' && o2.records === o1.records + 1,
-    'with two labels selected, B makes only the first drawn bold, as one edit', o2)
+  p.check(o2.first.saved === 'bold' && o2.second.saved === 'bold' && o2.first.live === 'bold' && o2.second.live === 'bold' && o2.records === o1.records + 1,
+    'with two plain labels selected, B makes both bold, as one edit', o2)
   // B and I act on every selected label, as one edit: when all of them have the style they take it off
   // all of them, otherwise they give it to those without it. Each case sets the two labels' styles
   // through the API first (an edit of its own), selects both and presses the key once.

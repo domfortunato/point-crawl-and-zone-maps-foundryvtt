@@ -108,18 +108,18 @@ export class DrawTextTool extends Tool {
     hotkeyPressed(key: ToolHotkey): void {
         if (key === ToolHotkey.grow) this.layer.stepSizes(0.5);
         if (key === ToolHotkey.shrink) this.layer.stepSizes(-0.5);
-        const text = this.layer.selection.filter(o => o instanceof Text)?.[0];
-        if (text) {
-            if (key === ToolHotkey.bold) {
-                text.toggleStyle(TextStyle.bold);
-                this.layer.registerHistory();
-                this.layer.redraw();
-            }
-            if (key === ToolHotkey.italic) {
-                text.toggleStyle(TextStyle.italic);
-                this.layer.registerHistory();
-                this.layer.redraw();
-            }
+        const texts = this.layer.selection.filter(o => o instanceof Text) as Text[];
+        if (texts.length && (key === ToolHotkey.bold || key === ToolHotkey.italic)) {
+            // Every selected label, as one edit: off on all of them when all have it, else on for
+            // those without it. A label of a style this build does not know is left as it is, and
+            // has no say.
+            const style = key === ToolHotkey.bold ? TextStyle.bold : TextStyle.italic;
+            const has = (t: Text) => t.style === style || t.style === TextStyle.bolditalic;
+            const known = texts.filter(t => (Object.values(TextStyle) as string[]).includes(t.style));
+            const on = !known.every(has);
+            known.filter(t => has(t) !== on).forEach(t => t.toggleStyle(style));
+            this.layer.registerHistory();
+            this.layer.redraw();
         }
     }
 }

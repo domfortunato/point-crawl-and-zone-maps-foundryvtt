@@ -75,19 +75,22 @@ export function keybindingSpecs(): [string, any][] {
             return true;
         }
     }
-    // A binding with one default key.
-    const simple = (action: string, key: string, onDown: () => any): [string, any] => [action, {
+    // A binding with one default key. A `held` one takes the key's repeats too, and on this layer
+    // consumes them without acting, so a held key acts once. Core gives a binding no repeats unless it
+    // asks for them, and passes them on to the next: core's movement, on A, S, W and D.
+    const simple = (action: string, key: string, onDown: () => any, held = false): [string, any] => [action, {
         restricted: true,
         name: `pczm.keybindings.${action}`,
         editable: [
             { key }
         ],
-        onDown,
+        onDown: held ? (context: any) => context?.repeat ? !!canvas.pczm?.active : onDown() : onDown,
+        repeat: held,
         precedence: CONST.KEYBINDING_PRECEDENCE.PRIORITY
     }];
     return [
-        ...TOOLS.map(t => simple(t.action, t.key, () => selectTool(t.name))),
-        ...HOTKEYS_BEFORE_FINISH.map(([action, key, hotkey]) => simple(action, key, () => sendHotkey(hotkey))),
+        ...TOOLS.map(t => simple(t.action, t.key, () => selectTool(t.name), true)),
+        ...HOTKEYS_BEFORE_FINISH.map(([action, key, hotkey]) => simple(action, key, () => sendHotkey(hotkey), true)),
         simple("finishArea", "Enter", () => {
             // Only while an area or a zone is being drawn corner by corner: Enter goes on to everything else otherwise.
             const tool = canvas.pczm?.active && ["drawArea", "drawZone"].includes(game.activeTool) ? canvas.pczm.tools[game.activeTool] : null;
@@ -95,7 +98,7 @@ export function keybindingSpecs(): [string, any][] {
             tool.finish();
             return true;
         }),
-        ...HOTKEYS_AFTER_FINISH.map(([action, key, hotkey]) => simple(action, key, () => sendHotkey(hotkey))),
+        ...HOTKEYS_AFTER_FINISH.map(([action, key, hotkey]) => simple(action, key, () => sendHotkey(hotkey), true)),
         simple("toggleLinked", "KeyN", () => {
             // Only on the Point Crawl and Zone Maps layer, so N still reaches core and other packages elsewhere.
             if (!canvas.pczm?.active) return;
