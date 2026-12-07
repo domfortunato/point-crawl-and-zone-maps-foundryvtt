@@ -109,30 +109,35 @@ export function translateCells(cells: Cell[], s: GridSnapshot, from: Cell, to: C
 /**
  * The cells of grid s1 covering the ground the cells of grid s0 cover: those whose centre, taken back
  * through `unmap` (the inverse of how the map moved, the identity when it did not), falls in one of the
- * cells. `map` takes a point of s0 forward, to bound the search. At most MAX_CELLS.
+ * cells. `map` takes a point of s0 forward: each cell's corners bound the cells of s1 looked at for it,
+ * so the work goes with the number of cells, however far apart they are. Null when s1 needs more than
+ * MAX_CELLS of them: nothing is cut short.
  */
 export function resampleCells(cells: Cell[], s0: GridSnapshot, s1: GridSnapshot,
-    map: (pt: Vec2) => Vec2 = pt => pt, unmap: (pt: Vec2) => Vec2 = pt => pt): Cell[] {
+    map: (pt: Vec2) => Vec2 = pt => pt, unmap: (pt: Vec2) => Vec2 = pt => pt): Cell[] | null {
     if (!cells.length) return [];
     const g0 = gridFor(s0), g1 = gridFor(s1);
     const have = new Set(cells.map(([i, j]) => cellKey(i, j)));
-    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-    for (const [i, j] of cells) {
-        for (const v of g0.getVertices({ i, j })) {
+    const seen = new Set<string>();
+    const out: Cell[] = [];
+    for (const [ci, cj] of cells) {
+        let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+        for (const v of g0.getVertices({ i: ci, j: cj })) {
             const [x, y] = map([v.x, v.y]);
             x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y);
         }
-    }
-    const [i0, j0, i1, j1] = g1.getOffsetRange({ x: x0, y: y0, width: x1 - x0, height: y1 - y0 });
-    const out: Cell[] = [];
-    for (let i = i0 - 1; i <= i1; i++) {
-        for (let j = j0 - 1; j <= j1; j++) {
-            const c = g1.getCenterPoint({ i, j });
-            const [x, y] = unmap([c.x, c.y]);
-            const o = g0.getOffset({ x, y });
-            if (have.has(cellKey(o.i, o.j))) {
+        const [i0, j0, i1, j1] = g1.getOffsetRange({ x: x0, y: y0, width: x1 - x0, height: y1 - y0 });
+        for (let i = i0 - 1; i <= i1; i++) {
+            for (let j = j0 - 1; j <= j1; j++) {
+                const k = cellKey(i, j);
+                if (seen.has(k)) continue;
+                seen.add(k);
+                const c = g1.getCenterPoint({ i, j });
+                const [x, y] = unmap([c.x, c.y]);
+                const o = g0.getOffset({ x, y });
+                if (!have.has(cellKey(o.i, o.j))) continue;
+                if (out.length >= MAX_CELLS) return null;
                 out.push([i, j]);
-                if (out.length >= MAX_CELLS) return out.sort(compareCells);
             }
         }
     }

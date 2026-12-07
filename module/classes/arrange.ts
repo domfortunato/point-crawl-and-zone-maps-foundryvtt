@@ -5,7 +5,7 @@ import { Area } from "../objects/area.js";
 import { Text } from "../objects/text.js";
 import { MapImage } from "../objects/image.js";
 import type { GridArea, GridZone } from "../objects/grid-shape.js";
-import { sameGrid, snapshotOf } from "../helpers/grid-cells.js";
+import { MAX_CELLS, sameGrid, snapshotOf } from "../helpers/grid-cells.js";
 
 // Edits of the drawing order and of sizes, each recorded as one edit (resizeObjects excepted: its
 // callers record it).
@@ -128,16 +128,25 @@ export function setGridOutline(layer: MapLayer, shapes: (GridArea | GridZone)[],
     layer.redraw();
 }
 
-/** Put grid areas and zones on the Scene's grid, covering the ground they cover, as one edit. */
+/**
+ * Put grid areas and zones on the Scene's grid, covering the ground they cover, as one edit. One that
+ * would need more cells than one may have stays as it is, with the cap's notice.
+ */
 export function fitToGrid(layer: MapLayer, shapes: (GridArea | GridZone)[]) {
     const grid = snapshotOf(canvas.grid);
     if (!grid) return;
-    const changed = shapes.filter(s => !sameGrid(s.grid, grid));
-    if (!changed.length) return;
-    for (const s of changed) {
+    let fitted = 0, tooBig = 0;
+    for (const s of shapes.filter(s => !sameGrid(s.grid, grid))) {
         const data = (s.constructor as any).resampleData(s.serialized, grid);
+        if (!data) {
+            tooBig++;
+            continue;
+        }
         s.setCells(data.cells, data.grid);
+        fitted++;
     }
+    if (tooBig) ui.notifications.warn("pczm.grid.tooMany", { localize: true, format: { max: String(MAX_CELLS) } });
+    if (!fitted) return;
     layer.registerHistory();
     layer.redraw();
 }

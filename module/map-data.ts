@@ -104,11 +104,15 @@ export function onPreUpdateScene(scene: any, changed: any, options: any) {
     const move = ([x, y]: Vec2): Vec2 => [x * sx + ox, y * sy + oy];
     const unmap = ([x, y]: Vec2): Vec2 => [(x - ox) / sx, (y - oy) / sy];
     // Grid areas and zones: moved by whole cells when the Scene only moved on its grid; otherwise put
-    // on the Scene's new grid, covering the ground they covered.
+    // on the Scene's new grid, covering the ground they covered, unless that takes more cells than one
+    // may have: then moved by whole cells on their own grid (the grid notice then counts them).
     const grid = snapshotOf(updated.grid);
     const objects = data.objects.map(o => {
         const cls = CONFIG.pczm.objectTypes[o?.type];
-        if (cls?.resampleData && grid && !(sx === 1 && sy === 1 && sameGrid(readSnapshot((o as any).grid), grid))) return cls.resampleData(o, grid, move, unmap);
+        if (cls?.resampleData && grid && !(sx === 1 && sy === 1 && sameGrid(readSnapshot((o as any).grid), grid))) {
+            const next = cls.resampleData(o, grid, move, unmap);
+            if (next) return next;
+        }
         return cls ? cls.moveData(o, move) : o;
     });
     // Only the points move, and every object's keys stay the same, so a plain merge is exact.

@@ -63,12 +63,14 @@ export function withCells<TBase extends AreaClass>(Base: TBase) {
         /**
          * Its saved data put on grid s1, covering the ground it covered once the map has moved by `move`
          * (whose inverse is `unmap`): a Scene resized with autoReposition, or "Fit to the scene's grid".
-         * Never empty: at least the cell its first cell's centre moves into.
+         * Never empty: at least the cell its first cell's centre moves into. Null when s1 would need more
+         * than MAX_CELLS cells: the caller leaves it on its own grid.
          */
-        static resampleData(data: any, s1: GridSnapshot, move: PointMover = pt => pt, unmap: PointMover = pt => pt): any {
+        static resampleData(data: any, s1: GridSnapshot, move: PointMover = pt => pt, unmap: PointMover = pt => pt): any | null {
             const s0 = readSnapshot(data?.grid), cells = normalizeCells(data?.cells);
             if (!s0 || !cells?.length) return data;
             const next = resampleCells(cells, s0, s1, move, unmap);
+            if (!next) return null;
             return { ...data, grid: { type: s1.type, size: s1.size }, cells: next.length ? next : [cellAt(s1, move(centreOf(s0, cells[0])))] };
         }
 
