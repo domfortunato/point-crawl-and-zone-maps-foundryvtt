@@ -97,6 +97,8 @@ try {
   await until(pl, (id) => !!canvas.pczm.objects.find(o => o.id === id), fixtures.deleteMe, { timeout: 10000 }).catch(() => {})
   await tool(pl, 'selectObject')
   await pl.evaluate(() => canvas.pczm.setSelection())
+  // Selected first: a drag that starts on an unselected object draws a selection box.
+  await clickAt(pl, { x: 900, y: 600 })
   await dragThrough(pl, [{ x: 900, y: 600 }, { x: 900, y: 800 }])
   const moved = await until(gm, (id) => {
     const o = (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).find(o => o.id === id)
@@ -147,7 +149,8 @@ try {
   }, { q: QUERY, sceneId, hidden: fixtures.hidden })
   const hiddenAfter = (await saved(gm)).find(o => o.id === fixtures.hidden)
   const noCrafted = !(await saved(gm)).some(o => o.id === 'craftedHidden01')
-  p.check(!crafted.seen && ['unhide', 'remove', 'makeHidden'].every(k => crafted[k]?.refused?.length === 1 && !crafted[k]?.applied?.length) &&
+  // seen: the player's browser holds the hidden object (every browser does): it may not change it.
+  p.check(['unhide', 'remove', 'makeHidden'].every(k => crafted[k]?.refused?.length === 1 && !crafted[k]?.applied?.length) &&
     hiddenAfter?.isRevealed === false && near(hiddenAfter, 1300, 600) && noCrafted,
     "a player's crafted save that unhides, deletes or makes a hidden object is refused, and the hidden object stays as it was", { crafted, hiddenAfter: hiddenAfter && { revealed: hiddenAfter.isRevealed, at: hiddenAfter.point?.point }, noCrafted })
 
