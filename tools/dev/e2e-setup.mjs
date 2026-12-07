@@ -67,8 +67,8 @@ try {
   }))
   p.check(c.onScene?.startsWith(PROBE_TAG), "the probe's own Scene is on the canvas", c.onScene)
   p.check(c.control, 'the Point Crawl and Zone Maps scene control is there for the Gamemaster')
-  p.check(['selectObject', 'adjustObject', 'drawLine', 'drawSymbol', 'drawWaypoint', 'drawArea', 'drawZone', 'drawText', 'drawImage', 'clearObjects', 'newObjectsRevealed', 'adjustLinked', 'pczmSettings']
-    .every(t => c.tools.includes(t)), 'the control has all thirteen tools', c.tools)
+  p.check(['selectObject', 'adjustObject', 'drawLine', 'drawSymbol', 'drawWaypoint', 'drawZone', 'drawText', 'drawImage', 'clearObjects', 'newObjectsRevealed', 'adjustLinked', 'pczmSettings']
+    .every(t => c.tools.includes(t)) && !c.tools.includes('drawArea'), 'the control has all twelve tools, and no Area tool', c.tools)
   p.check(c.layer === 'MapLayer', 'canvas.pczm is drawn', c.layer)
   // The art is there to load (the init hook no longer reads it into CONFIG, which nothing used).
   const icons = await page.evaluate(async () => {

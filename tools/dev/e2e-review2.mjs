@@ -11,7 +11,7 @@
 // - A drag that passes over the interface, its button held, is still a drag, dropped where it is let go.
 // - The middle button does nothing on the map.
 // - A link that would loop warns once, when the end is let go, not on every move.
-// - The arrow keys move an area's corner handles with it.
+// - The arrow keys move a zone's corner handles with it.
 // - The right-click menu acts on the map as it is now, after an undo with the menu open; its sliders
 //   keep their places when it shows a change; it is drawn above windows; one closed while it was
 //   still being made never appears.
@@ -53,6 +53,13 @@ const slide = async (page, name, value) => {
   return true
 }
 const sliderValue = (page, name) => page.evaluate((name) => document.querySelector(`.pczm-menu input[type="range"][name="${name}"]`)?.value ?? null, name)
+/** Finishing a zone asks for its name: type it (empty leaves the zone unnamed), then Enter. */
+const nameBox = async (page, name = '') => {
+  await page.waitForSelector('textarea.pczm-text-content', { timeout: scaled(10000) })
+  await page.fill('textarea.pczm-text-content', name)
+  await page.keyboard.press('Enter')
+  await page.waitForTimeout(scaled(800))
+}
 
 try {
   const gm = await p.gmPage()
@@ -276,8 +283,8 @@ try {
   const warns = await gm.evaluate(() => { ui.notifications.warn = window.__pczmWarn; return window.__pczmWarns })
   p.check(warns === 1, 'a line end dragged onto a line linked to it warns once, when it is let go, not on every move', warns)
 
-  // The arrow keys and an area's corner handles.
-  await tool(gm, 'drawArea')
+  // The arrow keys and a zone's corner handles.
+  await tool(gm, 'drawZone')
   const box = await screenAt(gm, { x: 600, y: 1000 })
   const far = await gm.evaluate(() => canvas.clientCoordinatesFromCanvas({ x: 800, y: 1150 }))
   await gm.mouse.move(box.x, box.y, { steps: 3 })
@@ -285,6 +292,7 @@ try {
   await gm.mouse.move(far.x, far.y, { steps: 12 })
   await gm.mouse.up()
   await gm.waitForTimeout(scaled(800))
+  await nameBox(gm).catch(() => {})
   const handles = async () => gm.evaluate(() => {
     const L = canvas.pczm
     const sel = L.selection[0]
@@ -297,7 +305,7 @@ try {
   await gm.waitForTimeout(scaled(800))
   const h1 = await handles()
   p.check(h0 && h1 && Math.abs(h1.minX - h0.minX - 30) <= 1 && Math.abs(h1.previewX - h1.minX) <= 3,
-    "the arrow keys move a just-drawn area, and its corner handles go with it", { h0, h1 })
+    "the arrow keys move a just-drawn zone, and its corner handles go with it", { h0, h1 })
   // Not Escape: with nothing for the layer to drop, core opens its main menu over the map.
   await gm.evaluate(() => canvas.pczm.setSelection())
   await tool(gm, 'selectObject')

@@ -8,7 +8,7 @@
 //   kind every mouse move of a drag makes, within a frame; still so with every object at 50% opacity.
 // - A saved map holding an object type, a symbol or a line style that this build does not know
 //   still loads and draws the rest, raises no error, and keeps the unknown entry when it is saved.
-import { at, clickAt, dragThrough, probe, probeScene, reload, sweep, tool, until, viewScene } from './lib.mjs'
+import { at, clickAt, dragThrough, probe, probeScene, reload, scaled, sweep, tool, until, viewScene } from './lib.mjs'
 
 const p = probe('dev:data', { watchdogMs: 300000 })
 /** Every point of the map, as fractions of the Scene's rectangle. */
@@ -21,6 +21,13 @@ const fractions = (page) => page.evaluate(() => {
     return o.point ? [f(o.point.point)] : []
   })
 })
+/** Finishing a zone asks for its name: type it (empty leaves the zone unnamed), then Enter. */
+const nameBox = async (page, name = '') => {
+  await page.waitForSelector('textarea.pczm-text-content', { timeout: scaled(10000) })
+  await page.fill('textarea.pczm-text-content', name)
+  await page.keyboard.press('Enter')
+  await page.waitForTimeout(scaled(800))
+}
 
 try {
   const page = await p.gmPage()
@@ -30,8 +37,9 @@ try {
   // Resize.
   await tool(page, 'drawSymbol')
   await clickAt(page, await at(page, 0.5, 0.5))
-  await tool(page, 'drawArea')
+  await tool(page, 'drawZone')
   await dragThrough(page, [await at(page, 0.2, 0.2), await at(page, 0.3, 0.3), await at(page, 0.4, 0.35)])
+  await nameBox(page).catch(() => {})
   await until(page, () => (canvas.pczm.constructor.readFlag(canvas.scene)?.objects?.length ?? 0) === 2)
   const before = await fractions(page)
   await page.evaluate(async () => {

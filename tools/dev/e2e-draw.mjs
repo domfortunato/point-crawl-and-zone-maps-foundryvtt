@@ -1,11 +1,18 @@
 #!/usr/bin/env node
 // dev:draw: each drawing tool, driven with the mouse as a Gamemaster would, makes its object on the
-// probe's own Scene: a symbol, a line, a waypoint on that line, an area and a label typed through the
-// text dialog. Each is saved to the Scene's flag (flags.point-crawl-and-zone-maps.objects, one key per object) and comes back the same
+// probe's own Scene: a symbol, a line, a waypoint on that line, a zone (named in its prompt) and a label
+// typed through the text dialog. Each is saved to the Scene's flag (flags.point-crawl-and-zone-maps.objects, one key per object) and comes back the same
 // after a reload.
 import { at, clickAt, countTypes, dragThrough, layerState, probe, probeScene, reload, scaled, sweep, tool, until, viewScene, writeLabel } from './lib.mjs'
 
 const LABEL = 'Hollow Hills of Wending'
+/** Finishing a zone asks for its name: type it (empty leaves the zone unnamed), then Enter. */
+const nameBox = async (page, name = '') => {
+  await page.waitForSelector('textarea.pczm-text-content', { timeout: scaled(10000) })
+  await page.fill('textarea.pczm-text-content', name)
+  await page.keyboard.press('Enter')
+  await page.waitForTimeout(scaled(800))
+}
 const p = probe('dev:draw', { watchdogMs: 240000 })
 try {
   const page = await p.gmPage()
@@ -40,10 +47,11 @@ try {
   })
   p.check(linked === 'line', 'the waypoint is constrained to the line', linked)
 
-  await tool(page, 'drawArea')
+  await tool(page, 'drawZone')
   await dragThrough(page, [await at(page, 0.55, 0.15), await at(page, 0.65, 0.25), await at(page, 0.75, 0.4)])
+  await nameBox(page, 'Mirewood').catch(() => {})
   s = await layerState(page)
-  p.check(countTypes(s.objects).area === 1, 'a drag with the area tool draws an area', countTypes(s.objects))
+  p.check(countTypes(s.objects).zone === 1, 'a drag with the zone tool draws a zone', countTypes(s.objects))
 
   await writeLabel(page, await at(page, 0.3, 0.5), LABEL)
   s = await layerState(page)
@@ -111,7 +119,7 @@ try {
     return saved.length === canvas.pczm.objects.length ? saved.length : null
   })
   p.check(saved === 5, "all five objects are saved in the Scene's flag", saved)
-  const drawn = await page.evaluate(() => canvas.pczm.objects.filter(o => o.constructor.type !== 'line' && o.constructor.type !== 'area')
+  const drawn = await page.evaluate(() => canvas.pczm.objects.filter(o => o.constructor.type !== 'line' && o.constructor.type !== 'zone')
     .map(o => [o.constructor.type, Boolean(o.sprite?.parent) && o.sprite.visible !== false]))
   p.check(drawn.every(([, on]) => on), 'the symbol, waypoint and label have sprites on the canvas', drawn)
 

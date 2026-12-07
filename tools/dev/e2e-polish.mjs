@@ -3,7 +3,8 @@
 // - Players the Gamemaster picks may draw (dev:players), so every Point Crawl and Zone Maps key is open to players
 //   (not restricted) except R and H, which reveal and hide, a Gamemaster's alone.
 // - Every key (its id, name, keys, order and how core treats it) and every tool of the control (its order,
-//   name, title, icon and kind) is as it is registered today.
+//   name, title, icon and kind) is as it is registered today. The retired Area tool has neither (no
+//   button, no drawAreaTool action, nothing bound to P).
 // - A tool key or hotkey held down on this layer keeps its repeats from core: A, S, W and D are core's
 //   movement keys, and a held one went on to core after its first keydown.
 // - Delete is core's key (rebindable as core's): there is no second Delete binding of this module,
@@ -60,7 +61,7 @@ try {
   const nudge = (key) => ({ editable: [{ key, modifiers: [] }, { key, modifiers: ['Shift'] }], uneditable: [], repeat: true })
   const KEYS = [
     ['selectTool', held('KeyV')], ['adjustTool', held('KeyA')], ['drawLineTool', held('KeyL')], ['drawSymbolTool', held('KeyS')],
-    ['drawWaypointTool', held('KeyW')], ['drawAreaTool', held('KeyP')], ['drawZoneTool', held('KeyZ')], ['drawTextTool', held('KeyT')],
+    ['drawWaypointTool', held('KeyW')], ['drawZoneTool', held('KeyZ')], ['drawTextTool', held('KeyT')],
     ['drawImageTool', held('KeyG')], ['revealObjects', held('KeyR')], ['hideObjects', held('KeyH')], ['reverseWaypointDirection', held('KeyD')],
     ['boldText', held('KeyB')], ['italicText', held('KeyI')], ['finishArea', plain('Enter')], ['growObjects', held('BracketRight')],
     ['shrinkObjects', held('BracketLeft')], ['toggleLinked', plain('KeyN')],
@@ -79,11 +80,11 @@ try {
       }))
     }
   }, MODULE_ID)
-  p.check(JSON.stringify(registered.list) === JSON.stringify(KEYS), 'the 24 keys are registered in order, each with its id, name and keys',
+  p.check(JSON.stringify(registered.list) === JSON.stringify(KEYS), 'the 23 keys are registered in order, each with its id, name and keys',
     registered.list.map((k, i) => JSON.stringify(k) === JSON.stringify(KEYS[i]) ? k.id : { got: k, want: KEYS[i] ?? null }))
   const oddKeys = registered.how.filter((k, i) => !(k.namespace === MODULE_ID && k.restricted === [`${MODULE_ID}.revealObjects`, `${MODULE_ID}.hideObjects`].includes(k.id) && k.priority && k.reserved === 0 &&
     k.onDown === 'function' && k.onUp === 'undefined' && k.named && k.order === registered.how[0].order + i))
-  p.check(registered.how.length === 24 && oddKeys.length === 0,
+  p.check(registered.how.length === 23 && oddKeys.length === 0,
     "each is at priority (R and H a Gamemaster's), with an onDown and no onUp, a translated name, registered one after another", oddKeys)
   // Held keys. A key held down repeats its keydown (KeyboardEvent.repeat set), and Playwright sends every
   // keyboard.down after the first, before the up, as such a repeat. On this layer a held tool key or
@@ -113,8 +114,8 @@ try {
   const TOOLS = [
     ['selectObject', 'pczm.tools.selectObject', 'fas fa-arrow-pointer', 'tool'], ['adjustObject', 'pczm.tools.adjustObject', 'fas fa-up-down-left-right', 'tool'],
     ['drawLine', 'pczm.tools.drawLine', 'fas fa-slash', 'tool'], ['drawSymbol', 'pczm.tools.drawSymbol', 'fas fa-shapes', 'tool'],
-    ['drawWaypoint', 'pczm.tools.drawWaypoint', 'fas fa-circle-nodes', 'tool'], ['drawArea', 'pczm.tools.drawArea', 'fas fa-vector-polygon', 'tool'],
-    ['drawZone', 'pczm.tools.drawZone', 'fas fa-vector-square', 'tool'], ['drawText', 'pczm.tools.drawText', 'fas fa-text', 'tool'],
+    ['drawWaypoint', 'pczm.tools.drawWaypoint', 'fas fa-circle-nodes', 'tool'], ['drawZone', 'pczm.tools.drawZone', 'fas fa-vector-square', 'tool'],
+    ['drawText', 'pczm.tools.drawText', 'fas fa-text', 'tool'],
     ['drawImage', 'pczm.tools.drawImage', 'fas fa-image', 'tool'], ['clearObjects', 'pczm.tools.trash', 'fas fa-trash', 'button'],
     ['newObjectsRevealed', 'pczm.tools.newObjectsRevealed', 'fas fa-eye', 'toggle'], ['adjustLinked', 'pczm.tools.adjustLinked', 'fas fa-arrows-left-right', 'toggle'],
     ['pczmLayers', 'pczm.tools.layers', 'fas fa-layer-group', 'button'], ['pczmExport', 'pczm.tools.export', 'fas fa-file-export', 'button'],
@@ -132,10 +133,16 @@ try {
   })
   p.check(JSON.stringify(control.control) === JSON.stringify({ name: 'pczm', order: 9, title: 'pczm.tools.control', layer: 'pczm', icon: 'fas fa-route', activeTool: 'selectObject', visible: true }),
     'the control is named, placed and titled as before, with the select tool first', control.control)
-  p.check(JSON.stringify(control.tools) === JSON.stringify(TOOLS), 'its 16 tools come in order 1 to 16, each with its name, title, icon and kind (the Guide button last)',
+  p.check(JSON.stringify(control.tools) === JSON.stringify(TOOLS), 'its 15 tools come in order 1 to 15, each with its name, title, icon and kind (the Guide button last)',
     control.tools.map((t, i) => JSON.stringify(t) === JSON.stringify(TOOLS[i]) ? t.key : { got: t, want: TOOLS[i] ?? null }))
+  const areaGone = {
+    key: registered.list.some(k => k.id === `${MODULE_ID}.drawAreaTool`),
+    keyP: registered.list.filter(k => [...k.editable, ...k.uneditable].some(b => b.key === 'KeyP')).map(k => k.id),
+    tool: control.tools.some(t => t.key === 'drawArea' || t.name === 'drawArea')
+  }
+  p.check(!areaGone.key && areaGone.keyP.length === 0 && !areaGone.tool, 'the Area tool is gone: no button and no key', areaGone)
   const unnamed = {}
-  for (const t of ['drawLine', 'drawSymbol', 'drawWaypoint', 'drawArea']) {
+  for (const t of ['drawLine', 'drawSymbol', 'drawWaypoint', 'drawZone']) {
     await tool(gm, t)
     await until(gm, () => document.querySelectorAll('#ui-top .pczm-style-select').length > 0, null, { timeout: 5000 })
     unnamed[t] = await gm.evaluate(() => [...document.querySelectorAll('#ui-top .pczm-style-select')]

@@ -4,7 +4,7 @@
 // - Saved as types "gridArea" and "gridZone": the cells as [i, j] offsets (row, column), sorted, the grid
 //   they were painted on ({ type, size }), and the outline ("cells": a line around every cell; null: the
 //   outer border only), with an area's pattern, opacity and color and a zone's name and tags. No points.
-// - The area and zone tools have a Grid toggle (disabled on a gridless Scene, where it says why on hover
+// - The zone tool has a Grid toggle (disabled on a gridless Scene, where it says why on hover
 //   and to a screen reader, and shows off though left on elsewhere), an Outline toggle and an Eraser. With Grid on, a drag paints the cells it crosses: into the selected grid object of the tool's
 //   kind, or a new one (the zone tool asks its name); Alt or the Eraser erases (Alt as the pointer event
 //   has it, not Foundry's key state), and erasing the last cell deletes it. A click on another grid object of the kind selects it; a click elsewhere paints one cell.
@@ -265,13 +265,14 @@ try {
   }
   p.check(paintedStale, 'a click paints though Foundry still has Alt down: the click itself says whether to erase', { cells: staleAlt?.cells })
 
-  // G4: the outline.
-  await tool(gm, 'drawArea')
+  // G4: the outline. The zones painted here are left unnamed: a name would be drawn on the edge read.
+  await tool(gm, 'drawZone')
   await gridMode(gm, true)
-  await gm.evaluate(() => { canvas.pczm.tools.drawArea.activePattern = 'barrier'; canvas.pczm.setSelection() })
-  const areasBefore = await count(gm, 'gridArea')
+  await gm.evaluate(() => { canvas.pczm.tools.drawZone.activePattern = 'barrier'; canvas.pczm.setSelection() })
+  const wallsBefore = await count(gm, 'gridZone')
   await dragThrough(gm, [c(2, 20), c(2, 21)])
-  const wall = await newest(gm, 'gridArea', areasBefore)
+  await nameBox(gm, '').catch(() => {})
+  const wall = await newest(gm, 'gridZone', wallsBefore)
   const mid = { x: 21 * SIZE - 3, y: 2 * SIZE + 30, w: 6, h: 40 }
   const outer = { x: 20 * SIZE - 3, y: 2 * SIZE + 30, w: 6, h: 40 }
   await gm.evaluate(() => canvas.pczm.setSelection())
@@ -286,25 +287,27 @@ try {
   await gm.waitForTimeout(scaled(300))
   const cellsMid = await maxAlpha(gm, mid)
   p.check(wall && wall.outline === null && outerMid < 40 && outerEdge > 128 && switched?.outline === 'cells' && cellsMid > 128,
-    'the outer border leaves the edge between two painted cells undrawn; the Outline toggle draws it, on the selected area', { wall: wall?.cells, outerMid, outerEdge, outline: switched?.outline, cellsMid })
+    'the outer border leaves the edge between two painted cells undrawn; the Outline toggle draws it, on the selected zone', { wall: wall?.cells, outerMid, outerEdge, outline: switched?.outline, cellsMid })
   await gm.evaluate(async () => { await canvas.pczm.undo() })
   await gm.waitForTimeout(scaled(500))
   const unswitched = (await savedObj(gm, wall?.id))?.outline
   await gm.evaluate(() => canvas.pczm.setSelection())
-  const areasNow = await count(gm, 'gridArea')
+  const wallsNow = await count(gm, 'gridZone')
   await dragThrough(gm, [c(5, 20), c(5, 21)])
-  const second = await newest(gm, 'gridArea', areasNow)
-  p.check(unswitched === null && second?.outline === 'cells', 'the outline change is one undo step, and the toggle sets the outline of areas painted next', { unswitched, second: second?.outline })
+  await nameBox(gm, '').catch(() => {})
+  const second = await newest(gm, 'gridZone', wallsNow)
+  p.check(unswitched === null && second?.outline === 'cells', 'the outline change is one undo step, and the toggle sets the outline of zones painted next', { unswitched, second: second?.outline })
 
   // G5b: Shift paints a box.
-  await tool(gm, 'drawArea')
+  await tool(gm, 'drawZone')
   await gridMode(gm, true)
   await gm.evaluate(() => canvas.pczm.setSelection())
-  const boxBefore = await count(gm, 'gridArea')
+  const boxBefore = await count(gm, 'gridZone')
   await gm.keyboard.down('Shift')
   await dragThrough(gm, [c(5, 24), c(6, 26), c(7, 27)])
   await gm.keyboard.up('Shift')
-  const box = await newest(gm, 'gridArea', boxBefore)
+  await nameBox(gm, '').catch(() => {})
+  const box = await newest(gm, 'gridZone', boxBefore)
   const boxCells = []
   for (let i = 5; i <= 7; i++) for (let j = 24; j <= 27; j++) boxCells.push([i, j])
   p.check(key(box?.cells) === key(boxCells), 'a drag with Shift paints a box of cells, corner to corner', { cells: box?.cells })
@@ -473,12 +476,13 @@ try {
 
   // G7b: arrows on a hex grid keep the shape.
   await viewScene(gm, hexId)
-  await tool(gm, 'drawArea')
+  await tool(gm, 'drawZone')
   await gridMode(gm, true)
   await gm.evaluate(() => canvas.pczm.setSelection())
   const hexStart = await gm.evaluate(() => { const g = canvas.grid; return [g.getCenterPoint({ i: 4, j: 4 }), g.getCenterPoint({ i: 4, j: 7 }), g.getCenterPoint({ i: 6, j: 9 })] })
   await dragThrough(gm, hexStart)
-  const hexArea = await newest(gm, 'gridArea', 0)
+  await nameBox(gm, '').catch(() => {})
+  const hexArea = await newest(gm, 'gridZone', 0)
   const connected = await gm.evaluate((cells) => {
     if (!cells?.length) return false
     const Z = CONFIG.pczm.objectTypes.gridArea
@@ -494,7 +498,7 @@ try {
   await gm.waitForTimeout(scaled(900))
   const hexMoved = await savedObj(gm, hexArea?.id)
   p.check(hexArea?.cells?.length >= 4 && connected && hexMoved && key(hexMoved.cells) !== key(hexArea.cells) && (await shapeOf(gm, hexMoved.cells)) === hexShape,
-    'on a hex grid a drag paints touching cells, and the right arrow moves the area a cell, the shape kept', { cells: hexArea?.cells, moved: hexMoved?.cells })
+    'on a hex grid a drag paints touching cells, and the right arrow moves the zone a cell, the shape kept', { cells: hexArea?.cells, moved: hexMoved?.cells })
   const hexCanvas = await gm.evaluate((SIZE) => {
     const Z = CONFIG.pczm.objectTypes.gridZone
     if (!Z?.geometry) return false

@@ -8,7 +8,7 @@
 // - the "adjusting linked points" button flips the setting and shows it;
 // - the N key flips it on the Point Crawl and Zone Maps layer only;
 // - a double-click on empty canvas raises no error;
-// - the area tool, before its option bar's template has loaded, selects an area by its edge without an
+// - the zone tool, before its option bar's template has loaded, selects an area by its edge without an
 //   error, and the click ends the press, so the next move with no button held is no drag.
 import { at, clickAt, probe, probeScene, scaled, sweep, tool, until } from './lib.mjs'
 
@@ -105,8 +105,9 @@ try {
   await page.waitForTimeout(scaled(500))
   p.check(p.errors.length === e0, 'a double-click on empty canvas raises no error', p.errors.slice(e0))
 
-  // The area tool's first activation in a session, while its option bar's template still loads. Once
-  // the bar is up, the loaded template is taken away to hold the tool in that state.
+  // The zone tool's first activation in a session, while its option bar's template still loads. Once
+  // the bar is up, the loaded template is taken away to hold the tool in that state. The area is built
+  // through the API, and the zone tool picks it as it picks a zone (a zone is an area).
   const edge = await page.evaluate(async () => {
     const api = game.modules.get('point-crawl-and-zone-maps').api
     const r = canvas.dimensions.sceneRect
@@ -115,10 +116,10 @@ try {
     const [id] = await api.add(api.area({ points: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]] }))
     return { id, x: Math.round((x0 + x1) / 2), y: y0 }
   })
-  await tool(page, 'drawArea')
-  const barUp = await until(page, () => !!canvas.pczm.tools.drawArea.optionsTemplate && !!document.querySelector('#ui-top .pczm-tool-ui'), null, { timeout: 5000 })
+  await tool(page, 'drawZone')
+  const barUp = await until(page, () => !!canvas.pczm.tools.drawZone.optionsTemplate && !!document.querySelector('#ui-top .pczm-tool-ui'), null, { timeout: 5000 })
   await page.evaluate(() => {
-    const t = canvas.pczm.tools.drawArea
+    const t = canvas.pczm.tools.drawZone
     window.__pczmTemplate = t.optionsTemplate
     t.optionsTemplate = undefined
   })
@@ -134,10 +135,10 @@ try {
     dragging: !!canvas.pczm.interactionData?.isDragging
   }))
   p.check(!!barUp && pressed.selected.join() === edge.id && !pressed.press && !pressed.dragging && p.errors.length === e1,
-    "the area tool, its option bar's template not loaded yet, selects an area by its edge without an error, and a move after the click is no drag",
+    "the zone tool, its option bar's template not loaded yet, selects an area by its edge without an error, and a move after the click is no drag",
     { barUp, pressed, area: edge.id, errors: p.errors.slice(e1, e1 + 2) })
   await page.evaluate(() => {
-    const t = canvas.pczm.tools.drawArea
+    const t = canvas.pczm.tools.drawZone
     t.optionsTemplate ??= window.__pczmTemplate
   })
 } catch (err) {

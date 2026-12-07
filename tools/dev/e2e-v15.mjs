@@ -78,7 +78,7 @@ try {
     await tool(gm, t)
     bars[t] = await gm.evaluate(() => document.querySelectorAll('#ui-top .pczm-tool-ui').length)
   }
-  p.check(['drawLine', 'drawSymbol', 'drawWaypoint', 'drawArea'].every(t => bars[t] === 1), 'every drawing tool opens its options bar once', bars)
+  p.check(['drawLine', 'drawSymbol', 'drawWaypoint', 'drawZone'].every(t => bars[t] === 1), 'every drawing tool opens its options bar once', bars)
   await tool(gm, 'selectObject')
   const opened = {}
   for (const [button, selector] of [['pczmLayers', '#pczm-layers'], ['pczmExport', '#pczm-export'], ['pczmSettings', '#pczm-scene-properties']]) {

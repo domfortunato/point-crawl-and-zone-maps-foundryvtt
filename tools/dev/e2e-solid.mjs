@@ -1,8 +1,9 @@
 #!/usr/bin/env node
-// dev:solid: a solid fill for areas, with a fill opacity. The area tool's shelf and the right-click
-// menu's row of patterns have a "Solid" one, drawn as an even wash in the area's color; a selected
-// area's menu has a fill opacity slider (any pattern), saved as null at the pattern's default.
-// - Drawn with the area tool after picking Solid: saved with pattern "solid", filled at 35% by default.
+// dev:solid: a solid fill for areas and zones, with a fill opacity. The zone tool's shelf and the
+// right-click menu's row of patterns have a "Solid" one, drawn as an even wash in the shape's color; a
+// selected one's menu has a fill opacity slider (any pattern), saved as null at the pattern's default.
+// - Drawn with the zone tool after picking Solid (from another pattern: zones start solid), left unnamed:
+//   saved with pattern "solid", filled at 35% by default.
 // - The opacity slider fills it at 80%, saved as 0.8; a double-click puts it back (null, 35%).
 // - A red solid area is filled red. A hatched area at 50% draws its hatching half see-through.
 // - The outline fades with the fill, by the fill's share of the pattern's own: a solid area at 35% or
@@ -63,6 +64,13 @@ const closeMenu = async (page) => {
 const slider = (page) => page.locator('.pczm-menu input[type="range"][name="opacity"]')
 const savedField = (page, id, field, value) => until(page, ({ id, field, value }) =>
   (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).find(o => o.id === id)?.[field] === value, { id, field, value }, { timeout: 10000 })
+/** Finishing a zone asks for its name: type it (empty leaves the zone unnamed), then Enter. */
+const nameBox = async (page, name = '') => {
+  await page.waitForSelector('textarea.pczm-text-content', { timeout: scaled(10000) })
+  await page.fill('textarea.pczm-text-content', name)
+  await page.keyboard.press('Enter')
+  await page.waitForTimeout(scaled(800))
+}
 
 try {
   const gm = await p.gmPage()
@@ -70,17 +78,21 @@ try {
   const sceneId = await probeScene(p, gm, 'solid')
   await gm.addStyleTag({ content: '#pause { display: none !important; }' })
 
-  // Drawn with the area tool, Solid picked on its shelf.
-  await tool(gm, 'drawArea')
+  // Drawn with the zone tool, Solid picked on its shelf. Zones start solid, so another pattern is picked
+  // first: the zone is solid because Solid was picked. Unnamed: a name would be drawn where the fill is read.
+  await tool(gm, 'drawZone')
   const button = gm.locator('#pczm-tool-options [data-area-pattern="solid"]').first()
   await button.waitFor({ timeout: scaled(10000) }).catch(() => {})
   const onShelf = await button.count()
-  p.check(onShelf > 0, "the area tool's shelf has a Solid pattern")
+  p.check(onShelf > 0, "the zone tool's shelf has a Solid pattern")
   if (!onShelf) throw new Error('no Solid pattern on the shelf')
+  await gm.locator('#pczm-tool-options [data-area-pattern]:not([data-area-pattern="solid"])').first().click().catch(() => {})
+  await gm.waitForTimeout(scaled(300))
   await button.click()
   await dragThrough(gm, [{ x: 600, y: 500 }, { x: 900, y: 700 }, { x: 1100, y: 900 }])
-  const drawnId = await until(gm, () => (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).find(o => o.type === 'area')?.id)
-  p.check((await saved(gm, drawnId))?.pattern === 'solid', 'an area drawn after picking Solid is saved with pattern "solid"', await saved(gm, drawnId))
+  await nameBox(gm).catch(() => {})
+  const drawnId = await until(gm, () => (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).find(o => o.type === 'zone')?.id)
+  p.check((await saved(gm, drawnId))?.pattern === 'solid', 'a zone drawn after picking Solid is saved with pattern "solid"', await saved(gm, drawnId))
   await tool(gm, 'selectObject')
   await gm.evaluate(() => canvas.pczm.setSelection())
   await gm.waitForTimeout(scaled(400))
@@ -95,7 +107,7 @@ try {
   const has = await slider(gm).count()
   const value = has ? Number(await slider(gm).first().inputValue()) : null
   await p.shot(gm, 'menu')
-  p.check(has > 0 && Math.abs(value - 0.35) < 0.01, "a selected area's right-click menu has a fill opacity slider, at 35%", { has, value })
+  p.check(has > 0 && Math.abs(value - 0.35) < 0.01, "a selected zone's right-click menu has a fill opacity slider, at 35%", { has, value })
   if (!has) throw new Error('no fill opacity slider')
   await slider(gm).fill('0.8')
   await closeMenu(gm)
