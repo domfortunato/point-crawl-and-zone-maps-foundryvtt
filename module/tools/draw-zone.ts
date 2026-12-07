@@ -5,7 +5,7 @@ import { DrawAreaTool } from "./draw-area.js";
 import { DrawTextTool } from "./draw-text.js";
 
 /**
- * The zone tool: draws as the area tool does (drag a rectangle, or click corner by corner), and a
+ * The zone tool: draws as the area tool did (drag a rectangle, or click corner by corner), and a
  * finished shape asks for the zone's name before it goes on the map, so making a named zone is one
  * edit (one undo step). Zones are solid by default, so they read as regions.
  */

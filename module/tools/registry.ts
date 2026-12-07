@@ -4,7 +4,6 @@ import type { MapLayer } from "../map-layer.js";
 import { DrawLineTool } from "./draw-line.js";
 import { DrawSymbolTool } from "./draw-symbol.js";
 import { DrawWaypointTool } from "./draw-waypoint.js";
-import { DrawAreaTool } from "./draw-area.js";
 import { DrawZoneTool } from "./draw-zone.js";
 import { DrawTextTool } from "./draw-text.js";
 import { DrawImageTool } from "./draw-image.js";
@@ -24,14 +23,13 @@ interface ToolRow {
     cls: new (layer: MapLayer) => Tool;
 }
 
-/** The nine tools, in the order of their buttons (order = index + 1) and of their keybindings. */
+/** The eight tools, in the order of their buttons (order = index + 1) and of their keybindings. */
 export const TOOLS: ToolRow[] = [
     { name: "selectObject", action: "selectTool", key: "KeyV", icon: "fas fa-arrow-pointer", cls: SelectTool },
     { name: "adjustObject", action: "adjustTool", key: "KeyA", icon: "fas fa-up-down-left-right", cls: AdjustTool },
     { name: "drawLine", action: "drawLineTool", key: "KeyL", icon: "fas fa-slash", cls: DrawLineTool },
     { name: "drawSymbol", action: "drawSymbolTool", key: "KeyS", icon: "fas fa-shapes", cls: DrawSymbolTool },
     { name: "drawWaypoint", action: "drawWaypointTool", key: "KeyW", icon: "fas fa-circle-nodes", cls: DrawWaypointTool },
-    { name: "drawArea", action: "drawAreaTool", key: "KeyP", icon: "fas fa-vector-polygon", cls: DrawAreaTool },
     { name: "drawZone", action: "drawZoneTool", key: "KeyZ", icon: "fas fa-vector-square", cls: DrawZoneTool },
     { name: "drawText", action: "drawTextTool", key: "KeyT", icon: "fas fa-text", cls: DrawTextTool },
     { name: "drawImage", action: "drawImageTool", key: "KeyG", icon: "fas fa-image", cls: DrawImageTool }
@@ -95,7 +93,7 @@ export function keybindingSpecs(): [string, any][] {
         ...HOTKEYS_BEFORE_FINISH.map(([action, key, hotkey]) => simple(action, key, () => sendHotkey(hotkey), true)),
         simple("finishArea", "Enter", () => {
             // Only while an area or a zone is being drawn corner by corner: Enter goes on to everything else otherwise.
-            const tool = canvas.pczm?.active && ["drawArea", "drawZone"].includes(game.activeTool) ? canvas.pczm.tools[game.activeTool] : null;
+            const tool = canvas.pczm?.active && game.activeTool === "drawZone" ? canvas.pczm.tools[game.activeTool] : null;
             if (!tool?.drafting) return false;
             tool.finish();
             return true;
@@ -154,7 +152,7 @@ export function keybindingSpecs(): [string, any][] {
     ];
 }
 
-/** The nine tools' scene-control entries, made fresh on every call (core changes them). */
+/** The eight tools' scene-control entries, made fresh on every call (core changes them). */
 export function toolControls(): Record<string, any> {
     return Object.fromEntries(TOOLS.map((t, i) => [t.name, {
         order: i + 1,

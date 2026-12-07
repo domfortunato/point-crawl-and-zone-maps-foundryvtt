@@ -824,8 +824,8 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
 
     /** Escape closes the right-click menu (core's Escape closes framed windows only). */
     _onDismissKey(event) {
-        // An area or a zone being drawn corner by corner is dropped.
-        const drafting = ["drawArea", "drawZone"].includes(game.activeTool) ? this.tools[game.activeTool] as DrawAreaTool : null;
+        // A zone being drawn corner by corner is dropped.
+        const drafting = game.activeTool === "drawZone" ? this.tools[game.activeTool] as DrawAreaTool : null;
         if (drafting?.drafting) {
             drafting.cancel();
             return true;
@@ -972,7 +972,7 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
                 tools: {
                     ...toolControls(),
                     clearObjects: {
-                        order: 10,
+                        order: 9,
                         name: "clearObjects",
                         title: "pczm.tools.trash",
                         icon: "fas fa-trash",
@@ -998,7 +998,7 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
                         }
                     },
                     newObjectsRevealed: {
-                        order: 11,
+                        order: 10,
                         name: "newObjectsRevealed",
                         title: "pczm.tools.newObjectsRevealed",
                         icon: "fas fa-eye",
@@ -1011,7 +1011,7 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
                         }
                     },
                     adjustLinked: {
-                        order: 12,
+                        order: 11,
                         name: "adjustLinked",
                         title: "pczm.tools.adjustLinked",
                         icon: "fas fa-arrows-left-right",
@@ -1025,7 +1025,7 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
                         }
                     },
                     pczmLayers: {
-                        order: 13,
+                        order: 12,
                         name: "pczmLayers",
                         title: "pczm.tools.layers",
                         icon: "fas fa-layer-group",
@@ -1036,7 +1036,7 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
                         }
                     },
                     pczmExport: {
-                        order: 14,
+                        order: 13,
                         name: "pczmExport",
                         title: "pczm.tools.export",
                         icon: "fas fa-file-export",
@@ -1047,7 +1047,7 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
                         }
                     },
                     pczmSettings: {
-                        order: 15,
+                        order: 14,
                         name: "pczmSettings",
                         title: "pczm.tools.settings",
                         icon: "fas fa-cog",
@@ -1058,7 +1058,7 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
                         }
                     },
                     pczmGuide: {
-                        order: 16,
+                        order: 15,
                         name: "pczmGuide",
                         title: "pczm.tools.guide",
                         icon: "fas fa-circle-question",
