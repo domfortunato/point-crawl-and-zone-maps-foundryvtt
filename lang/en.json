@@ -16,7 +16,18 @@
             "settings": "Scene settings",
             "layers": "Layers: hide or lock a kind of object while you edit",
             "export": "Export the map as an image or PDF",
+            "guide": "Guide: how to draw and run maps with these tools",
             "control": "Point Crawl and Zone Maps"
+        },
+        "guide": {
+            "title": "Point Crawl and Zone Maps guide",
+            "sections": "Sections of the guide",
+            "search": "Search the guide",
+            "none": "No section mentions that.",
+            "failed": "The guide could not be loaded.",
+            "menuName": "Guide",
+            "menuLabel": "Open the guide",
+            "menuHint": "How to draw point crawls and zone maps: every tool, key and setting."
         },
         "export": {
             "title": "Export map",

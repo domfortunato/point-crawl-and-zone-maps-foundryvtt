@@ -9,6 +9,7 @@ import { ScenePropertiesApp } from "./apps/scene-properties.js";
 import { LayersApp } from "./apps/layers.js";
 import { ExportApp } from "./apps/export.js";
 import { PaletteApp } from "./apps/palette.js";
+import { GuideApp } from "./apps/guide.js";
 import { MapImage } from "./objects/image.js";
 import { DocumentLinks } from "./classes/links.js";
 import { TravelRoutes } from "./classes/routes.js";
@@ -1003,6 +1004,17 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
                         button: true,
                         onChange: () => {
                             ScenePropertiesApp.activate();
+                        }
+                    },
+                    pczmGuide: {
+                        order: 16,
+                        name: "pczmGuide",
+                        title: "pczm.tools.guide",
+                        icon: "fas fa-circle-question",
+                        visible: true,
+                        button: true,
+                        onChange: () => {
+                            GuideApp.activate();
                         }
                     }
                 },

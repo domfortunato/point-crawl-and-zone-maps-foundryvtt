@@ -10,6 +10,7 @@ const sass = gulpSass(dartSass);
 
 const staticFiles = [
 	'assets',
+	'guide',
 	'lang',
 	'module.json',
 	'templates',

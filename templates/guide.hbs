@@ -1,0 +1,20 @@
+<div class="pczm-guide-layout">
+    <nav class="pczm-guide-nav" aria-label="{{localize "pczm.guide.sections"}}">
+        <input type="search" name="guideSearch" value="{{query}}" placeholder="{{localize "pczm.guide.search"}}" aria-label="{{localize "pczm.guide.search"}}">
+        <ol>
+            {{#each sections}}
+                <li data-section="{{slug}}" {{#if hidden}}hidden{{/if}}>
+                    <button type="button" data-action="section" data-section="{{slug}}" class="{{#if active}}active{{/if}}" {{#if active}}aria-current="true"{{/if}}>{{title}}</button>
+                </li>
+            {{/each}}
+        </ol>
+        <p class="hint pczm-guide-none" {{#unless none}}hidden{{/unless}}>{{localize "pczm.guide.none"}}</p>
+    </nav>
+    <article class="pczm-guide-body">
+        {{#if error}}
+            <p class="pczm-guide-error">{{error}}</p>
+        {{else}}
+            {{{html}}}
+        {{/if}}
+    </article>
+</div>

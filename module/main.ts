@@ -1,6 +1,7 @@
 import { MapApi } from "./api.js";
 import { MapLayer } from "./map-layer.js";
 import { PaletteApp } from "./apps/palette.js";
+import { GuideMenu } from "./apps/guide.js";
 import { MODULE_ID } from "./constants.js";
 import { pczmConfig, registerFonts } from "./config.js";
 import { keybindingSpecs } from "./tools/registry.js";
@@ -34,6 +35,15 @@ Hooks.on("init", () => {
         onChange: () => canvas.pczm?.groupsChanged()
     });
     Hooks.on("preUpdateScene", MapLayer.onPreUpdateScene);
+    // The guide (apps/guide.ts), from Configure Settings as well as the tools' Guide button.
+    game.settings.registerMenu(MODULE_ID, "guide", {
+        name: "pczm.guide.menuName",
+        label: "pczm.guide.menuLabel",
+        hint: "pczm.guide.menuHint",
+        icon: "fas fa-circle-question",
+        type: GuideMenu,
+        restricted: false
+    });
 
     // The keybindings (tools/registry.ts), in the order Configure Controls lists them.
     for (const [action, data] of keybindingSpecs()) {
