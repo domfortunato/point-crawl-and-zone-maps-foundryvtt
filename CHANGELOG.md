@@ -5,6 +5,13 @@ below and publishes it as the release's notes, so write it before releasing.
 
 ## Unreleased
 
+- **Opacity.** Symbols, waypoints, lines, labels and images have an Opacity slider in the right-click
+  menu, from 5% to 100%, and the API's builders take `opacity`. A line is faded as a whole, a faint
+  symbol lets the lines under it show, and a hidden object is never drawn fainter than 10% for the
+  Gamemaster. Builds before this one draw such objects fully, and keep their opacity when they edit
+  the map.
+- **Area opacity.** A fill fainter than its pattern's own now fades the area's outline in proportion,
+  and a zone's name and tags with it. Areas at their pattern's own opacity, or fuller, look as before.
 - **Dragging.**
   - A drag cut short, by letting go off the canvas or by changing tool, no longer stops the arrow
     keys from nudging.

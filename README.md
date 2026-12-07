@@ -119,8 +119,11 @@ with the area tool double-click on an edge to add a corner, or on a corner to de
 
 Besides the hatched, dotted and wavy patterns, an area can be **Solid**: an even wash in its color,
 35% opaque by default, for a lake, a kingdom or a blighted region. A selected area's right-click menu
-has a **fill opacity** slider, from 5% to 100%, for any pattern: a faint hatch, or a solid sea that
-hides what is under it. A double-click on the slider puts the area back to its pattern's own.
+has an **area opacity** slider, from 5% to 100%, for any pattern: a faint hatch, or a solid sea that
+hides what is under it. A double-click on the slider puts the area back to its pattern's own. A fill
+fainter than its pattern's own fades the area's outline with it (a zone's name and tags too), in
+proportion: a solid area at 15% instead of 35% has its outline at 43%. A fuller fill leaves the
+outline as it was.
 
 ### Images
 
@@ -169,6 +172,19 @@ one edit for undo. Objects without a color of their own follow the scene's color
 colored ones keep theirs. Duplicating, copying and changing a line's style keep the color, and
 selected objects still show in the selection color. Another module can change the colors offered
 in `CONFIG.pczm.colors`.
+
+### Opacity
+
+Any symbol, waypoint, line, label or image can be see-through: select it with the select tool (hotkey
+V), right-click, and use the **Opacity** slider, from 5% to 100%. Several objects change together, as
+one edit for undo, and a double-click on the slider puts them back to full. A line is faded as a
+whole, so where its strokes cross (a barrier's ticks) it is no darker, and a faint symbol lets the
+lines under it show through. Areas and zones keep their own slider (see *Manipulating areas*); in a
+mixed selection each slider changes only its own kinds.
+
+Duplicating, copying, changing a look and exporting keep the opacity. While an object is hidden, the
+Gamemaster sees it dimmed as well, but never fainter than 10%, so a faint hidden object can still be
+found.
 
 ### Changing a look
 
@@ -345,8 +361,9 @@ await api.undo();
 - **Building:** `symbol`, `waypoint`, `line`, `label`, `area`, `zone` and `image` make the data `add` takes.
   A line's `from` and `to`, a label's `on` and a waypoint's `line` take an object's id and link to
   it, so they follow it as it moves. Symbols are `CONFIG.pczm.symbols` keys, line styles
-  `CONFIG.pczm.lineStyles` keys and patterns `CONFIG.pczm.patterns` keys. An area takes an
-  `opacity` from 0.05 to 1, and `over: true` to be drawn over the lines. `zone` takes what `area`
+  `CONFIG.pczm.lineStyles` keys and patterns `CONFIG.pczm.patterns` keys. Every builder takes an
+  `opacity` from 0.05 to 1, in steps of 0.05: full when left out, and an area's fill (its pattern's
+  own when left out). An area also takes `over: true` to be drawn over the lines. `zone` takes what `area`
   takes, plus `name`, `tags` (a list) and `link`. Each builder takes an `id`: letters and digits,
   not only digits (a new one is made when it is left out, or the map has it already).
 - **Zone tags:** `addTag(id, tag)` and `removeTag(id, tag)` resolve to whether the zone changed;
