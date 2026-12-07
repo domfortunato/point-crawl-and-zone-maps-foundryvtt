@@ -3,6 +3,7 @@ import type { ObjectType } from "./object.js";
 import { Text } from "../objects/text.js";
 import { Zone } from "../objects/zone.js";
 import { maxTextureSize } from "../render/map-renderer.js";
+import { groupOf } from "./groups.js";
 
 /**
  * The map's export: the map, or a rectangle of it, drawn afresh offscreen as an image file, and the
@@ -45,7 +46,7 @@ export class MapExporter {
         const mime = type === "image/webp" ? "image/webp" : "image/png";
 
         const groupsHidden = layer.groups.hidden;
-        const include = (o: ObjectType) => (hidden || o.isRevealed) && !groupsHidden.includes((layer.constructor as typeof MapLayer).groupOf(o));
+        const include = (o: ObjectType) => (hidden || o.isRevealed) && !groupsHidden.includes(groupOf(o));
         // Built without the selection, hidden objects as revealed if asked: set only while building,
         // which awaits nothing, so the live canvas and any save in the meantime see the objects as they are.
         const build = () => {

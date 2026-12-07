@@ -1,0 +1,118 @@
+import type { MapLayer } from "../map-layer.js";
+import type { ObjectType } from "./object.js";
+import { compareSort } from "../map-data.js";
+import { Area } from "../objects/area.js";
+import { Text } from "../objects/text.js";
+import { MapImage } from "../objects/image.js";
+
+// Edits of the drawing order and of sizes, each recorded as one edit (resizeObjects excepted: its
+// callers record it).
+
+/**
+ * Move images one place up (1) or down (-1) among the map's images, as one edit: each swaps its
+ * drawing order with the next image that way. Other objects are drawn above every image anyway.
+ */
+export function reorderImages(layer: MapLayer, images: MapImage[], direction: 1 | -1) {
+    const all = layer.objects.filter(o => o instanceof MapImage).sort(compareSort) as MapImage[];
+    const moving = new Set(images);
+    const order = direction > 0 ? [...all].reverse() : all;
+    let changed = false;
+    for (const image of order) {
+        if (!moving.has(image)) continue;
+        const i = all.indexOf(image);
+        const other = all[i + direction];
+        if (!other || moving.has(other)) continue;
+        [image.sort, other.sort] = [other.sort, image.sort];
+        [all[i], all[i + direction]] = [other, image];
+        changed = true;
+    }
+    if (!changed) return;
+    layer.objects.sort(compareSort);
+    layer.registerHistory();
+    layer.redraw();
+}
+
+/**
+ * Draw objects above (front) or below (back) every other object, as one edit, keeping their order
+ * among themselves. The drawing order only counts within a group: images, areas, lines, then
+ * symbols, waypoints and labels are each drawn above the one before, whatever their order.
+ */
+export function reorderObjects(layer: MapLayer, objects: ObjectType[], where: "front" | "back") {
+    const moving = [...objects].sort(compareSort);
+    if (!moving.length) return;
+    const set = new Set(moving);
+    const others = layer.objects.filter(o => !set.has(o)).map(o => o.sort ?? 0);
+    if (!others.length) return;
+    if (where === "front") {
+        const top = Math.max(...others);
+        moving.forEach((o, i) => { o.sort = top + 1 + i; });
+    } else {
+        const bottom = Math.min(...others);
+        moving.forEach((o, i) => { o.sort = bottom - moving.length + i; });
+    }
+    layer.objects.sort(compareSort);
+    layer.registerHistory();
+    layer.redraw();
+}
+
+/** Draw areas over the lines (a lake over a road) or back under them, as one edit. */
+export function setAreasOver(layer: MapLayer, areas: ObjectType[], over: boolean) {
+    const changed = areas.filter(a => a instanceof Area && a.over !== over) as Area[];
+    if (!changed.length) return;
+    changed.forEach(a => { a.over = over; });
+    layer.registerHistory();
+    layer.redraw();
+}
+
+/** Make each image cover the Scene, so one can be the map's background. */
+export function fitImagesToScene(layer: MapLayer, images: MapImage[]) {
+    const r = canvas.dimensions.sceneRect;
+    for (const image of images) image.rect = [r.x, r.y, r.width, r.height];
+    if (images.length) {
+        layer.registerHistory();
+        layer.redraw();
+    }
+}
+
+/**
+ * Resize every object in the list that has a size, each kept within its own range. A label linked
+ * to a symbol that grows moves out with the symbol's edge, and a linked label that grows moves out
+ * by half its own growth, so neither ends up over the other. Not recorded: the caller records it.
+ * Whether anything changed.
+ */
+export function resizeObjects(layer: MapLayer, objects: ObjectType[], next: (size: number) => number): boolean {
+    let changed = false;
+    for (const obj of objects) {
+        const range = obj.sizeRange;
+        const old = (obj as any).size;
+        if (!range || typeof old !== "number") continue;
+        const size = obj.clampSize(next(old));
+        if (size === old) continue;
+        changed = true;
+        const height = (obj as any).sprite?.height ?? 0;
+        (obj as any).size = size;
+        // The drawn height scales with the size; the gap from the anchor is half of it.
+        const grow = height * (size / old - 1) / 2;
+        if (obj instanceof Text) {
+            if (obj.point.sourceObject) Text.pushOut(obj, grow);
+        } else {
+            for (const label of layer.objects) {
+                if (label instanceof Text && label.point.sourceObject === obj) Text.pushOut(label, grow);
+            }
+        }
+    }
+    return changed;
+}
+
+/**
+ * Grow or shrink the sized objects of the selection by half a size, and its areas by a quarter
+ * (shrinking by the inverse, so [ takes back ]), as one edit.
+ */
+export function stepSizes(layer: MapLayer, delta: number) {
+    const areas = layer.selection.filter(o => o instanceof Area) as Area[];
+    areas.forEach(a => a.scale(delta > 0 ? 1.25 : 0.8));
+    if (layer.resizeObjects(layer.selection, size => size + delta) || areas.length) {
+        layer.registerHistory();
+        layer.redraw();
+    }
+}

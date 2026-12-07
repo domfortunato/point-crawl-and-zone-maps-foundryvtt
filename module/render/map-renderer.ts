@@ -2,6 +2,7 @@ import type { MapLayer, TextureCollection } from "../map-layer.js";
 import type { ObjectType } from "../classes/object.js";
 import type { Vec2 } from "../dto.js";
 import { HALO_FRAGMENT, LINE_FRAGMENT, LINE_VERTEX, TINT_FRAGMENT } from "./shaders.js";
+import { groupOf } from "../classes/groups.js";
 
 /** The largest texture side the GPU can make: it caps the map's render targets and an export's size. */
 export function maxTextureSize(): number {
@@ -231,7 +232,7 @@ export class MapRenderer {
 
         // A group this user hides (the Layers window) is not drawn for them.
         const hidden = this.layer.groups.hidden;
-        const { layers, symbols } = this._buildDraw(obj => !hidden.includes((this.layer.constructor as typeof MapLayer).groupOf(obj)));
+        const { layers, symbols } = this._buildDraw(obj => !hidden.includes(groupOf(obj)));
         this._pruneDisplays();
         this.layer.routes.update();
 
