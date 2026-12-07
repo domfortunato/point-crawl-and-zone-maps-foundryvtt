@@ -177,6 +177,17 @@ try {
   }, null, { timeout: 10000 }).catch(() => false)
   p.check(!!both && !!bothOnPlayer, "a player's symbol and the Gamemaster's made at the same moment are both kept, on both screens", { both, bothOnPlayer })
 
+  // P9b: a Scene the player has no permission on (the usual case: players view the Scene the
+  // Gamemaster shows them), the player still on it.
+  await gm.evaluate(async (id) => { await game.scenes.get(id).update({ ownership: { default: 0 } }) }, sceneId)
+  await pl.waitForTimeout(scaled(800))
+  const onScene = await pl.evaluate((id) => canvas.scene?.id === id && !game.scenes.get(id)?.testUserPermission(game.user, 'LIMITED'), sceneId)
+  await tool(pl, 'drawSymbol')
+  await clickAt(pl, { x: 2000, y: 1000 })
+  const noPermission = await symbolNear(gm, 2000, 1000)
+  await gm.evaluate(async (id) => { await game.scenes.get(id).update({ ownership: { default: 2 } }) }, sceneId)
+  p.check(onScene && !!noPermission, "a player's drawing is saved on the Scene they view though they have no permission on it", { onScene, saved: !!noPermission })
+
   // P10: taken off the list while on the layer.
   await tool(pl, 'selectObject')
   await setEditors(gm, [])
