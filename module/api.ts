@@ -314,7 +314,9 @@ export class MapApi {
     }
 
     _viewed(scene: any): boolean {
-        // Not before the layer has read the Scene: while it is drawn again it holds no objects.
+        // Not before the layer has read the Scene: while it is drawn again it holds no objects. An
+        // edit then is saved straight to the Scene; the read finds it, or, answered after the read,
+        // the layer takes it in (its updateScene hook).
         return scene === canvas.scene && !!canvas.pczm?.loaded;
     }
 

@@ -75,6 +75,13 @@ export function settingsOf(data: { color?: string, isLightMode?: boolean, symbol
  * offset to the new Scene rectangle.
  */
 export function onPreUpdateScene(scene: any, changed: any, options: any) {
+    // The map's objects, or its whole flag, removed or replaced whole: the ids the Scene holds now, in
+    // the update's options, which every client's updateScene hook receives (it reads the Scene only
+    // after the update). By Scene id, as one update of several Scenes shares its options.
+    const flag = changed?.flags?.[MODULE_ID];
+    if (options && (isOperator(flag) || isOperator(flag?.objects))) {
+        options[OBJECTS_BEFORE] = { ...options[OBJECTS_BEFORE], [scene.id]: (readFlag(scene)?.objects ?? []).map(o => o.id) };
+    }
     if (!options?.autoReposition) return;
     const data = readFlag(scene);
     if (!data?.objects?.length) return;
@@ -159,15 +166,32 @@ export function deletion(parent: string, key: string): Record<string, any> {
 }
 
 /**
+ * Whether a value in an update, or in its changes as an updateScene hook receives them, is one of
+ * Foundry 14's operators: a ForcedDeletion (the key removed) or a ForcedReplacement (replaced whole).
+ * The changes keep the operator in place of the key's value, so the key names no object.
+ */
+export function isOperator(value: any): boolean {
+    return value instanceof foundry.data.operators.DataFieldOperator;
+}
+
+/** The update option onPreUpdateScene keeps the map's object ids in, by Scene id, when it is removed whole. */
+const OBJECTS_BEFORE = "pczmObjectsBefore";
+
+/**
  * pczmObjectsChanged (scene, { changed, deleted, settings, userId }) for every save of a map, by
  * any user, on any Scene: the ids of the objects saved and of those removed, and whether the map's
- * settings were saved. A map replaced or removed whole names every object.
+ * settings were saved. A map replaced or removed whole names every object: those it holds now, and
+ * those it held before (onPreUpdateScene keeps them in the update's options).
  */
-export function announceChanges(scene: any, changes: any, userId: string) {
+export function announceChanges(scene: any, changes: any, userId: string, options?: any) {
     const saved = readFlag(scene);
     const present = new Set((saved?.objects ?? []).map(o => o.id));
     const whole = !changes.objects && !changes.map;
-    const named = whole ? [...present] : Object.keys(changes.objects ?? {}).map(k => k.replace(/^-=/, ""));
+    const prior = options?.[OBJECTS_BEFORE]?.[scene?.id];
+    const before: string[] = Array.isArray(prior) ? prior.filter(id => typeof id === "string") : [];
+    const named = whole || isOperator(changes) || isOperator(changes.objects)
+        ? [...new Set([...before, ...present])]
+        : Object.keys(changes.objects ?? {}).map(k => k.replace(/^-=/, ""));
     Hooks.callAll("pczmObjectsChanged", scene, {
         changed: named.filter(id => present.has(id)),
         deleted: named.filter(id => !present.has(id)),

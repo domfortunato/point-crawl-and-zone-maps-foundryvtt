@@ -274,10 +274,14 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
         Hooks.on("dropCanvasData", (board, data) => this.links.onDrop(data));
 
         // Another user's save: take in the objects it names. This client's own saves are already on
-        // its canvas, and so are any of its edits still on their way to the server.
+        // its canvas, and so are any of its edits still on their way to the server: the layer's saves
+        // told from the map as last read (store.generation). Its other saves are taken in too: the
+        // layer's told from an earlier read (sent before a redraw of the same Scene read it, answered
+        // after), and those not made by the layer (the API's while the map was not loaded, a macro's).
         Hooks.on("updateScene", (obj, updates, options, userId) => {
-            if (updates.flags?.[MODULE_ID]) MapLayer._announceChanges(obj, updates.flags[MODULE_ID], userId);
-            if (obj === canvas.scene && updates.flags?.[MODULE_ID] && userId !== game.user.id) {
+            if (updates.flags?.[MODULE_ID]) MapLayer._announceChanges(obj, updates.flags[MODULE_ID], userId, options);
+            const shown = userId === game.user.id && options?.pczmGeneration === this.store.generation;
+            if (obj === canvas.scene && updates.flags?.[MODULE_ID] && !shown) {
                 this._mergeRemote(updates.flags[MODULE_ID]);
             }
         });
@@ -576,8 +580,8 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
     }
 
     /** announceChanges in map-data.ts. */
-    static _announceChanges(scene: any, changes: any, userId: string) {
-        return announceChanges(scene, changes, userId);
+    static _announceChanges(scene: any, changes: any, userId: string, options?: any) {
+        return announceChanges(scene, changes, userId, options);
     }
 
     /**

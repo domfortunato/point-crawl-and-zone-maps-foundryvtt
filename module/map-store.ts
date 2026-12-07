@@ -3,7 +3,7 @@ import type { ObjectData } from "./classes/object.js";
 import { ScenePropertiesApp } from "./apps/scene-properties.js";
 import { FLAG_OBJECTS } from "./constants.js";
 import type { LayerData } from "./map-data.js";
-import { buildObjects, colorOf, flagUpdate, haloColorOf, readFlag, settingsOf, strayDeletions } from "./map-data.js";
+import { buildObjects, colorOf, flagUpdate, haloColorOf, isOperator, readFlag, settingsOf, strayDeletions } from "./map-data.js";
 
 /** One object an edit touched: what it was (null: the edit made it) and where it stood. */
 export interface ObjectChange {
@@ -41,6 +41,12 @@ export class MapStore {
      * map deleted.
      */
     loaded = false;
+    /**
+     * How many times the map has been read from the Scene (fetchData). Each save is sent with the
+     * read it was told from, so the updateScene hook can tell a save of this client's that the canvas
+     * shows from one a later read missed: sent before a redraw of the same Scene read it, answered after.
+     */
+    generation = 0;
     /** The save running or last run, which the next one waits for, and how many are queued or running. */
     saveQueue: Promise<void> = Promise.resolve();
     pendingSaves = 0;
@@ -171,6 +177,7 @@ export class MapStore {
     }
 
     fetchData() {
+        this.generation++;
         this.applyData(readFlag(canvas.scene));
         this.baseline = structuredClone(this.serialized);
     }
@@ -184,12 +191,14 @@ export class MapStore {
      *   merged into an object another Gamemaster had just deleted left a fragment of it.
      * - A save goes to the Scene it was made on, even if the canvas has moved on by the time it is
      *   sent.
+     * - It carries the read of the map it was told from (pczmGeneration, see generation).
      */
     async _saveData() {
         if (!this._refuseUnloaded()) return;
         const scene = canvas.scene;
         const data = structuredClone(this.serialized);
         const from = this.baseline;
+        const generation = this.generation;
         this.baseline = structuredClone(data);
         this.pendingSaves++;
         const run = async () => {
@@ -198,7 +207,7 @@ export class MapStore {
                 if (!Object.keys(update).length) return;
                 // render: false keeps the Scene's open windows (its config, half filled in) as they are;
                 // every client's map follows through the updateScene hook.
-                await scene.update(update, { diff: false, render: false });
+                await scene.update(update, { diff: false, render: false, pczmGeneration: generation });
                 if (this.pendingSaves === 1 && scene === canvas.scene) this._takeSavedVersions(update);
             } catch (err) {
                 // The edit never reached the Scene: show the map as the Scene holds it.
@@ -235,7 +244,8 @@ export class MapStore {
     /**
      * Take in another user's save. Only the objects it names are replaced or removed, so an edit of
      * this client's that the server has not echoed yet stays on the canvas, and the baseline takes
-     * them too, so the next save here does not send them back as this user's own.
+     * them too, so the next save here does not send them back as this user's own. This client's own
+     * saves that the canvas does not show come here too (the updateScene hook in map-layer.ts).
      */
     _mergeRemote(changes: any) {
         // During a drag the tool holds the objects it moves; rebuilding them would leave it moving
@@ -248,8 +258,9 @@ export class MapStore {
         if (!this.loaded) return;
         const saved = readFlag(canvas.scene);
         const named = Object.keys(changes.objects ?? {}).map(k => k.replace(/^-=/, ""));
-        // The whole map was replaced or removed, not single objects or the settings.
-        const whole = !changes.objects && !changes.map;
+        // The whole map was replaced or removed, not single objects or the settings: the flag, or its
+        // objects, removed or replaced whole (an operator, which names no object).
+        const whole = (!changes.objects && !changes.map) || isOperator(changes) || isOperator(changes.objects);
         const state = this.layer._captureState();
         if (whole) {
             this.applyData(saved);
