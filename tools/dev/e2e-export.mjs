@@ -7,8 +7,10 @@
 // - A hidden symbol is left out unless asked for. A white background leaves no transparent pixel.
 // - WebP is WebP. The window's Export downloads the file; PDF opens the image for the print dialog.
 // - No texture is left behind by an export. Its errors are translated (an empty area: nothing to export).
+// - While an export waits for sharp symbol art, a symbol on the map can still be measured and clicked.
+// - An export on the scene's background keeps its lines when the map is redrawn while the picture loads.
 // - An area picked on one Scene is not the export's area on another; a pick under way ends when the
-//   Gamemaster leaves the layer.
+//   Gamemaster leaves the layer; a pick started from another layer switches to the map layer.
 import { PROBE_TAG, clickAt, dragThrough, moduleWarnings, probe, probeScene, scaled, sweep, tool, until } from './lib.mjs'
 
 const p = probe('dev:export', { watchdogMs: 360000 })
@@ -95,6 +97,82 @@ try {
   const emptyKey = await gm.evaluate(() => game.i18n.has('pczm.export.nothing') ? game.i18n.localize('pczm.export.nothing') : null)
   p.check(!!emptyKey && empty === emptyKey, "an empty area's error is a translated string", { empty, emptyKey })
 
+  // While an export waits for sharp symbol art, a hover, a click, a snap or a resize reads a symbol's
+  // size. A stand-in among the sharp art stays unloaded until released, which holds the export in its
+  // wait; hidden objects are asked for, so the hidden symbol is in the export's drawing too.
+  const waiting = await gm.evaluate(async ({ id, ms }) => {
+    const L = canvas.pczm
+    const sym = L.objects.find(o => o.id === id)
+    const key = 'pczm-probe:held:2'
+    let loaded = false
+    L.renderer.sharpTextures.set(key, { icon: { baseTexture: { get valid () { return loaded } } }, footprint: undefined })
+    try {
+      let settled = false
+      const exporting = game.modules.get('point-crawl-and-zone-maps').api.exportImage({ hidden: true })
+      exporting.then(() => { settled = true }, () => { settled = true })
+      await new Promise(resolve => setTimeout(resolve, ms))
+      const seen = { held: !settled }
+      try {
+        seen.destroyed = !!sym.sprite?.destroyed
+        seen.size = [sym.sprite.width, sym.sprite.height]
+        seen.hit = sym.testSelection(sym.point.point)
+      } catch (err) {
+        seen.error = `${err?.name}: ${err?.message}`
+      }
+      loaded = true
+      await exporting
+      return seen
+    } finally {
+      loaded = true
+      L.renderer.sharpTextures.delete(key)
+    }
+  }, { id: ids.sym, ms: scaled(100) })
+  p.check(waiting.held && !waiting.error && !waiting.destroyed && waiting.size?.[0] > 0 && waiting.hit === true,
+    'while an export waits for sharp symbol art, a symbol on the map can still be measured and clicked', waiting)
+
+  // An export on the scene's background, and the map redrawn while the picture loads (as another user's
+  // save or art arriving does). The probe Scene has no background: a stand-in is named, core's texture
+  // loader holds its load until the redraw is done, then hands back a white texture.
+  const behind = await gm.evaluate(async ({ ms }) => {
+    const L = canvas.pczm
+    const loader = foundry.canvas.TextureLoader.loader
+    const own = Object.getPrototypeOf(loader).loadTexture
+    const src = 'probe-held-background.webp'
+    let asked = false
+    let release
+    const gate = new Promise(resolve => { release = resolve })
+    loader.loadTexture = async function (s) {
+      if (s !== src) return own.call(this, s)
+      asked = true
+      await gate
+      return PIXI.Texture.WHITE.baseTexture
+    }
+    Object.defineProperty(L.exporter, 'sceneBackground', { configurable: true, get: () => src })
+    try {
+      const exporting = game.modules.get('point-crawl-and-zone-maps').api.exportImage({ background: 'scene' })
+      const end = Date.now() + ms
+      while (!asked && Date.now() < end) await new Promise(resolve => setTimeout(resolve, 20))
+      L.redraw()
+      release()
+      const blob = await exporting
+      const bmp = await createImageBitmap(blob)
+      const c = new OffscreenCanvas(bmp.width, bmp.height)
+      const ctx = c.getContext('2d')
+      ctx.drawImage(bmp, 0, 0)
+      // The red line crosses the image's point (500, 300): its red pixels around it.
+      const d = ctx.getImageData(495, 295, 11, 11).data
+      let red = 0
+      for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200 && d[i] > 140 && d[i + 1] < 80 && d[i + 2] < 80) red++
+      return { asked, red, background: [...ctx.getImageData(100, 1000, 1, 1).data] }
+    } finally {
+      release()
+      delete loader.loadTexture
+      delete L.exporter.sceneBackground
+    }
+  }, { ms: scaled(12000) })
+  p.check(behind.asked && behind.red > 0,
+    "an export on the scene's background keeps its lines when the map is redrawn while the picture loads", behind)
+
   // The window: a dragged area, then Export downloads a PNG.
   const button = gm.locator('#scene-controls [data-tool="pczmExport"]').first()
   const has = await button.count()
@@ -180,6 +258,26 @@ try {
     minimized: !!foundry.applications.instances.get('pczm-export')?.minimized
   }))
   p.check(picking && !left.capture && !left.minimized, 'leaving the layer ends a pick under way, and the window comes back', { picking, ...left })
+
+  // A pick started from another layer (Tokens, from the step above): the map layer becomes the active
+  // one, so the drag reaches the pick.
+  await gm.locator('#pczm-export [data-action="pick"]').first().click()
+  await gm.waitForTimeout(scaled(600))
+  const switched = await gm.evaluate(() => ({ active: canvas.pczm.active, capture: !!canvas.pczm.capture }))
+  const otherRect = await gm.evaluate(() => { const r = canvas.dimensions.sceneRect; return { x: r.x, y: r.y } })
+  await dragThrough(gm, [{ x: otherRect.x + 150, y: otherRect.y + 150 }, { x: otherRect.x + 500, y: otherRect.y + 300 }, { x: otherRect.x + 850, y: otherRect.y + 450 }])
+  await gm.waitForTimeout(scaled(800))
+  const fromOther = await gm.evaluate(() => ({
+    capture: !!canvas.pczm.capture,
+    minimized: !!foundry.applications.instances.get('pczm-export')?.minimized,
+    picked: document.querySelector('#pczm-export input[name="area"][value="picked"]')?.checked ?? null,
+    pixels: document.querySelector('#pczm-export .pczm-export-pixels')?.textContent?.trim()
+  }))
+  p.check(switched.active && switched.capture && !fromOther.capture && !fromOther.minimized && fromOther.picked && /700\D+300/.test(fromOther.pixels ?? ''),
+    'a pick started from another layer switches to the map layer, and the drag picks the area', { ...switched, ...fromOther })
+  // A pick left waiting (the drag missed it) is ended, so the window comes back before the cleanups.
+  await gm.evaluate(() => canvas.pczm.capture?.cancel())
+  await gm.waitForTimeout(scaled(400))
 
   p.check(moduleWarnings(p.warnings).length === 0, 'no deprecation warning from this module in the whole probe', moduleWarnings(p.warnings))
 } catch (err) {
