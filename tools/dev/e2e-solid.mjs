@@ -7,7 +7,8 @@
 // - A red solid area is filled red. A hatched area at 50% draws its hatching half see-through.
 // - The outline fades with the fill, by the fill's share of the pattern's own: a solid area at 35% or
 //   80% has it opaque, at 15% at 15/35; a hatched area at 50%, and a barrier-pattern one (a 12 px
-//   outline, no fill), have it half see-through, a barrier's corners no darker than its sides.
+//   outline, no fill), have it half see-through. It is faded as a whole: where a self-crossing outline
+//   crosses itself it is no darker, and the mitred tip of a sharp corner is drawn, not cut off.
 // - The menu's row of patterns turns a hatched area solid. One undo takes a change back; a reload keeps it.
 import { clickAt, dragThrough, moduleWarnings, probe, probeScene, reload, scaled, sweep, tool, until, viewScene } from './lib.mjs'
 
@@ -19,6 +20,10 @@ const HATCH = { x: 1800, y: 700 }
 const REDAREA = { x: 1800, y: 1400 }
 // Squares 200 wide whose outlines are read: solid at its own 35%, at 80%, at 15%, and the barrier pattern.
 const SQ = { plain: { x: 2450, y: 300 }, strong: { x: 2450, y: 700 }, faint: { x: 2450, y: 1100 }, barrier: { x: 2450, y: 1550 } }
+// A barrier-pattern bowtie whose outline crosses itself at its middle, and a barrier-pattern spike with a
+// sharp corner (about 19 degrees) at its left end, both at 50%: a 12 px outline and no fill.
+const BOWTIE = { x: 2800, y: 600 }
+const SPIKE = [[2950, 1250], [2650, 1300], [2950, 1350]]
 /** A band w px wide just outside the left edge of a square r from its middle, along the middle 100 px of that edge. */
 const band = (c, r, w) => ({ x: c.x - r - w, y: c.y - 50, w, h: 100 })
 
@@ -141,16 +146,22 @@ try {
 
   // The outline fades with the fill, by the fill's share of the pattern's own. Read on its outer half
   // only: a band just outside an area's left edge, where nothing but the outline is drawn.
-  const sq = await gm.evaluate(async ({ plain, strong, faint, barrier }) => {
+  const sq = await gm.evaluate(async ({ plain, strong, faint, barrier, bowtie, spike }) => {
     const api = game.modules.get('point-crawl-and-zone-maps').api
-    const [p1, s1, f1, b1] = await api.add([
+    const [p1, s1, f1, b1, t1, k1] = await api.add([
       api.area({ points: plain, pattern: 'solid' }),
       api.area({ points: strong, pattern: 'solid', opacity: 0.8 }),
       api.area({ points: faint, pattern: 'solid' }),
-      api.area({ points: barrier, pattern: 'barrier' })
+      api.area({ points: barrier, pattern: 'barrier' }),
+      api.area({ points: bowtie, pattern: 'barrier', opacity: 0.5 }),
+      api.area({ points: spike, pattern: 'barrier', opacity: 0.5 })
     ])
-    return { plain: p1, strong: s1, faint: f1, barrier: b1 }
-  }, { plain: square(SQ.plain.x, SQ.plain.y, 100), strong: square(SQ.strong.x, SQ.strong.y, 100), faint: square(SQ.faint.x, SQ.faint.y, 100), barrier: square(SQ.barrier.x, SQ.barrier.y, 100) })
+    return { plain: p1, strong: s1, faint: f1, barrier: b1, bowtie: t1, spike: k1 }
+  }, {
+    plain: square(SQ.plain.x, SQ.plain.y, 100), strong: square(SQ.strong.x, SQ.strong.y, 100), faint: square(SQ.faint.x, SQ.faint.y, 100), barrier: square(SQ.barrier.x, SQ.barrier.y, 100),
+    bowtie: [[BOWTIE.x - 100, BOWTIE.y - 100], [BOWTIE.x + 100, BOWTIE.y + 100], [BOWTIE.x + 100, BOWTIE.y - 100], [BOWTIE.x - 100, BOWTIE.y + 100]],
+    spike: SPIKE
+  })
   await until(gm, (id) => !!canvas.pczm.objects.find(o => o.id === id), sq.barrier)
   await select(gm, sq.faint)
   await menuAt(gm, SQ.faint)
@@ -171,7 +182,11 @@ try {
     hatched: (await fill(gm, band(HATCH, 200, 2))).max,
     // The barrier pattern's outline is 12 px wide: 6 outside the edge.
     barrier: (await fill(gm, band(SQ.barrier, 100, 6))).max,
-    corner: (await fill(gm, { x: SQ.barrier.x - 106, y: SQ.barrier.y - 106, w: 6, h: 6 })).max
+    // Where the bowtie's outline crosses itself: two strokes over each other.
+    crossing: (await fill(gm, { x: BOWTIE.x - 3, y: BOWTIE.y - 3, w: 6, h: 6 })).max,
+    // The spike's mitred tip, 14 to 26 px left of its corner: beyond the outline's own bounds there, which
+    // reach only half the stroke's width past the corner.
+    tip: (await fill(gm, { x: SPIKE[1][0] - 26, y: SPIKE[1][1] - 1, w: 12, h: 2 })).max
   }
   const faintSaved = (await saved(gm, sq.faint))?.opacity
   const barrierSaved = (await saved(gm, sq.barrier))?.opacity
@@ -179,8 +194,12 @@ try {
   p.check(outer.strong >= 240, 'and one at 80%', outer)
   p.check(faintSaved === 0.15 && Math.abs(outer.faint - 0.15 / 0.35 * 255) <= 16, 'a solid area set to 15% with the slider has its outline faded to 15/35', { faintSaved, ...outer })
   p.check(Math.abs(outer.hatched - 0.5 * 255) <= 16, 'a hatched area at 50% has its outline drawn half see-through', outer)
-  p.check(barrierSaved === 0.5 && Math.abs(outer.barrier - 0.5 * 255) <= 16 && outer.corner <= 0.5 * 255 + 16,
-    "a barrier-pattern area set to 50% with the slider has its wide outline drawn half see-through, its corners no darker", { barrierSaved, ...outer })
+  p.check(barrierSaved === 0.5 && Math.abs(outer.barrier - 0.5 * 255) <= 16,
+    "a barrier-pattern area set to 50% with the slider has its wide outline drawn half see-through", { barrierSaved, ...outer })
+  p.check(outer.crossing >= 100 && outer.crossing <= 0.5 * 255 + 16,
+    'a self-crossing outline at 50% is no darker where it crosses itself: faded as a whole, not stroke by stroke', outer)
+  p.check(Math.abs(outer.tip - 0.5 * 255) <= 32,
+    "a sharp corner's mitred tip is drawn half see-through, not cut off by the fade", outer)
 
   // The menu's row of patterns turns it solid.
   await select(gm, ids.hatched)

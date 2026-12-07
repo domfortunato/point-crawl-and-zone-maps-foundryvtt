@@ -15,7 +15,10 @@
 //   not shown it.
 // - A double-click on the slider puts it back to full. A duplicate, a change of style and a paste keep
 //   it; it survives a reload, and a player sees it. The API builders take it (in 5% steps, full saved
-//   as null), and an export draws it, a hidden object asked for at its opacity.
+//   as null), and an export draws it, a hidden object asked for at its opacity, its faded strokes as
+//   sharp at 2x as its opaque ones.
+// - On a map saved before opacity (its objects stored without the key, an area's in its old place), a
+//   save does not rebuild the map's objects, so a slider moved twice in one menu keeps both moves.
 import { PROBE_TAG, clickAt, moduleWarnings, probe, probeScene, reload, scaled, sweep, tool, until, viewScene } from './lib.mjs'
 
 const p = probe('dev:opacity', { watchdogMs: 420000 })
@@ -457,6 +460,56 @@ try {
   }, { road: BOX.road, sym: BOX.sym })
   p.check(half(ex.road) && half(ex.sym), 'an export draws a line at 50% half see-through, and a hidden symbol at 50% asked for at its 50%, not dimmed', ex)
   await gm.evaluate(async (id) => { await game.modules.get('point-crawl-and-zone-maps').api.reveal(id) }, ids.sym)
+
+  // C19: at 2x, the faded road is as sharp as the opaque red line: across each, as many pixels part-way
+  // between clear and the line's own alpha (its anti-aliased edges). Drawn at 1x and stretched, a faded
+  // line's edges are twice as wide.
+  const sharp = await gm.evaluate(async () => {
+    const rect = { x: 1150, y: 850, width: 100, height: 900 }
+    const blob = await game.modules.get('point-crawl-and-zone-maps').api.exportImage({ rect, scale: 2 })
+    const bmp = await createImageBitmap(blob)
+    const c = new OffscreenCanvas(bmp.width, bmp.height)
+    const ctx = c.getContext('2d')
+    ctx.drawImage(bmp, 0, 0)
+    // A column at x 1200, from 30 px above each line to 30 px below it, in export pixels.
+    const edges = (y) => {
+      const d = ctx.getImageData(100, (y - 30 - rect.y) * 2, 1, 120).data
+      let max = 0
+      for (let i = 3; i < d.length; i += 4) max = Math.max(max, d[i])
+      let n = 0
+      for (let i = 3; i < d.length; i += 4) if (d[i] > 0.15 * max && d[i] < 0.85 * max) n++
+      return { max, n }
+    }
+    return { faded: edges(900), opaque: edges(1700) }
+  })
+  p.check(half(sharp.faded.max) && sharp.opaque.max >= 240 && sharp.faded.n <= sharp.opaque.n + 1,
+    'in a 2x export a line at 50% is as sharp as an opaque one: its edges no wider', sharp)
+
+  // C20: a map saved before opacity. A symbol and an area are written into the flag as that build stored
+  // them (no opacity key; an area's after its pattern), then moved twice with the menu's sliders, without
+  // closing it: both moves are kept, and the map's objects are not rebuilt by the saves.
+  const old = await gm.evaluate(async () => {
+    const L = canvas.pczm
+    const sym = { id: 'oldOpacitySym1', type: 'symbol', isRevealed: true, sort: 900, color: null, point: { point: [2700, 1500], sourceId: null, sourceT: null }, symbol: 'minor-site', size: null, link: null }
+    const area = { id: 'oldOpacityArea1', type: 'area', isRevealed: true, sort: 901, color: null, points: [[2600, 1400], [2950, 1400], [2950, 1650], [2600, 1650]], pattern: 'solid', opacity: null, over: null }
+    await canvas.scene.update({ [`flags.point-crawl-and-zone-maps.objects.${sym.id}`]: sym, [`flags.point-crawl-and-zone-maps.objects.${area.id}`]: area })
+    return { sym: sym.id, area: area.id }
+  })
+  await until(gm, (ids) => ids.every(id => !!canvas.pczm.objects.find(o => o.id === id)), [old.sym, old.area], { timeout: 8000 })
+  await gm.evaluate((ids) => { window.__pczmOld = ids.map(id => canvas.pczm.objects.find(o => o.id === id)) }, [old.sym, old.area])
+  await select(gm, old.sym, old.area)
+  await menuAt(gm, { x: 2700, y: 1500 })
+  const s1 = await slide(gm, 'objectOpacity', 0.5)
+  if (s1) await savedAs(gm, [old.sym], 0.5)
+  const a1 = await slide(gm, 'opacity', 0.6)
+  if (a1) await until(gm, (id) => (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).find(o => o.id === id)?.opacity === 0.6, old.area, { timeout: 6000 })
+  const s2 = await slide(gm, 'objectOpacity', 0.3)
+  if (s2) await savedAs(gm, [old.sym], 0.3, 6000)
+  await closeMenu(gm)
+  const [oldSym, oldArea] = await opacities(gm, [old.sym, old.area])
+  const kept = await gm.evaluate((ids) => ids.every((id, i) => window.__pczmOld?.[i] === canvas.pczm.objects.find(o => o.id === id)), [old.sym, old.area])
+  p.check(s1 && a1 && s2 && oldSym === 0.3 && oldArea === 0.6 && kept,
+    'on a map saved before opacity, three slider moves in one menu are all kept, and the saves do not rebuild the objects', { s1, a1, s2, oldSym, oldArea, kept })
 
   p.check(moduleWarnings(p.warnings).length === 0, 'no deprecation warning from this module in the whole probe', moduleWarnings(p.warnings))
 } catch (err) {
