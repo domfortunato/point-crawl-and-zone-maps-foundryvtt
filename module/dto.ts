@@ -7,6 +7,11 @@ export type Vec2 = [number, number];
 
 /** The adjustment point index of a zone's name handle (the adjust tool): no corner has it. */
 export const NAME_HANDLE = -1;
+/**
+ * The adjustment point indices of an ellipse's handles (the adjust and zone tools): its right, bottom,
+ * left and top, each moving that side of the box it fills. No corner has them.
+ */
+export const ELLIPSE_HANDLES = [-2, -3, -4, -5];
 
 export enum SnapType {
     line = 'line',

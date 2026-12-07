@@ -295,7 +295,9 @@ export function checkObject(o: ObjectType, data: any) {
     if (data.sort != null && !Number.isFinite(data.sort)) throw new Error("Point Crawl and Zone Maps: an object's sort is a number");
     if (ZONE_TYPES.includes(type) && data.tags != null && !Array.isArray(data.tags)) throw new Error("Point Crawl and Zone Maps: a zone's tags are a list of words");
     if (ZONE_TYPES.includes(type) && data.namePoint != null && !isPoint(data.namePoint)) throw new Error("Point Crawl and Zone Maps: a zone's namePoint is two numbers, [x, y], or null");
+    if (["area", "zone"].includes(type) && data.ellipse != null && typeof data.ellipse !== "boolean") throw new Error("Point Crawl and Zone Maps: an area's ellipse is true or null");
     if (type === "gridArea" || type === "gridZone") {
+        if (data.ellipse) throw new Error("Point Crawl and Zone Maps: a grid area or zone is cells, never an ellipse");
         const cells = data.cells;
         if (!Array.isArray(cells) || !cells.length || cells.length > MAX_CELLS || !normalizeCells(cells)) {
             throw new Error(`Point Crawl and Zone Maps: a grid area or zone needs 1 to ${MAX_CELLS} cells, each [i, j], two whole numbers`);

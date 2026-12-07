@@ -111,10 +111,12 @@ export function withCells<TBase extends AreaClass>(Base: TBase) {
             this.grid = readSnapshot(data.grid) ?? snapshotOf(canvas?.grid) ?? FALLBACK;
             this.cells = normalizeCells(data.cells) ?? [];
             this.outline = data.outline === "cells" ? "cells" : null;
+            // Cells, never an ellipse.
+            this.ellipse = false;
         }
 
         get serialized(): any {
-            const { points, ...rest } = super.serialized as any;
+            const { points, ellipse, ...rest } = super.serialized as any;
             return {
                 ...rest,
                 cells: this.cells.map(c => [c[0], c[1]]),

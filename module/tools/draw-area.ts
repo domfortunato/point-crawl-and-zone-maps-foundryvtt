@@ -2,7 +2,7 @@ import { ConstrainedPoint } from "../classes/constrained-point.js";
 import { Tool } from "../classes/tool.js";
 import { AdjustmentPoint, Vec2 } from "../dto.js";
 import { add2, compareDistance, sub2 } from "../helpers/utils.js";
-import { Area } from "../objects/area.js";
+import { Area, Box } from "../objects/area.js";
 import { AdjustTool } from "./adjust-tool.js";
 import { templatePath } from "../constants.js";
 import { snapshotOf } from "../helpers/grid-cells.js";
@@ -30,6 +30,11 @@ export class DrawAreaTool extends Tool {
     outline: GridOutline = null;
     /** The Eraser toggle: strokes erase cells. Only with Grid on: turning Grid off turns it off. */
     eraser = false;
+    /**
+     * The Ellipse toggle: a drag draws an ellipse filling the box dragged (Shift: a circle), and a click on
+     * the empty map starts no corner-by-corner shape. It and Grid exclude each other.
+     */
+    ellipse = false;
     brush = new GridBrush(this);
 
     /** Whether strokes paint cells: the Grid toggle on, on a Scene with a grid. */
@@ -78,7 +83,8 @@ export class DrawAreaTool extends Tool {
             // The Outline and Eraser toggles act on cells: greyed out while Grid is off.
             gridOn: this.gridActive,
             outlineCells: this.outline === "cells",
-            eraser: this.eraser && this.gridActive
+            eraser: this.eraser && this.gridActive,
+            ellipse: this.ellipse
         };
     }
 
@@ -98,6 +104,7 @@ export class DrawAreaTool extends Tool {
                 if (!snapshotOf(canvas.grid)) return;
                 this.grid = !this.grid;
                 if (!this.grid) this.eraser = false;
+                if (this.grid) this.ellipse = false;
                 this.cancel();
                 this.brush.clear();
                 this._updateOptionsElement();
@@ -119,6 +126,17 @@ export class DrawAreaTool extends Tool {
                 if (!this.gridActive) return;
                 this.eraser = !this.eraser;
                 this._updateOptionsElement();
+            },
+            "toggle-ellipse": () => {
+                this.ellipse = !this.ellipse;
+                if (this.ellipse) {
+                    this.grid = false;
+                    this.eraser = false;
+                    this.brush.clear();
+                }
+                this.cancel();
+                this._updateOptionsElement();
+                this.updateIndicators();
             }
         };
     }
@@ -126,7 +144,7 @@ export class DrawAreaTool extends Tool {
     updateIndicators() {
         this.layer.clearPreview();
 
-        const adjPts = this.selectedArea?.getAdjustmentPoints() ?? [];
+        const adjPts = this.selectedArea?.shapeHandles() ?? [];
 
         for (let i = 0; i < adjPts.length; i++) {
             const pt = adjPts[i];
@@ -171,10 +189,11 @@ export class DrawAreaTool extends Tool {
         return area;
     }
 
-    /** Put a finished shape on the map, as one edit, and select it. */
-    async place(points: Vec2[]) {
+    /** Put a finished shape on the map, as one edit, and select it; an ellipse's points are its corners. */
+    async place(points: Vec2[], ellipse = false) {
         const shape = await this.createShape(points);
         if (!shape) return;
+        shape.ellipse = ellipse;
         this.layer.addObject(shape);
         this.layer.setSelection(shape);
         this.selectedAdjustmentPoint = undefined;
@@ -247,7 +266,7 @@ export class DrawAreaTool extends Tool {
             this.updateIndicators();
         }
 
-        const adjPts = this.selectedArea?.getAdjustmentPoints() ?? [];
+        const adjPts = this.selectedArea?.shapeHandles() ?? [];
         const adjPt = adjPts.find(pt => compareDistance(pt.original, eventPt, AdjustTool.PointRadius) <= 0);
         if (adjPt) {
             select(this.selectedArea, adjPt);
@@ -261,9 +280,9 @@ export class DrawAreaTool extends Tool {
             }
         }
 
-        // Empty map: nothing selected, and the first corner of a new area.
+        // Empty map: nothing selected, and the first corner of a new area (an ellipse is only dragged).
         select(undefined, undefined);
-        this._addCorner(eventPt);
+        if (!this.ellipse) this._addCorner(eventPt);
     }
 
     async onDoubleClick(event: any) {
@@ -277,7 +296,7 @@ export class DrawAreaTool extends Tool {
         }
 
         const area = this.selectedArea;
-        const adjPts = area?.getAdjustmentPoints() ?? [];
+        const adjPts = area?.shapeHandles() ?? [];
         const adjPt = adjPts.find(pt => compareDistance(pt.original, eventPt, AdjustTool.PointRadius) <= 0);
         if (adjPt) {
             area.removeVertex(adjPt.index);
@@ -303,7 +322,7 @@ export class DrawAreaTool extends Tool {
         const pt1: Vec2 = [event.interactionData.origin.x, event.interactionData.origin.y];
         if (this.drafting) return;
 
-        const adjPts = this.selectedArea?.getAdjustmentPoints() ?? [];
+        const adjPts = this.selectedArea?.shapeHandles() ?? [];
         const adjPt = adjPts.find(pt => compareDistance(pt.original, pt1, AdjustTool.PointRadius) <= 0);
 
         this.selectedAdjustmentPoint = adjPt;
@@ -327,11 +346,31 @@ export class DrawAreaTool extends Tool {
             }
             this.layer.redraw(false);
             this.updateIndicators();
+        } else if (this.ellipse) {
+            this.layer.clearPreview();
+            const [l, t, r, b] = this._ellipseBox(pt1, pt2, !!event?.shiftKey);
+            if (r - l > 3 || b - t > 3) {
+                this.layer.preview.addChild(new PIXI.Graphics()
+                    .lineStyle(CONFIG.pczm.patterns[this.activePattern]?.lineWidth ?? 4, 0x0)
+                    .drawEllipse((l + r) / 2, (t + b) / 2, (r - l) / 2, (b - t) / 2));
+            }
         } else {
             this.layer.clearPreview();
 
             this.drawBoxOutline(pt1, d, CONFIG.pczm.patterns[this.activePattern]?.lineWidth ?? 4, 0x0);
         }
+    }
+
+    /** The box an ellipse is dragged in, to the pixel: from one corner to the other, square with Shift (a circle as wide as the drag is long). */
+    _ellipseBox(pt1: Vec2, pt2: Vec2, square: boolean): Box {
+        let [dx, dy] = sub2(pt2, pt1);
+        if (square) {
+            const s = Math.max(Math.abs(dx), Math.abs(dy));
+            dx = (dx < 0 ? -1 : 1) * s;
+            dy = (dy < 0 ? -1 : 1) * s;
+        }
+        const x0 = Math.round(pt1[0]), y0 = Math.round(pt1[1]), x1 = Math.round(pt1[0] + dx), y1 = Math.round(pt1[1] + dy);
+        return [Math.min(x0, x1), Math.min(y0, y1), Math.max(x0, x1), Math.max(y0, y1)];
     }
 
     /** A stroke cut short: its preview goes, and nothing is painted. */
@@ -361,6 +400,12 @@ export class DrawAreaTool extends Tool {
             this.updateIndicators();
         } else {
             this.layer.clearPreview();
+            if (this.ellipse) {
+                const box = this._ellipseBox(pt1, pt2, !!event?.shiftKey);
+                if (Math.min(box[2] - box[0], box[3] - box[1]) < DrawAreaTool.MinDragSize) return;
+                await this.place(Area.ellipsePoints(box), true);
+                return;
+            }
             // A drag only a few pixels wide or high (a wobble) is no shape: nothing to place or name.
             if (Math.min(Math.abs(d[0]), Math.abs(d[1])) < DrawAreaTool.MinDragSize) return;
             await this.place([pt1, [pt2[0], pt1[1]], pt2, [pt1[0], pt2[1]]]);

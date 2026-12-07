@@ -27,6 +27,14 @@ interface Common {
     id?: string;
 }
 
+/** An ellipse for the area and zone builders: its middle, x and y, and its radii; ry left out: a circle. */
+interface EllipseSpec {
+    x: number;
+    y: number;
+    rx: number;
+    ry?: number;
+}
+
 /**
  * The scripting API, at `game.modules.get("point-crawl-and-zone-maps").api` (the guide, "Scripting").
  *
@@ -74,6 +82,16 @@ export class MapApi {
     /** Whether an id may key an object in the save: letters and digits, not only digits (map-data.ts). */
     static validId(id: unknown): boolean {
         return validId(id);
+    }
+
+    /** The corners of an ellipse given to a builder, or an error when it is not a middle and two radii above 0. */
+    static _ellipse(spec: EllipseSpec): Vec2[] {
+        const { x, y, rx } = spec ?? ({} as EllipseSpec);
+        const ry = spec?.ry ?? rx;
+        if (![x, y, rx, ry].every(v => Number.isFinite(v)) || !(rx > 0 && ry > 0)) {
+            throw new Error("Point Crawl and Zone Maps: an ellipse is { x, y, rx, ry }: its middle and its radii, above 0 (ry left out: a circle)");
+        }
+        return Area.ellipsePoints([x - rx, y - ry, x + rx, y + ry]);
     }
 
     // ---- editing
@@ -245,11 +263,17 @@ export class MapApi {
         } as ObjectData;
     }
 
-    /** An area: a polygon of three or more points, filled with a CONFIG.pczm.patterns pattern. */
-    area({ points, pattern, color, opacity, over, revealed, id }: { points: Vec2[], pattern?: string, color?: string, opacity?: number, over?: boolean } & Common): ObjectData {
+    /**
+     * An area: a polygon of three or more points, filled with a CONFIG.pczm.patterns pattern; or, given
+     * `ellipse` { x, y, rx, ry } in place of points, the ellipse with that middle and those radii (ry left
+     * out: a circle), reshaped by its sides.
+     */
+    area({ points, ellipse, pattern, color, opacity, over, revealed, id }: { points?: Vec2[], ellipse?: EllipseSpec, pattern?: string, color?: string, opacity?: number, over?: boolean } & Common): ObjectData {
+        const round = ellipse != null ? MapApi._ellipse(ellipse) : null;
         return {
             ...this._common("area", revealed, id),
-            points: points?.map(pt => [pt[0], pt[1]]),
+            points: round ?? points?.map(pt => [pt[0], pt[1]]),
+            ellipse: round ? true : null,
             pattern: pattern ?? Object.keys(CONFIG.pczm.patterns)[0],
             color: color ?? null,
             opacity: Area.clampOpacity(opacity),
@@ -261,10 +285,10 @@ export class MapApi {
      * A zone: a polygon of three or more points with a `name` drawn inside it and `tags` under the name;
      * solid by default. `link` a document's UUID, opened by a double-click as a symbol's is.
      */
-    zone({ points, name, tags, pattern, color, opacity, over, link, namePoint, revealed, id }: { points: Vec2[], name?: string, tags?: string[], pattern?: string, color?: string, opacity?: number, over?: boolean, link?: string, namePoint?: Vec2 | null } & Common): ObjectData {
+    zone({ points, ellipse, name, tags, pattern, color, opacity, over, link, namePoint, revealed, id }: { points?: Vec2[], ellipse?: EllipseSpec, name?: string, tags?: string[], pattern?: string, color?: string, opacity?: number, over?: boolean, link?: string, namePoint?: Vec2 | null } & Common): ObjectData {
         if (tags != null && !Array.isArray(tags)) throw new Error("Point Crawl and Zone Maps: a zone's tags are a list of words");
         return {
-            ...this.area({ points, pattern: pattern ?? (CONFIG.pczm.patterns.solid ? "solid" : undefined), color, opacity, over, revealed, id }),
+            ...this.area({ points, ellipse, pattern: pattern ?? (CONFIG.pczm.patterns.solid ? "solid" : undefined), color, opacity, over, revealed, id }),
             type: "zone",
             name: Zone.cleanName(name),
             tags: Zone.cleanTags(tags),

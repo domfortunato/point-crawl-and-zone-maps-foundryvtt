@@ -1,6 +1,6 @@
 import { ConstrainedPoint } from "../classes/constrained-point.js";
 import { ObjectData, ObjectDrawLayers, ObjectIdMapping, ObjectType, PointMover } from "../classes/object.js";
-import { AdjustmentPoint, PointType, Vec2 } from "../dto.js";
+import { AdjustmentPoint, ELLIPSE_HANDLES, PointType, Vec2 } from "../dto.js";
 import { add2, distanceToLine, dotProduct, lengthAndUnitVector, mult2, sub2 } from "../helpers/utils.js";
 
 export interface AreaData extends ObjectData {
@@ -10,7 +10,15 @@ export interface AreaData extends ObjectData {
     opacity?: number | null;
     /** Drawn over lines (a lake over a road); null or absent: under them, as areas are. */
     over?: boolean | null;
+    /**
+     * An ellipse: its points are the corners of the ellipse filling their bounds (Area.EllipseCorners of
+     * them), and it is reshaped by its sides. Null or absent: a polygon.
+     */
+    ellipse?: boolean | null;
 }
+
+/** A box: its left, top, right and bottom. */
+export type Box = [number, number, number, number];
 
 export class Area extends ObjectType {
     static type = "area"
@@ -22,6 +30,30 @@ export class Area extends ObjectType {
     pattern: string;
     /** Drawn over the lines, still under symbols and labels. */
     over = false;
+    /** An ellipse filling its points' bounds, reshaped by its four sides instead of its corners. */
+    ellipse = false;
+
+    /** How many corners an ellipse is saved with: a multiple of four, so its right, bottom, left and top are corners. */
+    static EllipseCorners = 64;
+    /** The narrowest an ellipse may be made by dragging a side, in map pixels. */
+    static MinEllipseSize = 8;
+
+    /** The corners of the ellipse filling a box: from its right, clockwise (y down), to the hundredth of a pixel. */
+    static ellipsePoints([left, top, right, bottom]: Box): Vec2[] {
+        const cx = (left + right) / 2, cy = (top + bottom) / 2, rx = (right - left) / 2, ry = (bottom - top) / 2;
+        const n = Area.EllipseCorners;
+        const round = (v: number) => Math.round(v * 100) / 100;
+        return Array.from({ length: n }, (_, i) => {
+            const a = i / n * 2 * Math.PI;
+            return [round(cx + rx * Math.cos(a)), round(cy + ry * Math.sin(a))] as Vec2;
+        });
+    }
+
+    /** The box its points fill. */
+    get box(): Box {
+        const xs = this.points.map(pt => pt[0]), ys = this.points.map(pt => pt[1]);
+        return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+    }
 
     /** A pattern's own fill opacity. */
     static patternOpacity(pattern: string): number {
@@ -55,6 +87,7 @@ export class Area extends ObjectType {
         );
         this.opacity = Area.clampOpacity(data.opacity);
         this.over = !!data.over;
+        this.ellipse = data.ellipse === true;
     }
 
     get colorable(): boolean {
@@ -71,7 +104,8 @@ export class Area extends ObjectType {
             pattern: this.pattern,
             // Where it has always been stored: a save's check compares the stored object with this one.
             opacity: this.opacity,
-            over: this.over ? true : null
+            over: this.over ? true : null,
+            ellipse: this.ellipse ? true : null
         }};
     }
 
@@ -195,17 +229,57 @@ export class Area extends ObjectType {
     getAdjustmentPoints(): AdjustmentPoint[] {
         return this.points.map((pt, i) => new AdjustmentPoint(PointType.line, this, i, pt, false));
     }
+
+    /**
+     * The handles that reshape it, in the adjust tool and the zone tool: an ellipse's four sides (its right,
+     * bottom, left and top), or a polygon's corners. A move still takes every corner (getAdjustmentPoints).
+     */
+    shapeHandles(): AdjustmentPoint[] {
+        if (!this.ellipse || !this.hasShape) return this.getAdjustmentPoints();
+        const [l, t, r, b] = this.box;
+        const cx = (l + r) / 2, cy = (t + b) / 2;
+        const at: Vec2[] = [[r, cy], [cx, b], [l, cy], [cx, t]];
+        return ELLIPSE_HANDLES.map((index, i) => new AdjustmentPoint(PointType.line, this, index, at[i], false));
+    }
+
+    getHandles(): AdjustmentPoint[] {
+        return this.shapeHandles();
+    }
+
     setAdjustmentPoint(index: number, point: ConstrainedPoint, isFinal: boolean): boolean {
+        const side = ELLIPSE_HANDLES.indexOf(index);
+        if (side >= 0) return this._moveSide(side, point.point);
+        if (!(index >= 0 && index < this.points.length)) return false;
         this.points[index] = [...point.point];
         return true;
     }
 
+    /**
+     * Move one side of an ellipse's box to a point (0 its right, 1 its bottom, 2 its left, 3 its top), the
+     * opposite side staying, and draw it again in the new box. A side stops short of the one opposite.
+     */
+    _moveSide(side: number, [x, y]: Vec2): boolean {
+        if (!this.ellipse || !this.hasShape) return false;
+        const box = this.box;
+        const min = Area.MinEllipseSize;
+        if (side === 0) box[2] = Math.max(x, box[0] + min);
+        else if (side === 1) box[3] = Math.max(y, box[1] + min);
+        else if (side === 2) box[0] = Math.min(x, box[2] - min);
+        else box[1] = Math.min(y, box[3] - min);
+        this.points = Area.ellipsePoints(box);
+        return true;
+    }
+
+    /** Take a corner away. An ellipse keeps its corners: it is reshaped by its sides. */
     removeVertex(index: number) {
-        if (index !== undefined && this.points.length > 3) {
+        if (this.ellipse || !(index >= 0)) return;
+        if (this.points.length > 3) {
             this.points.splice(index, 1);
         }
     }
+    /** Add a corner on an edge. An ellipse takes none: it is reshaped by its sides. */
     addVertex(index: number, t: number) {
+        if (this.ellipse) return;
         const pt1 = this.points[index];
         const pt2 = this.points[(index + 1) % this.points.length];
         const d = sub2(pt2, pt1);

@@ -127,6 +127,7 @@
             "freehand": "Freehand: draw a curve as you drag",
             "zoneNameTitle": "Zone name",
             "zoneNameButton": "Name the zone",
+            "ellipse": "Ellipse: a drag draws an ellipse in the box, Shift-drag a circle",
             "gridMode": "Grid: paint cells of the scene's grid (drag to paint, click to pick one to paint into or to paint a cell, Shift-drag for a box)",
             "gridModeNone": "Grid: this scene has no grid",
             "lineGrid": "Grid: drag along the grid's lines, from corner to corner (hold Shift at the start for an ordinary line)",

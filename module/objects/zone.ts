@@ -110,9 +110,9 @@ export class Zone extends Area {
         return this.namePoint ?? this.pole.point;
     }
 
-    /** The adjust tool's handles: its corners, and its name when it shows one. */
+    /** The adjust tool's handles: its corners (an ellipse's sides), and its name when it shows one. */
     getHandles(): AdjustmentPoint[] {
-        const handles = this.getAdjustmentPoints();
+        const handles = super.getHandles();
         if (this.hasShape && (this.name || this.tags.length)) handles.push(new AdjustmentPoint(PointType.line, this, NAME_HANDLE, [...this.namePlace] as Vec2, false));
         return handles;
     }
