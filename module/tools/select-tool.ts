@@ -150,7 +150,7 @@ export class SelectTool extends Tool {
                 duplicate: {
                     icon: 'fa-clone',
                     label: 'pczm.menu.duplicate',
-                    handler: () => this.layer.duplicateSelection()
+                    handler: () => { this.layer.duplicateSelection().catch((err: any) => console.error(err)); }
                 },
                 bringToFront: {
                     icon: 'fa-angles-up',
