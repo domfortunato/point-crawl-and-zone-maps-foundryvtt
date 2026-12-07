@@ -126,5 +126,10 @@ export class Tool {
     onDragLeftCancel() {}
     async onDeleteKey(event) {}
 
+    /** Whether hotkeyPressed edits on this key: only then is a drag under way cancelled first. */
+    actsOn(key: ToolHotkey): boolean {
+        return false;
+    }
+
     hotkeyPressed(key: ToolHotkey) {}
 }

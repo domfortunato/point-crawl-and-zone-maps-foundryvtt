@@ -463,6 +463,10 @@ export class SelectTool extends Tool {
         this.layer.deleteObjects(...this.layer.selection);
     }
 
+    actsOn(key: ToolHotkey): boolean {
+        return [ToolHotkey.reveal, ToolHotkey.hide, ToolHotkey.reverse, ToolHotkey.grow, ToolHotkey.shrink].includes(key);
+    }
+
     hotkeyPressed(key: ToolHotkey): void {
         if (key === ToolHotkey.reveal) this.setRevealed(true, true);
         if (key === ToolHotkey.hide) this.setRevealed(false, true);

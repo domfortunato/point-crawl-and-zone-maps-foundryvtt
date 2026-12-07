@@ -14,7 +14,8 @@ below and publishes it as the release's notes, so write it before releasing.
     shows what other Gamemasters saved during the drag.
   - Undo, redo, delete, cut, paste and the hotkeys (R, H, D, B, I, ] and [) in the middle of a drag
     cancel the drag first, and an edit from a macro waits until the drag is dropped. Before, the
-    half-way positions were saved and the drop was lost.
+    half-way positions were saved and the drop was lost. A hotkey the tool does nothing with leaves
+    the drag alone.
   - A box selection begun while a move is still saving no longer moves the moved objects again.
   - After a drag cut short, the line tool no longer draws a line on to the pointer that was never
     made, and the adjust tool shows every point's handle again.

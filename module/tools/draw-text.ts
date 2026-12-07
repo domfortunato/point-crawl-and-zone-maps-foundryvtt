@@ -105,6 +105,10 @@ export class DrawTextTool extends Tool {
         this._updatePreview();
     }
 
+    actsOn(key: ToolHotkey): boolean {
+        return [ToolHotkey.bold, ToolHotkey.italic, ToolHotkey.grow, ToolHotkey.shrink].includes(key);
+    }
+
     hotkeyPressed(key: ToolHotkey): void {
         if (key === ToolHotkey.grow) this.layer.stepSizes(0.5);
         if (key === ToolHotkey.shrink) this.layer.stepSizes(-0.5);
