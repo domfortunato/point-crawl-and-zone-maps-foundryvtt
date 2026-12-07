@@ -114,7 +114,12 @@ export class PointerInput {
                         this.lastInteractionData = press;
                     }
                 } else {
-                    this.layer.tools[game.activeTool]?.onDoubleClick(event);
+                    // A double click whose second press slipped into a drag (while drafting) ends that
+                    // drag too: as on a drop, the saves that came in during it are taken in, and the
+                    // edits waiting for it go on.
+                    const dragged = this.interactionData.isDragging;
+                    const done = this.layer.tools[game.activeTool]?.onDoubleClick(event);
+                    if (dragged) Promise.resolve(done).finally(() => this.layer._flushMerges());
                 }
             }
         } finally {
