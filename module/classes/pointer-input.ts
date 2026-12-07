@@ -85,7 +85,10 @@ export class PointerInput {
 
                     // A press that became a drag is a drag, however soon after a click it began:
                     // taken as a double click, it was never dropped, and what it moved never saved.
-                    if (dist <= 3 && !this.interactionData.isDragging) {
+                    // But not while a shape is drawn corner by corner, where a drag only places a
+                    // corner: there a double click that slipped still finishes the shape.
+                    const drafting = (this.layer.tools[game.activeTool] as { drafting?: boolean } | undefined)?.drafting;
+                    if (dist <= 3 && (!this.interactionData.isDragging || drafting)) {
                         isDoubleClick = true;
                     }
 
@@ -101,11 +104,14 @@ export class PointerInput {
                     }
 
                     // Only a click can be the first of a double click: a drag leaves none.
+                    // Its timer lets go of this click only: an earlier click's timer let go of a
+                    // later click's, which cut its double click short.
                     if (!this.interactionData.isDragging) {
-                        this.interactionData.timer = setTimeout(() => {
-                            this.lastInteractionData = undefined;
+                        const press = this.interactionData;
+                        press.timer = setTimeout(() => {
+                            if (this.lastInteractionData === press) this.lastInteractionData = undefined;
                         }, 250);
-                        this.lastInteractionData = this.interactionData;
+                        this.lastInteractionData = press;
                     }
                 } else {
                     this.layer.tools[game.activeTool]?.onDoubleClick(event);
