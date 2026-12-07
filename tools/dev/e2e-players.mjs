@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // dev:players: the Gamemaster picks the players who may draw on the map.
 // - A world setting, editors, lists them (a multi-select of the players in Configure Settings), empty by
-//   default: no player has the Point Crawl and Zone Maps control, and a player's own Scene update is refused.
+//   default: no player has the Point Crawl and Zone Maps control, and a player may not update the Scene.
 // - Picked, a player gets the control at once, without the Gamemaster's buttons (delete all, new objects
 //   revealed, export, scene settings) and without the image tool unless they may browse files.
 // - Their drawings are saved revealed, through a Gamemaster's client (a query: a player may not update the
@@ -56,14 +56,10 @@ try {
     return s ? { scope: s.scope, config: s.config, value } : null
   }, MODULE_ID)
   const offControl = await controlOf(pl)
-  const direct = await pl.evaluate(async (id) => {
-    try {
-      const r = await canvas.scene.update({ [`flags.${id}.objects.direct00000001`]: { id: 'direct00000001', type: 'symbol', isRevealed: true } })
-      return r ? 'saved' : 'refused'
-    } catch (err) { return 'refused' }
-  }, MODULE_ID)
+  // Asked, not tried: the server's refusal of a real update is logged to the console by core.
+  const direct = await pl.evaluate(() => canvas.scene.canUserModify(game.user, 'update') ? 'saved' : 'refused')
   p.check(setting?.scope === 'world' && setting.config === true && Array.isArray(setting.value) && setting.value.length === 0 && offControl === null && direct === 'refused',
-    "the editors setting is a world setting, empty by default: a player has no map control, and their own Scene update is refused", { setting, offControl, direct })
+    "the editors setting is a world setting, empty by default: a player has no map control, and may not update the Scene", { setting, offControl, direct })
 
   const listed = await gm.evaluate(async ({ id, name }) => {
     const app = new foundry.applications.settings.SettingsConfig()
