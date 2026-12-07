@@ -1,7 +1,5 @@
 import type { MapLayer } from "../map-layer.js";
 import type { ObjectType } from "./object.js";
-import { Text } from "../objects/text.js";
-import { Zone } from "../objects/zone.js";
 import { maxTextureSize } from "../render/map-renderer.js";
 import { groupOf } from "./groups.js";
 
@@ -58,7 +56,7 @@ export class MapExporter {
             }
         };
         // Text rasterised at the export's scale: labels', and zones' names and tags.
-        const textSprites = () => layer.objects.flatMap(o => o instanceof Text ? [o.sprite] : o instanceof Zone ? [o.nameSprite, o.tagsSprite] : []);
+        const textSprites = () => layer.objects.flatMap(o => o.textSprites());
         const resolutions = new Map<any, number>();
         const renderer = canvas.app.renderer;
         const textures: any[] = [];

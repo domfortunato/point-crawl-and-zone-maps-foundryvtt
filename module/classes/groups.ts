@@ -2,6 +2,13 @@ import type { MapLayer } from "../map-layer.js";
 import type { ObjectType } from "./object.js";
 import { MODULE_ID } from "../constants.js";
 import { LayersApp } from "../apps/layers.js";
+import { MapImage } from "../objects/image.js";
+import { Area } from "../objects/area.js";
+import { Zone } from "../objects/zone.js";
+import { Line } from "../objects/line.js";
+import { Symbol } from "../objects/symbol.js";
+import { Waypoint } from "../objects/waypoint.js";
+import { Text } from "../objects/text.js";
 
 // The Layers window's groups: which group each object is drawn in, and the ones this user hides
 // (not drawn for them) or locks (drawn, but not picked by their tools).
@@ -9,17 +16,16 @@ import { LayersApp } from "../apps/layers.js";
 /** The groups the Layers window shows, bottom to top, as they are drawn. */
 export const GROUPS = ["images", "areas", "zones", "lines", "symbols", "labels"];
 
-/** An object's group: waypoints go with symbols; an unknown object has none. */
+/** The map's own kinds by type string. */
+const KINDS = new Map<string, typeof ObjectType>([MapImage, Area, Zone, Line, Symbol, Waypoint, Text].map(C => [C.type, C]));
+
+/**
+ * An object's group: waypoints go with symbols; an unknown object has none. Found by the object's
+ * type string, so a class of another package with a type string of its own has none either, even
+ * when it extends one of the map's kinds.
+ */
 export function groupOf(obj: ObjectType): string | null {
-    switch ((obj.constructor as any).type) {
-        case "image": return "images";
-        case "area": return "areas";
-        case "zone": return "zones";
-        case "line": return "lines";
-        case "symbol": case "waypoint": return "symbols";
-        case "text": return "labels";
-        default: return null;
-    }
+    return KINDS.get((obj.constructor as any).type)?.group ?? null;
 }
 
 /** The groups this user hides and locks (a client setting). */

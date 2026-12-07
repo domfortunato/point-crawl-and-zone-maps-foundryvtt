@@ -14,6 +14,8 @@ export interface LineData extends ObjectData {
 
 export class Line extends ObjectType {
     static type = "line"
+    static group = "lines"
+    static lookKind = "line"
 
     points: ConstrainedPoint[];
     style: string;

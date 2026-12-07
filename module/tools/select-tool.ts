@@ -5,7 +5,6 @@ import { ObjectType } from "../classes/object.js";
 import { Tool, ToolHotkey } from "../classes/tool.js";
 import { AdjustmentPoint, Vec2 } from "../dto.js";
 import { eq2, sub2 } from "../helpers/utils.js";
-import { Symbol } from "../objects/symbol.js";
 import { ContextMenu, SizeOption, ZoneOption } from "../apps/context-menu.js";
 import { ConstrainedPoint } from "../classes/constrained-point.js";
 import { Waypoint } from "../objects/waypoint.js";
@@ -23,7 +22,7 @@ import { DragOperation, affectedPoints, boxOf, moveBy } from "./linked-move.js";
  * cover the Scene.
  */
 function pickOrder(a: ObjectType, b: ObjectType): number {
-    const rank = (o: ObjectType) => o instanceof Symbol ? 0 : o instanceof MapImage ? 3 : o instanceof Area ? 2 : 1;
+    const rank = (o: ObjectType) => (o.constructor as typeof ObjectType).pickRank;
     return (rank(a) - rank(b)) || ((b.sort ?? 0) - (a.sort ?? 0));
 }
 

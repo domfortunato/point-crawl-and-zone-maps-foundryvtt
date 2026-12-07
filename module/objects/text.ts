@@ -27,6 +27,7 @@ export interface TextData extends ObjectData {
 
 export class Text extends ObjectType {
     static type = "text"
+    static group = "labels"
 
     point: ConstrainedPoint;
     offset: Vec2;
@@ -206,6 +207,10 @@ export class Text extends ObjectType {
 
     undraw() {
         this.sprite = undefined;
+    }
+
+    textSprites(): any[] {
+        return [this.sprite];
     }
 
     draw(layers: ObjectDrawLayers) {

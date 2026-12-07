@@ -14,6 +14,9 @@ export interface AreaData extends ObjectData {
 
 export class Area extends ObjectType {
     static type = "area"
+    static group = "areas"
+    static pickRank = 2
+    static lookKind = "area"
 
     points: Vec2[];
     pattern: string;

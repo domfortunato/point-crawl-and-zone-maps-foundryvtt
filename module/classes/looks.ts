@@ -1,9 +1,5 @@
 import type { MapLayer } from "../map-layer.js";
 import { LookOption } from "../apps/context-menu.js";
-import { Area } from "../objects/area.js";
-import { Line } from "../objects/line.js";
-import { Symbol } from "../objects/symbol.js";
-import { Waypoint } from "../objects/waypoint.js";
 import { ObjectType } from "./object.js";
 
 /**
@@ -25,12 +21,9 @@ const all: Record<string, () => Record<string, any>> = {
     area: () => CONFIG.pczm.patterns
 };
 
+/** The kind of look an object takes: its class's lookKind (a zone takes an area's, a line style a line's). */
 export function lookKind(o: ObjectType): string | null {
-    if (o instanceof Line) return "line";
-    if (o instanceof Waypoint) return "waypoint";
-    if (o instanceof Symbol) return "symbol";
-    if (o instanceof Area) return "area";
-    return null;
+    return (o.constructor as typeof ObjectType).lookKind;
 }
 
 /** The menu's row of looks, for a selection all of one kind; none for a mixed one. */

@@ -5,6 +5,7 @@ import { Symbol } from "./symbol.js";
 
 export class Waypoint extends Symbol {
     static type = "waypoint"
+    static lookKind = "waypoint"
 
     get textureCollection(): TextureCollection {
         return canvas.pczm.waypointTextures;

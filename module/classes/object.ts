@@ -39,6 +39,15 @@ export type PointMover = (pt: Vec2) => Vec2;
 export class ObjectType {
     static type: string;
 
+    // What each kind is, for the code that treats kinds apart; each class sets its own, and a subclass
+    // inherits its parent's.
+    /** The Layers window's group the kind is drawn in (groupOf in classes/groups.ts reads it by type string). */
+    static group: string | null = null;
+    /** Which kind a click picks first where objects overlap, lowest first (pickOrder in tools/select-tool.ts). */
+    static pickRank = 1;
+    /** The kind of look the select tool's menu offers (a key of Kinds in classes/looks.ts), or null for none. */
+    static lookKind: string | null = null;
+
     id: string;
 
     isSelected = false;
@@ -163,6 +172,11 @@ export class ObjectType {
      * last one made, which that drawing's end destroys. Hover, picking and snapping read them.
      */
     undraw() {}
+
+    /** The text sprites an export draws again at its own scale: a label's, a zone's name and tags. */
+    textSprites(): any[] {
+        return [];
+    }
 
     getSnapPoints(pt: Vec2, types: SnapType[]): SnapPoint[] {
         return [];

@@ -22,6 +22,8 @@ const MIN_SIZE = 8;
  */
 export class MapImage extends ObjectType {
     static type = "image"
+    static group = "images"
+    static pickRank = 3
 
     src = "";
     rect: Rect = [0, 0, 0, 0];

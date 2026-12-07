@@ -20,6 +20,7 @@ export interface ZoneData extends AreaData {
  */
 export class Zone extends Area {
     static type = "zone"
+    static group = "zones"
 
     /** The most tags a zone keeps, and the longest a tag or a name may be. */
     static MaxTags = 12;
@@ -139,6 +140,10 @@ export class Zone extends Area {
         super.undraw();
         this.nameSprite = undefined;
         this.tagsSprite = undefined;
+    }
+
+    textSprites(): any[] {
+        return [this.nameSprite, this.tagsSprite];
     }
 
     draw(layers: ObjectDrawLayers) {

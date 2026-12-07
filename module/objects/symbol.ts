@@ -15,6 +15,9 @@ export interface SymbolData extends ObjectData {
 
 export class Symbol extends ObjectType {
     static type = "symbol"
+    static group = "symbols"
+    static pickRank = 0
+    static lookKind = "symbol"
 
     point: ConstrainedPoint;
     symbol: string;
