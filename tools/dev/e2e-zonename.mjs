@@ -50,7 +50,7 @@ const bounds = (pts) => {
   const xs = pts.map(pt => pt[0]), ys = pts.map(pt => pt[1])
   return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) }
 }
-const rel = (pt, b) => [(pt[0] - b.x) / b.w, (pt[1] - b.y) / b.h]
+const rel = (pt, b) => pt && b ? [(pt[0] - b.x) / b.w, (pt[1] - b.y) / b.h] : null
 
 try {
   const gm = await p.gmPage()
