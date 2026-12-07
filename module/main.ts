@@ -41,7 +41,12 @@ Hooks.on("init", () => {
     MapAccess.register();
     CONFIG.queries[SAVE_QUERY] = (data: any, context: any) => MapRelay.handle(data, context);
     Hooks.on("userConnected", (user: any) => { if (user?.isGM) MapAccess.changed(); });
-    Hooks.once("ready", () => MapAccess.restrictKeys());
+    // Foundry's role permissions (a player needs Query Users) and a user's role (a Gamemaster's, for activeGM).
+    const permissionsChanged = (setting: any) => { if (setting?.key === "core.permissions") MapAccess.refresh(); };
+    Hooks.on("createSetting", permissionsChanged);
+    Hooks.on("updateSetting", permissionsChanged);
+    Hooks.on("updateUser", (user: any, changes: any) => { if (changes && "role" in changes) MapAccess.refresh(); });
+    Hooks.once("ready", () => MapAccess.start());
     // The guide (apps/guide.ts), from Configure Settings as well as the tools' Guide button.
     game.settings.registerMenu(MODULE_ID, "guide", {
         name: "pczm.guide.menuName",

@@ -25,12 +25,27 @@ export class MapAccess {
                 choices: () => Object.fromEntries(game.users.filter((u: any) => !u.isGM).map((u: any) => [u.id, u.name]))
             })),
             default: [],
-            onChange: () => {
-                MapAccess.restrictKeys();
-                MapAccess.changed();
-            }
+            onChange: () => MapAccess.refresh()
         });
     }
+
+    /**
+     * Who may draw follows the editors setting, a Gamemaster joining or leaving, Foundry's role
+     * permissions (Query Users) and a user's role: the keys and the control are brought in line.
+     */
+    static refresh() {
+        MapAccess.restrictKeys();
+        MapAccess.changed();
+    }
+
+    /** Once the game is ready: the keys for this user, and what the notices compare against. */
+    static start() {
+        MapAccess.restrictKeys();
+        MapAccess.#had = game.user?.isGM ? null : MapAccess.toolsAvailable();
+    }
+
+    /** Whether this player had the map's tools when last told, for the notices (null: not known yet). */
+    static #had: boolean | null = null;
 
     /**
      * The map's keys for this user: open to whoever may draw, restricted (as R and H always are) for a
@@ -75,25 +90,42 @@ export class MapAccess {
     }
 
     /**
-     * The control follows a change of the setting, or a Gamemaster joining or leaving. Core cannot take
-     * away the active control: a player losing it while it is active is moved to the tokens first. While
-     * the canvas is being drawn the controls are left for core to rebuild once it is drawn, after the
-     * layer it puts back has given way to the tokens (MapLayer.activate).
+     * The control follows a change of who may draw (refresh). Core cannot take away the active control:
+     * a player losing it while it is active is moved to the tokens first. While the canvas is being
+     * drawn the controls are left for core to rebuild once it is drawn, after the layer it puts back has
+     * given way to the tokens (MapLayer.activate). Core rebuilds the controls itself on a change of the
+     * role permissions, so the control may already be there or gone: the notice goes by what this player
+     * had, the rebuild by what the controls hold.
      */
     static changed() {
         if (!game.ready || !ui.controls || game.user?.isGM) return;
-        const had = !!ui.controls.controls?.pczm;
         const can = MapAccess.toolsAvailable();
-        if (had === can) return;
-        const notice = can ? "pczm.access.granted" : MapAccess.canEdit(game.user) ? "pczm.access.noGamemaster" : "pczm.access.lost";
-        ui.notifications.info(notice, { localize: true });
-        if (!canvas.ready) return;
-        if (!can && ui.controls.control?.name === "pczm") {
-            canvas.pczm?.cancelDrag?.();
-            canvas.tokens?.activate();
+        const had = MapAccess.#had ?? !!ui.controls.controls?.pczm;
+        MapAccess.#had = can;
+        if (had !== can) {
+            const notice = can ? "pczm.access.granted" : MapAccess.canEdit(game.user) ? "pczm.access.noGamemaster" : "pczm.access.lost";
+            ui.notifications.info(notice, { localize: true });
         }
-        ui.controls.render({ reset: true });
+        if (!canvas.ready) return;
+        if (!!ui.controls.controls?.pczm !== can) {
+            if (!can && ui.controls.control?.name === "pczm") {
+                canvas.pczm?.cancelDrag?.();
+                canvas.tokens?.activate();
+            }
+            ui.controls.render({ reset: true });
+        }
         // The Layers window's groups apply only with the tools (classes/groups.ts).
-        canvas.pczm?.groupsChanged?.();
+        if (had !== can) canvas.pczm?.groupsChanged?.();
+    }
+
+    /**
+     * Whether a player who has lost the tools keeps the control for one rebuild of the controls: core
+     * rebuilds them on changes of its own (the role permissions, on every client) and breaks when the
+     * active control is gone. Kept while it is the active one, and the player is moved off it at once.
+     */
+    static keepActiveControl(): boolean {
+        if (game.user?.isGM || !ui.controls?.controls?.pczm || ui.controls.control?.name !== "pczm") return false;
+        setTimeout(() => MapAccess.refresh(), 0);
+        return true;
     }
 }

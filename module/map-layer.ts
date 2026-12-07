@@ -291,7 +291,8 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
         // (the API's while the map was not loaded, a macro's).
         Hooks.on("updateScene", (obj, updates, options, userId) => {
             // A player's save, made by a Gamemaster's client (classes/relay.ts): theirs, told from their read.
-            const relay = options?.pczmRelay;
+            // The same key in an update by a user who is not a Gamemaster (one who owns some Scene) is not one.
+            const relay = options?.pczmRelay && game.users.get(userId)?.isGM ? options.pczmRelay : undefined;
             if (relay) MapRelay.noteApplied(relay.session, relay.seq);
             const ownRelay = relay?.session === MapRelay.session;
             if (ownRelay) MapRelay.echo(relay.seq);
@@ -950,8 +951,9 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
     }
 
     static prepareSceneControls(): any {
-        // A Gamemaster, or a player picked in the editors setting while a Gamemaster is online (classes/access.ts).
-        if (MapAccess.toolsAvailable()) {
+        // A Gamemaster, or a player picked in the editors setting while a Gamemaster is online (classes/access.ts);
+        // for one rebuild, a player who has just lost them while on the map's control.
+        if (MapAccess.toolsAvailable() || MapAccess.keepActiveControl()) {
             const control = {
                 name: "pczm",
                 // After core's controls (0 to 8 in v14). Unset, core's sort compared against

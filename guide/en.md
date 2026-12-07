@@ -129,7 +129,8 @@ tools with it.
   scene settings, export and **Delete all objects**. The image tool comes only to players who may
   use the file browser (Foundry's **Use File Browser** permission).
 - **Foundry's Query Users permission:** players need it (it is on for players by default), since
-  their edits are sent to a Gamemaster's browser as a query.
+  their edits are sent to a Gamemaster's browser as a query. Taken away in Configure Permissions,
+  the tools go at once, and come back when it is given back.
 - **Hidden objects:** players cannot select, move, snap to or link to them, and their travel routes
   run along revealed lines only.
 - **A Gamemaster online:** a player's edits are saved by a Gamemaster's browser, so their tools go
