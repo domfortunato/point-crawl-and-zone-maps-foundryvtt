@@ -117,8 +117,8 @@ try {
   await until(gm, (id) => (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).find(o => o.id === id)?.size === 4, ids.dotted)
   const dottedAfter = await drawn(gm, ids.dotted)
   p.check(dottedAfter && dottedAfter.h >= before.dotted.h * 3.5, "a dotted line's dots are four times as big at size 4", { before: before.dotted, after: dottedAfter })
-  // A straight rough line, and what is linked to it. A line end is drawn on its waves; a waypoint and a
-  // label are drawn on its straight centre line. Each follows when the rough line moves.
+  // A straight rough line, and what is linked to it. A line end, a waypoint and a label are all drawn on
+  // its waves. Each follows when the rough line moves.
   const R0 = [[1800, 600], [2800, 600]]
   const R1 = [[1800, 600], [2700, 700]]
   const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1])
@@ -177,7 +177,7 @@ try {
   p.check(!!e0 && dist(e0.drawn, wave0) < 0.5 && 600 - e0.drawn[1] > 5 && Math.abs(dist(e0.drawn, e0.saved.point) - 3) < 1,
     'and it is drawn on the wave there, 6 px off the centre line, not at the pointer', { drawn: e0?.drawn, wave: wave0, saved: e0?.saved?.point })
 
-  // A waypoint drawn on its centre line, 528 px along (where the wave is 6 px down).
+  // A waypoint clicked on its centre line, 528 px along (where the wave is 6 px down).
   await tool(gm, 'drawWaypoint')
   await clickAt(gm, { x: 2328, y: 600 })
   const wp = (page) => page.evaluate((rough) => {
@@ -189,12 +189,12 @@ try {
   await until(gm, (rough) => (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).some(o => o.type === 'waypoint' && o.point?.sourceId === rough), rough)
   const w0 = await wp(gm)
   const wt = w0?.saved?.sourceT
-  p.check(!!w0?.saved && Math.abs(wt - 0.528) < 0.001 && dist(w0.drawn, chordAt(...R0, wt)) < 0.01 && dist(w0.saved.point, w0.drawn) < 0.01 &&
-    dist(w0.drawn, waveAt(...R0, 1, wt * dist(...R0))) > 5,
-    'a waypoint drawn on it links to it on its centre line, saved and drawn there, not on the wave', { w0, wave: w0 && waveAt(...R0, 1, wt * dist(...R0)) })
+  p.check(!!w0?.saved && Math.abs(wt - 0.528) < 0.001 && dist(w0.drawn, waveAt(...R0, 1, wt * dist(...R0))) < 0.5 && dist(w0.saved.point, w0.drawn) < 0.01 &&
+    dist(w0.drawn, chordAt(...R0, wt)) > 5,
+    'a waypoint clicked on its centre line links to it there, saved and drawn on the wave, as a line end is', { w0, wave: w0 && waveAt(...R0, 1, wt * dist(...R0)) })
 
-  // A label written on a crest, 720 px along (6 px down): saved where it snapped, on the wave, but
-  // anchored on the centre line, above it.
+  // A label written on a crest, 720 px along (6 px down): saved where it snapped, on the wave, and
+  // anchored there, above it.
   await writeLabel(gm, { x: 2520, y: 606 }, 'Ford')
   const lab = (page) => page.evaluate((rough) => {
     const L = canvas.pczm
@@ -205,7 +205,7 @@ try {
   await until(gm, (rough) => (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).some(o => o.type === 'text' && o.point?.sourceId === rough), rough)
   const l0 = await lab(gm)
   const lt = l0?.saved?.sourceT
-  // How far above the centre line: the line's textAscent (15 px at size 1) and half the label's height
+  // How far above its anchor: the line's textAscent (15 px at size 1) and half the label's height
   // in the scene's label font at 36 px, measured here with core's PreciseText, not the module's helper.
   const lh = await gm.evaluate(() => {
     const t = new foundry.canvas.containers.PreciseText('Ford', { fontFamily: [canvas.pczm.labelFont ?? 'Alegreya', 'serif'], fontSize: 36, align: 'center' })
@@ -213,9 +213,10 @@ try {
     t.destroy(true)
     return h
   })
-  p.check(!!l0?.saved && Math.abs(lt - 0.72) < 0.001 && dist(l0.saved.point, waveAt(...R0, 1, lt * dist(...R0))) < 0.5 && dist(l0.anchor, chordAt(...R0, lt)) < 0.01 &&
-    l0.offset[0] === 0 && l0.offset[1] < -15 && Math.abs(l0.offset[1] + 15 + lh / 2) < 0.01 && !!l0.sprite && Math.abs(l0.sprite[1] - (600 + l0.offset[1])) < 0.5,
-    'a label written on a crest links there, saved on the wave, anchored on the centre line 15 px and half its height above it', { ...l0, offsetY: l0 && -(15 + lh / 2) })
+  p.check(!!l0?.saved && Math.abs(lt - 0.72) < 0.001 && dist(l0.saved.point, waveAt(...R0, 1, lt * dist(...R0))) < 0.5 && dist(l0.anchor, l0.saved.point) < 0.01 &&
+    l0.offset[0] === 0 && l0.offset[1] < -15 && Math.abs(l0.offset[1] + 15 + lh / 2) < 0.01 && !!l0.sprite &&
+    Math.abs(l0.sprite[1] - (waveAt(...R0, 1, lt * dist(...R0))[1] + l0.offset[1])) < 0.5,
+    'a label written on a crest links there, saved and anchored on the wave, 15 px and half its height above it', { ...l0, offsetY: l0 && -(15 + lh / 2) })
 
   // The same label written free, 200 px above the line, then dragged by its anchor onto the centre line
   // with the adjust tool, while the halo is on: the halo's stroke makes the drawn label taller, but the
@@ -253,9 +254,9 @@ try {
   await until(gm, (id) => canvas.scene.flags?.['point-crawl-and-zone-maps']?.map?.halo == null &&
     !(canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).some(o => o.id === id), free?.id ?? null)
 
-  // The rough line's end moved, through the API: the line end goes to the new wave at the same t (5.7 px
-  // below the slanted centre line now), the waypoint and the label to the new centre line; their saved
-  // points and t stay as they were.
+  // The rough line's end moved, through the API: the line end, the waypoint and the label go to the new
+  // wave at the same t (the line end 5.7 px below the slanted centre line now); their saved points and t
+  // stay as they were.
   await gm.evaluate(async ({ rough, R1 }) => {
     await game.modules.get('point-crawl-and-zone-maps').api.update({ id: rough, points: R1.map(point => ({ point, sourceId: null, sourceT: null })) })
   }, { rough, R1 })
@@ -266,9 +267,9 @@ try {
   const wave1 = waveAt(...R1, 1, t0 * dist(...R1))
   p.check(!!e1 && dist(e1.drawn, wave1) < 0.5 && dist(e1.drawn, chordAt(...R1, t0)) > 4 && JSON.stringify(e1.saved) === JSON.stringify(e0.saved),
     'moved, the rough line takes the line end to its new wave at the same t; what is saved for the end stays as it was', { drawn: e1?.drawn, wave: wave1, saved: e1?.saved, before: e0?.saved })
-  p.check(!!w1 && !!l1 && dist(w1.drawn, chordAt(...R1, wt)) < 0.01 && dist(l1.anchor, chordAt(...R1, lt)) < 0.01 &&
+  p.check(!!w1 && !!l1 && dist(w1.drawn, waveAt(...R1, 1, wt * dist(...R1))) < 0.5 && dist(l1.anchor, waveAt(...R1, 1, lt * dist(...R1))) < 0.5 &&
     JSON.stringify(w1.saved) === JSON.stringify(w0.saved) && JSON.stringify(l1.saved) === JSON.stringify(l0.saved),
-    'and the waypoint and the label to its new centre line, what is saved for them as it was', { w1, l1 })
+    'and the waypoint and the label to its new wave at the same t, what is saved for them as it was', { w1, l1 })
 
   // A second straight rough line, for where the tools reach it. A crest is 6 px off its centre line, beyond
   // the 5 px a line's snap reaches, and each tool links from a crest and from the centre line alike.

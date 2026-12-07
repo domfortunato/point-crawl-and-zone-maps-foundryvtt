@@ -1,5 +1,5 @@
 import { PointType, SnapPoint, SnapType, Vec2 } from "../../dto.js";
-import { add2, dotProduct, length2, lengthAndUnitVector, mult2, normal, pathLength, pointAlongPath, sub2 } from "../../helpers/utils.js";
+import { add2, dotProduct, lengthAndUnitVector, mult2, normal, pathLength, pointAlongPath, sub2 } from "../../helpers/utils.js";
 import { Line } from "../line.js";
 
 /** One wave of the path, from prevPt to nextPt along u, bulging to the side n. */
@@ -108,7 +108,10 @@ export class WaveLine extends Line {
             // The ends, as a straight line of any style has them.
             result.push(...super.getSnapPoints(pt, [SnapType.lineEnd]));
         }
-        if (!result.length && types.includes(SnapType.lineContour)) {
+        if (!result.length && (types.includes(SnapType.lineContour) || types.includes(SnapType.line))) {
+            // Either snap takes the whole band the line is drawn on: its waves, its centre line (a crest
+            // is 6 px off it, times the size), what lies between, and a line's snap distance beyond.
+            // The point snaps onto the waves, where getParametricPoint puts what is linked there.
             const pt0 = this.points[0].point;
             const pt1 = this.points[1].point;
             const p = sub2(pt, pt0);
@@ -116,23 +119,21 @@ export class WaveLine extends Line {
             const [l, u] = lengthAndUnitVector(d);
             const pl = dotProduct(u, p);
             const spt = this._contourAt(pt0, u, pl);
-            if (spt) {
-                const dist = length2(sub2(spt, pt));
-
-                if (dist <= config.line) {
-                    result.push(new SnapPoint(spt, this, pl / l, SnapType.lineContour));
-                }
+            const n = normal(u);
+            const side = dotProduct(n, p);
+            const wave = spt ? dotProduct(n, sub2(spt, pt0)) : 0;
+            if (pl >= 0 && pl <= l && side >= Math.min(0, wave) - config.line && side <= Math.max(0, wave) + config.line) {
+                const type = types.includes(SnapType.lineContour) ? SnapType.lineContour : SnapType.line;
+                result.push(new SnapPoint(spt ?? add2(pt0, mult2(u, pl)), this, pl / l, type));
             }
-        }
-        if (!result.length && types.includes(SnapType.line)) {
-            result.push(...super.getSnapPoints(pt, [SnapType.line]));
         }
 
         return result;
     }
 
+    /** A straight line's point at t, on its waves for whatever is linked there: a line's end, a waypoint, a label. */
     getParametricPoint(t: number, type: PointType): Vec2 {
-        if (type === PointType.line && !this.smooth) {
+        if (!this.smooth) {
             const pt0 = this.points[0].point;
             const pt1 = this.points[1].point;
             const [l, u] = lengthAndUnitVector(sub2(pt1, pt0));
