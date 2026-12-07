@@ -290,7 +290,7 @@ export class Text extends ObjectType {
                     this.offset = [0, -(point.sourceObject.textAscent + Text.calculateHeight(this.text) * this.size / 2)];
                 }
             }
-            this.point.setFrom(point, this);
+            this.point.setFrom(point, this, isFinal);
         } else if (index === 1) {
             const mtx = new PIXI.Matrix().rotate(this._adjustedOrientation);
             const visualOffset = sub2(point.point, this.point.point);
@@ -304,7 +304,7 @@ export class Text extends ObjectType {
                 this.offset = [offset.x, offset.y];
             } else {
                 this.offset = [0, 0];
-                this.point.setFrom(point, this);
+                this.point.setFrom(point, this, isFinal);
             }
         }
 

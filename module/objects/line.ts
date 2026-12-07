@@ -207,7 +207,7 @@ export class Line extends ObjectType {
         return this.points.map((pt, i) => new AdjustmentPoint(PointType.line, this, i, pt.point, !!pt.sourceObject));
     }
     setAdjustmentPoint(index: number, point: ConstrainedPoint, isFinal: boolean): boolean {
-        this.points[index].setFrom(point, this);
+        this.points[index].setFrom(point, this, isFinal);
         return true;
     }
 

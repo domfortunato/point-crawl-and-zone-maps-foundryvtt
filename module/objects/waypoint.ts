@@ -25,7 +25,7 @@ export class Waypoint extends Symbol {
 
     setAdjustmentPoint(index: number, point: ConstrainedPoint, isFinal: boolean): boolean {
         if (point.sourceObject instanceof Line) {
-            this.point.setFrom(point, this);
+            this.point.setFrom(point, this, isFinal);
             return true;
         }
         return false;

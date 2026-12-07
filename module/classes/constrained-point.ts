@@ -45,10 +45,15 @@ export class ConstrainedPoint {
         this.sourceT = undefined;
     }
 
-    setFrom(other: ConstrainedPoint, owner: ObjectType) {
+    /**
+     * Take another point's position and link; a link back to the owner is refused, and the point kept
+     * unlinked. `warn` says so: only when the point is let go, since a drag sets it on every move, and
+     * warned on each.
+     */
+    setFrom(other: ConstrainedPoint, owner: ObjectType, warn = true) {
         const isCyclic = other.sourceObject?.hasConstraintTo(owner);
 
-        if (isCyclic) {
+        if (isCyclic && warn) {
             ui.notifications.warn(game.i18n.localize('pczm.error.cyclicConstraint'));
         }
 

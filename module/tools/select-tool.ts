@@ -432,10 +432,16 @@ export class SelectTool extends Tool {
         // Not during a drag, this tool's or another's: the drag holds the points it moves, and the
         // nudge's record, made 400 ms later, would fall in the middle of it.
         if (!selection.length || this.dragOperation !== undefined || this.layer.interactionData?.isDragging) return false;
+        // Not while a shape is drawn corner by corner: the arrows would move the area before it.
+        const active = this.layer.tools[game.activeTool];
+        if ((active as { drafting?: boolean } | undefined)?.drafting) return false;
         this.adjustmentPoints = this._movePoints(selection);
         moveBy(this.affectedAdjustmentPoints, d, true);
         this.adjustmentPoints = undefined;
         this.layer.redraw();
+        // The active tool's handles (the area tool's corners, the adjust tool's points) move too: left
+        // where they were, a press on one missed the corner, and drew a new area instead.
+        if (active && active !== this) active.stateInvalidated();
         this.layer.recordSoon();
         return true;
     }

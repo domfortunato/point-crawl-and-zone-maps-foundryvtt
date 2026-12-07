@@ -178,7 +178,7 @@ export class Symbol extends ObjectType {
         return [new AdjustmentPoint(this.pointType, this, 0, this.point.point, !!this.point.sourceObject)];
     }
     setAdjustmentPoint(index: number, point: ConstrainedPoint, isFinal: boolean): boolean {
-        this.point.setFrom(point, this);
+        this.point.setFrom(point, this, isFinal);
         return true;
     }
 

@@ -26,11 +26,16 @@ export class PointerInput {
     declare interactionDataRight: PointerPress | undefined;
 
     constructor(public layer: MapLayer) {
+        // A release off the canvas (over the sidebar, a window, the options bar) reaches the stage as
+        // mouseupoutside, as core's own drags take it: the drag is dropped there.
+        const leftUp = this._leftMouseUp.bind(this);
         this.stageHandlers = {
             mousedown: this._leftMouseDown.bind(this),
-            mouseup: this._leftMouseUp.bind(this),
+            mouseup: leftUp,
+            mouseupoutside: leftUp,
             rightdown: this._rightMouseDown.bind(this),
             rightup: this._rightMouseUp.bind(this),
+            rightupoutside: this._rightMouseUpOutside.bind(this),
             pointermove: this._pointerMove.bind(this),
             pointerout: this._pointerOut.bind(this)
         };
@@ -51,6 +56,8 @@ export class PointerInput {
     }
 
     _leftMouseDown(event) {
+        // PIXI sends mousedown for every button but the right: the middle and side buttons do nothing here.
+        if (event.button !== 0) return;
         (this.layer.tools.selectObject as SelectTool)?.closeMenu();
         // A record still due (a nudge) is made before this press makes another edit.
         this.layer.recordNow();
@@ -67,6 +74,7 @@ export class PointerInput {
     }
     
     _leftMouseUp(event) {
+        if (event.button !== 0) return;
         if (this.layer.capture) {
             this.layer.capture.up(event.data.getLocalPosition(canvas.app.stage));
             return;
@@ -147,6 +155,11 @@ export class PointerInput {
         this.interactionDataRight = undefined;
     }
 
+    /** A right press let go off the canvas: no menu. */
+    _rightMouseUpOutside() {
+        this.interactionDataRight = undefined;
+    }
+
     _pointerMove(event) {
         if (this.layer.capture) {
             this.layer.capture.move(event.data.getLocalPosition(canvas.app.stage));
@@ -192,10 +205,13 @@ export class PointerInput {
         }
     }
 
+    /**
+     * The pointer left the canvas (over the interface, or out of the window): a tool's hover goes. A drag
+     * goes on, as core's do: the moves still reach the stage, and so does the release (mouseupoutside).
+     * Cancelled here, a drag that passed over the options bar or a window lost everything it had moved.
+     */
     _pointerOut(event) {
         event.interactionData = this.interactionData;
         this.layer.tools[game.activeTool]?.onMouseOut(event);
-        // The release will not reach the canvas, so the drag will never be dropped.
-        this.layer.cancelDrag();
     }
 }
