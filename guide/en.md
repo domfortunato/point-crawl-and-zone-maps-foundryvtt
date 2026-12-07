@@ -178,16 +178,21 @@ Double click on a text object using the select tool to edit the text content. Sh
 
 ## Shapes and patterns
 
-With the zone tool (hotkey Z), draw a shape either way:
+With the zone tool (hotkey Z), draw a shape one of three ways:
 
 - **Corner by corner:** click on empty map for the first corner, then click for each next one; a
   preview follows the pointer. Finish with a **double-click** (where you double-click is the last
   corner), **Enter**, or a click on the first corner. It takes three corners at least. **Backspace**
   takes back the last corner, and **Escape** drops the shape.
 - **A rectangle:** drag from one corner to the opposite one.
+- **An ellipse:** turn on **Ellipse** (the circle button in the options bar) and drag: the ellipse
+  fills the box you drag. Hold **Shift** for a circle. While Ellipse is on, a click starts no
+  corner-by-corner shape. Ellipse and Grid are never on together: turning one on turns the other off.
 
-Either way, a zone can be reshaped afterwards: move its corners with the adjust tool (hotkey A), or
-with the zone tool double-click on an edge to add a corner, or on a corner to delete it.
+A zone can be reshaped afterwards: move its corners with the adjust tool (hotkey A), or with the
+zone tool double-click on an edge to add a corner, or on a corner to delete it. An ellipse has four
+handles instead of corners, on its right, bottom, left and top, with either tool: drag one to move
+that side. It stays an ellipse when you move, grow or copy it.
 
 Earlier versions had an Area tool, for zones without a name. Areas drawn with it stay on the map and
 are edited the same way; the rest of this guide calls them areas, as their menu sliders do.
@@ -466,7 +471,9 @@ await api.undo();
   `opacity` from 0.05 to 1, in steps of 0.05: full when left out, and an area's fill (its pattern's
   own when left out). An area also takes `over: true` to be drawn over the lines. `zone` takes what `area`
   takes, plus `name`, `tags` (a list), `link` and `namePoint` (`[x, y]`, where the name goes; the
-  middle when left out). `area` still builds areas, though the tool is gone. Each builder takes an `id`: letters and digits,
+  middle when left out). `area` still builds areas, though the tool is gone. Both take `ellipse:
+  { x, y, rx, ry }` in place of `points`: the ellipse with that middle and those radii (`ry` left
+  out: a circle). Each builder takes an `id`: letters and digits,
   not only digits (a new one is made when it is left out, or the map has it already).
 - **On the grid:** `gridArea` and `gridZone` take what `area` and `zone` take, with `cells` in place
   of points: a list of `[i, j]` grid offsets (row, column), or `points` turned into the cells they

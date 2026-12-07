@@ -11,7 +11,11 @@ below and publishes it as the release's notes, so write it before releasing.
 - **The Area tool is gone.** A zone does everything it did: leave the name empty for a lake, a forest
   or any other region. Areas already drawn stay on the map and are edited as before, and the
   scripting API's `area()` and `gridArea()` still work.
-- Builds before this one put a placed name back in the middle.
+- **Ellipses and circles.** The zone tool's Ellipse button draws an ellipse in the box you drag, Shift
+  a circle. Its four handles resize it, and it stays an ellipse when moved, grown or copied. The
+  scripting API's `zone()` and `area()` take `ellipse`.
+- Builds before this one put a placed name back in the middle, and keep an ellipse as a shape with
+  many corners.
 
 ## 1.2.0
 

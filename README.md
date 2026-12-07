@@ -13,8 +13,8 @@ change as you make it. Hide what the party has not found yet, and reveal it when
 ## What it does
 
 - **Six kinds of object:** lines (straight, or freehand curves), symbols, waypoints, zones with
-  fill patterns (named places of a zone map, or plain regions), labels and images, each with its
-  own hotkey.
+  fill patterns (named places of a zone map, or plain regions; drawn as rectangles, polygons,
+  ellipses or circles), labels and images, each with its own hotkey.
 - **Snapping and links:** lines snap to symbols, waypoints and other lines and stay attached, so
   you can rearrange the map without redrawing it.
 - **Hiding and revealing:** hide objects from players and reveal them in play with one key, or
