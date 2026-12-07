@@ -461,32 +461,40 @@ try {
   p.check(half(ex.road) && half(ex.sym), 'an export draws a line at 50% half see-through, and a hidden symbol at 50% asked for at its 50%, not dimmed', ex)
   await gm.evaluate(async (id) => { await game.modules.get('point-crawl-and-zone-maps').api.reveal(id) }, ids.sym)
 
-  // C19: at 2x, the faded road is as sharp as the opaque red line: across each, as many pixels part-way
-  // between clear and the line's own alpha (its anti-aliased edges). Drawn at 1x and stretched, a faded
-  // line's edges are twice as wide.
+  // C19: at 2x, a faded line is as sharp as an opaque one. Two diagonal lines (their edges anti-aliased),
+  // one at 50% and one opaque; across each, along a row of the export, as many pixels part-way between
+  // clear and the line's own alpha. Drawn at 1x and stretched, a faded line's edges are twice as wide.
+  const diag = await gm.evaluate(async () => {
+    const api = game.modules.get('point-crawl-and-zone-maps').api
+    return await api.add([
+      api.line({ from: [2250, 650], to: [2650, 1050], style: 'major', size: 2, opacity: 0.5 }),
+      api.line({ from: [2500, 650], to: [2900, 1050], style: 'major', size: 2 })
+    ])
+  })
+  await until(gm, (ids) => ids.every(id => !!canvas.pczm.objects.find(o => o.id === id)), diag)
   const sharp = await gm.evaluate(async () => {
-    const rect = { x: 1150, y: 850, width: 100, height: 900 }
+    const rect = { x: 2200, y: 600, width: 750, height: 500 }
     const blob = await game.modules.get('point-crawl-and-zone-maps').api.exportImage({ rect, scale: 2 })
     const bmp = await createImageBitmap(blob)
     const c = new OffscreenCanvas(bmp.width, bmp.height)
     const ctx = c.getContext('2d')
     ctx.drawImage(bmp, 0, 0)
-    // A column at x 1200, from 30 px above each line to 30 px below it, in export pixels.
-    const edges = (y) => {
-      const d = ctx.getImageData(100, (y - 30 - rect.y) * 2, 1, 120).data
+    // The row at y 850, 40 px either side of where each line crosses it, in export pixels.
+    const edges = (x) => {
+      const d = ctx.getImageData((x - 40 - rect.x) * 2, (850 - rect.y) * 2, 160, 1).data
       let max = 0
       for (let i = 3; i < d.length; i += 4) max = Math.max(max, d[i])
       let n = 0
-      for (let i = 3; i < d.length; i += 4) if (d[i] > 0.15 * max && d[i] < 0.85 * max) n++
+      for (let i = 3; i < d.length; i += 4) if (d[i] > 0.1 * max && d[i] < 0.9 * max) n++
       const profile = []
-      for (let i = 3; i < d.length; i += 4) profile.push(d[i])
+      for (let i = 3; i < d.length; i += 4) if (d[i]) profile.push(d[i])
       return { max, n, profile: profile.join(' ') }
     }
-    return { faded: edges(900), opaque: edges(1700) }
+    return { faded: edges(2450), opaque: edges(2700) }
   })
   console.log(`  note  2x export profiles: faded ${sharp.faded.profile} | opaque ${sharp.opaque.profile}`)
   p.check(half(sharp.faded.max) && sharp.opaque.max >= 240 && sharp.faded.n <= sharp.opaque.n + 1,
-    'in a 2x export a line at 50% is as sharp as an opaque one: its edges no wider', sharp)
+    'in a 2x export a line at 50% is as sharp as an opaque one: its edges no wider', { faded: { max: sharp.faded.max, n: sharp.faded.n }, opaque: { max: sharp.opaque.max, n: sharp.opaque.n } })
 
   // C20: a map saved before opacity. A symbol and an area are written into the flag as that build stored
   // them (no opacity key; an area's after its pattern), then moved twice with the menu's sliders, without
