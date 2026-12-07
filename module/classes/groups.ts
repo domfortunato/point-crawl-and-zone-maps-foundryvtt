@@ -45,8 +45,10 @@ export function groups(): { hidden: string[], locked: string[] } {
 /** The objects this user's tools can click, box or grab: those in groups neither hidden nor locked. */
 export function pickable(layer: MapLayer): ObjectType[] {
     const { hidden, locked } = layer.groups;
-    if (!hidden.length && !locked.length) return layer.objects;
-    return layer.objects.filter(o => {
+    // A player picked to draw (classes/access.ts) never reaches a hidden object.
+    const objects = game.user.isGM ? layer.objects : layer.objects.filter(o => o.isRevealed);
+    if (!hidden.length && !locked.length) return objects;
+    return objects.filter(o => {
         const group = groupOf(o);
         return !hidden.includes(group) && !locked.includes(group);
     });

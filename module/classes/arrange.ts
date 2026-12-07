@@ -15,7 +15,8 @@ import { MAX_CELLS, sameGrid, snapshotOf } from "../helpers/grid-cells.js";
  * drawing order with the next image that way. Other objects are drawn above every image anyway.
  */
 export function reorderImages(layer: MapLayer, images: MapImage[], direction: 1 | -1) {
-    const all = layer.objects.filter(o => o instanceof MapImage).sort(compareSort) as MapImage[];
+    // A player picked to draw swaps places only with images players can see.
+    const all = layer.objects.filter(o => o instanceof MapImage && (game.user.isGM || o.isRevealed)).sort(compareSort) as MapImage[];
     const moving = new Set(images);
     const order = direction > 0 ? [...all].reverse() : all;
     let changed = false;
@@ -99,7 +100,7 @@ export function resizeObjects(layer: MapLayer, objects: ObjectType[], next: (siz
             if (obj.point.sourceObject) Text.pushOut(obj, grow);
         } else {
             for (const label of layer.objects) {
-                if (label instanceof Text && label.point.sourceObject === obj) Text.pushOut(label, grow);
+                if (label instanceof Text && label.point.sourceObject === obj && (game.user.isGM || label.isRevealed)) Text.pushOut(label, grow);
             }
         }
     }

@@ -32,6 +32,8 @@ export class MapExporter {
      */
     async exportImage({ rect, scale = 1, background = "transparent", hidden = false, type = "image/png" }:
         { rect?: { x: number, y: number, width: number, height: number }, scale?: number, background?: string, hidden?: boolean, type?: string } = {}): Promise<Blob> {
+        // Hidden objects are the Gamemaster's, even in a picture.
+        if (hidden && !game.user.isGM) throw new Error(game.i18n.localize("pczm.export.hiddenGM"));
         const layer = this.layer;
         const drawing = layer.renderer;
         if (!drawing.objectContainer) throw new Error(game.i18n.localize("pczm.export.notDrawn"));

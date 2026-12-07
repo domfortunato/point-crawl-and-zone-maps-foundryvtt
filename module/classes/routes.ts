@@ -189,7 +189,7 @@ export class TravelRoutes {
         const ends = this.ends;
         if (!ends || !this.container) return;
         const [from, to] = ends;
-        const route = findRoute(this.layer.objects, from, to);
+        const route = findRoute(game.user.isGM ? this.layer.objects : this.layer.objects.filter(o => o.isRevealed), from, to);
         this.shown = { from: from.id, to: to.id, route };
 
         const color = this.layer._selectionColorHex;

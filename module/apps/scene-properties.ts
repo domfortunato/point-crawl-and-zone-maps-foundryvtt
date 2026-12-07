@@ -6,6 +6,11 @@ const { api } = foundry.applications;
 export class ScenePropertiesApp extends singletonApp(api.HandlebarsApplicationMixin(
 	api.ApplicationV2
 )) {
+    /** Only a Gamemaster changes the map's settings (a player picked to draw has no Settings button either). */
+    static activate() {
+        if (game.user.isGM) super.activate();
+    }
+
 	static DEFAULT_OPTIONS = {
 		id: 'pczm-scene-properties',
         classes: ['pczm-scene-properties'],

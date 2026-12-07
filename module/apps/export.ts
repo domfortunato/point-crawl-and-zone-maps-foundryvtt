@@ -12,6 +12,11 @@ type Rect = { x: number, y: number, width: number, height: number };
  * exportImage.
  */
 export class ExportApp extends singletonApp(api.HandlebarsApplicationMixin(api.ApplicationV2)) {
+    /** Only a Gamemaster exports the map (a player picked to draw has no Export button either). */
+    static activate() {
+        if (game.user.isGM) super.activate();
+    }
+
     static DEFAULT_OPTIONS = {
         id: 'pczm-export',
         classes: ['pczm-export'],

@@ -176,7 +176,7 @@ export class SelectTool extends Tool {
             } : {};
             const single: any = this.layer.selection.length === 1 ? this.layer.selection[0] : null;
             const liveSingle = this._live(single ? [single] : []);
-            const linkOptions = DocumentLinks.linkable(single) ? {
+            const linkOptions = game.user.isGM && DocumentLinks.linkable(single) ? {
                 linkDocument: {
                     icon: 'fa-link',
                     label: 'pczm.menu.linkDocument',
@@ -210,20 +210,22 @@ export class SelectTool extends Tool {
                 ...gridOptions,
                 ...imageOptions,
                 ...linkOptions,
-                left: {
-                    icon: 'fa-eye-slash',
-                    label: 'pczm.menu.hide',
-                    handler: () => {
-                        this.setRevealed(false, false);
+                ...(game.user.isGM ? {
+                    left: {
+                        icon: 'fa-eye-slash',
+                        label: 'pczm.menu.hide',
+                        handler: () => {
+                            this.setRevealed(false, false);
+                        }
+                    },
+                    right: {
+                        icon: 'fa-eye',
+                        label: 'pczm.menu.reveal',
+                        handler: () => {
+                            this.setRevealed(true, false);
+                        }
                     }
-                },
-                right: {
-                    icon: 'fa-eye',
-                    label: 'pczm.menu.reveal',
-                    handler: () => {
-                        this.setRevealed(true, false);
-                    }
-                }
+                } : {})
             }, [this._sizeOption(), this._scaleOption(), this._objectOpacityOption(), this._opacityOption(), this._rotationOption()].filter(o => o), lookOption(this.layer, this.layer.selection), colorOption(this.layer, this.layer.selection), this._zoneOption(single));
             menu.render({ force: true, position: { left: screenCoords.x, top: screenCoords.y } });
             this.menu = menu;
@@ -466,7 +468,7 @@ export class SelectTool extends Tool {
         // another object can be on.
         const own = selection.flatMap(obj => obj.getAdjustmentPoints());
         const otherPts = this.layer.objects
-            .filter(obj => !selection.includes(obj))
+            .filter(obj => !selection.includes(obj) && (game.user.isGM || obj.isRevealed))
             .flatMap(obj => obj.getAdjustmentPoints())
             .filter(candidate => own.find(pt => eq2(pt.original, candidate.original)));
         if (this.layer.adjustLinked) {
@@ -554,6 +556,7 @@ export class SelectTool extends Tool {
      * keys (always true) set every selected object and call registerHistory either way.
      */
     setRevealed(on: boolean, always: boolean) {
+        if (!game.user.isGM) return;
         const sel = this.layer.selection;
         const objs = always ? sel : sel.filter(o => !!o.isRevealed !== on);
         if (!always && !objs.length) return;
