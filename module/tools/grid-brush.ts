@@ -98,8 +98,15 @@ export class GridBrush {
             st.cells = new Map();
             const [i0, i1] = [Math.min(st.start[0], c[0]), Math.max(st.start[0], c[0])];
             const [j0, j1] = [Math.min(st.start[1], c[1]), Math.max(st.start[1], c[1])];
-            for (let i = i0; i <= i1 && st.cells.size < MAX_CELLS; i++) {
-                for (let j = j0; j <= j1 && st.cells.size < MAX_CELLS; j++) st.cells.set(cellKey(i, j), [i, j]);
+            const target = this.target();
+            if (st.erase && target) {
+                // Erasing: the target's cells inside the box, however big it is.
+                for (const [i, j] of target.cells) if (i >= i0 && i <= i1 && j >= j0 && j <= j1) st.cells.set(cellKey(i, j), [i, j]);
+            } else {
+                // Painting: one cell past the cap is enough for apply() to refuse it with the notice.
+                for (let i = i0; i <= i1 && st.cells.size <= MAX_CELLS; i++) {
+                    for (let j = j0; j <= j1 && st.cells.size <= MAX_CELLS; j++) st.cells.set(cellKey(i, j), [i, j]);
+                }
             }
         } else if (c[0] !== st.last[0] || c[1] !== st.last[1]) {
             // Every cell on the way from the last one, so a quick drag leaves no gaps.
