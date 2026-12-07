@@ -45,14 +45,17 @@ export class MapExporter {
 
         const groupsHidden = layer.groups.hidden;
         const include = (o: ObjectType) => (hidden || o.isRevealed) && !groupsHidden.includes(groupOf(o));
-        // Built without the selection, hidden objects as revealed if asked: set only while building,
-        // which awaits nothing, so the live canvas and any save in the meantime see the objects as they are.
+        // Built without the selection, hidden objects as revealed if asked, symbol art at the export's
+        // scale: set only while building, which awaits nothing, so the live canvas (redrawn while the
+        // export waits) and any save in the meantime see the objects as they are.
         const build = () => {
             layer.exportView = { revealAll: hidden };
+            layer.exportScale = s;
             try {
                 return drawing._buildDraw(include);
             } finally {
                 layer.exportView = null;
+                layer.exportScale = 1;
             }
         };
         // Text rasterised at the export's scale: labels', and zones' names and tags.
@@ -66,12 +69,19 @@ export class MapExporter {
             for (const { sprite } of drawing.displayCache.values()) sprite.parent?.removeChild(sprite);
             containers.splice(0).forEach(c => c.destroy({ children: true }));
         };
+        // The scene's background picture, loaded before anything is built: nothing may wait between the
+        // real build and its render, or a live redraw in between (another user's save, art arriving)
+        // takes the layer's cached sprites (lines, labels) back out of the export's containers.
+        const sceneSrc = background === "scene" ? this.sceneBackground : null;
+        const sceneTexture = sceneSrc ? await foundry.canvas.loadTexture(sceneSrc) : null;
         try {
-            layer.exportScale = s;
             // A first draw starts the finer symbol art loading; wait for it, then draw for real.
             const warm = build();
             containers.push(...Object.values(warm.layers).filter(c => c instanceof PIXI.Container), warm.symbols);
             dispose();
+            // The warm build gave the objects its sprites, now destroyed: the live map is drawn again, so
+            // a hover, a click, a snap or a resize while the art loads reads live ones.
+            layer.redraw();
             const end = Date.now() + 8000;
             while (Date.now() < end && [...drawing.sharpTextures.values()].some(t => (t.icon && !t.icon.baseTexture.valid) || (t.footprint && !t.footprint.baseTexture.valid))) {
                 await new Promise(resolve => setTimeout(resolve, 50));
@@ -95,11 +105,10 @@ export class MapExporter {
             if (background === "white") {
                 backdrop.addChild(new PIXI.Graphics().beginFill(0xffffff).drawRect(0, 0, width, height).endFill());
                 renderer.render(backdrop, { renderTexture: target, clear: true });
-            } else if (background === "scene" && this.sceneBackground) {
-                const texture = await foundry.canvas.loadTexture(this.sceneBackground);
-                if (texture) {
+            } else if (sceneSrc) {
+                if (sceneTexture) {
                     const sr = canvas.dimensions.sceneRect;
-                    const sprite = backdrop.addChild(new PIXI.Sprite(texture));
+                    const sprite = backdrop.addChild(new PIXI.Sprite(sceneTexture));
                     sprite.x = sr.x; sprite.y = sr.y; sprite.width = sr.width; sprite.height = sr.height;
                 }
                 renderer.render(backdrop, { renderTexture: target, clear: true, transform });
@@ -112,7 +121,6 @@ export class MapExporter {
             return await new Promise<Blob>((resolve, reject) => out.toBlob(b => b ? resolve(b) : reject(new Error(game.i18n.localize("pczm.export.failed"))), mime, 0.95));
         } finally {
             for (const [sprite, resolution] of resolutions) if (!sprite.destroyed) sprite.resolution = resolution;
-            layer.exportScale = 1;
             dispose();
             textures.forEach(t => t.destroy(true));
             drawing.lineFilter.uniforms.lineTexture = drawing.lineTexture;
@@ -124,6 +132,10 @@ export class MapExporter {
 
     pickRect(): Promise<{ x: number, y: number, width: number, height: number } | null> {
         this.capture?.cancel();
+        // The drag reaches the pick through the layer's stage handlers, attached only while it is the
+        // active layer: from another layer, the pick switches to this one (core's activate switches the
+        // scene controls with it).
+        if (!this.layer.active) canvas.pczm.activate();
         return new Promise(resolve => {
             let start: any = null;
             const box = (a: any, b: any) => ({ x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), width: Math.abs(a.x - b.x), height: Math.abs(a.y - b.y) });
