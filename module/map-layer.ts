@@ -16,10 +16,12 @@ import { MapExporter } from "./classes/map-export.js";
 import { MapRenderer } from "./render/map-renderer.js";
 import { PointerInput } from "./classes/pointer-input.js";
 import type { PointerPress } from "./classes/pointer-input.js";
+import { MapStore } from "./map-store.js";
+import type { HistoryEntry } from "./map-store.js";
 import { GROUPS, groupOf, groups, groupsChanged, pickable, setGroup } from "./classes/groups.js";
 import { fitImagesToScene, reorderImages, reorderObjects, resizeObjects, setAreasOver, stepSizes } from "./classes/arrange.js";
 import { MapClipboard } from "./classes/clipboard.js";
-import { FLAG_OBJECTS, MODULE_ID } from "./constants.js";
+import { MODULE_ID } from "./constants.js";
 import type { LayerData, MapSettings } from "./map-data.js";
 import { DEFAULT_COLOR, announceChanges, buildObjects, colorOf, compareSort, deletion, flagUpdate, haloColorOf, isLight, isObjectEntry, onPreUpdateScene, readFlag, settingsOf, strayDeletions } from "./map-data.js";
 
@@ -29,18 +31,6 @@ interface InterfaceState {
     selectedIds: string[];
 }
 
-/** One object an edit touched: what it was (null: the edit made it) and where it stood. */
-interface ObjectChange {
-    id: string;
-    index: number;
-    before: ObjectData | null;
-}
-
-/** One undoable edit: the objects it changed, made or removed. */
-interface HistoryEntry {
-    changes: ObjectChange[];
-}
-
 export type TextureCollection = Record<string, { icon: any, footprint: any }>;
 
 export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstructor) {
@@ -48,28 +38,44 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
 
     objects: ObjectType[] = [];
 
-    // This user's own edits, newest last. Each holds only the objects it touched, so an undo takes
-    // back that edit and leaves alone whatever another Gamemaster drew meanwhile; whole-map
-    // snapshots wiped it.
-    undoHistory: HistoryEntry[] = [];
-    // Edits undone, newest last, each held as what it put back (so redoing is undoing the undo).
-    // A new edit clears it.
-    redoHistory: HistoryEntry[] = [];
-    // The map as last saved or loaded, deep-copied: an edit is the difference from it.
-    baseline: LayerData | undefined;
-    /**
-     * Whether the viewed Scene's map is loaded, so an edit can be told from it. False from the layer's
-     * tear-down until _draw has read the Scene again: in between the layer holds no objects, and the
-     * same Scene drawn again (a level, a theme, another module's canvas.draw) keeps it so across the
-     * texture load, so an edit confirmed then (a dialog, the scene settings, the API) was the whole
-     * map deleted.
-     */
-    loaded = false;
-    /** The save running or last run, which the next one waits for, and how many are queued or running. */
-    saveQueue: Promise<void> = Promise.resolve();
-    pendingSaves = 0;
-    /** Other users' saves that came in during a drag, taken in after it. */
-    deferredMerges: any[] = [];
+    /** This user's undo record, the saves and the merge of other users' saves (MapStore). */
+    store = new MapStore(this);
+
+    /** This user's own edits, newest last (MapStore). */
+    get undoHistory(): HistoryEntry[] {
+        return this.store.undoHistory;
+    }
+
+    set undoHistory(value: HistoryEntry[]) {
+        this.store.undoHistory = value;
+    }
+
+    /** Edits undone, newest last, each held as what it put back (MapStore). */
+    get redoHistory(): HistoryEntry[] {
+        return this.store.redoHistory;
+    }
+
+    set redoHistory(value: HistoryEntry[]) {
+        this.store.redoHistory = value;
+    }
+
+    /** The map as last saved or loaded, deep-copied: an edit is the difference from it (MapStore). */
+    get baseline(): LayerData | undefined {
+        return this.store.baseline;
+    }
+
+    set baseline(value: LayerData | undefined) {
+        this.store.baseline = value;
+    }
+
+    /** Whether the viewed Scene's map is loaded, so an edit can be told from it (MapStore). */
+    get loaded(): boolean {
+        return this.store.loaded;
+    }
+
+    set loaded(value: boolean) {
+        this.store.loaded = value;
+    }
 
     tools: Record<string, Tool> = {};
     activeTool: Tool | null;
@@ -769,108 +775,29 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
         return true;
     }
 
-    /** A record due once a burst of quick edits (nudges) stops; recordNow() makes it at once. */
-    _recordTimer: any = null;
-
+    /** recordSoon in map-store.ts: a record due once a burst of quick edits (nudges) stops. */
     recordSoon(ms = 400) {
-        clearTimeout(this._recordTimer);
-        this._recordTimer = setTimeout(() => this.recordNow(), ms);
+        this.store.recordSoon(ms);
     }
 
-    /** Make a record that is due now: before an undo, a redo, or leaving the map. */
+    /** recordNow in map-store.ts: make a record that is due now. */
     recordNow() {
-        if (!this._recordTimer) return;
-        clearTimeout(this._recordTimer);
-        this._recordTimer = null;
-        this.registerHistory();
+        this.store.recordNow();
     }
 
-    /**
-     * Record an edit for undo and save it. The record is the difference from the last saved state,
-     * taken before the save is awaited: callers do not await this, and a record pushed after the
-     * await held whatever the map looked like by then, so two quick edits came back as one.
-     */
-    async registerHistory() {
-        if (!this._refuseUnloaded()) return;
-        const entry = this._diff(this.baseline, this.serialized);
-        if (entry.changes.length) {
-            this.undoHistory.push(entry);
-            if (this.undoHistory.length > MapLayer.MaxUndo) this.undoHistory.shift();
-            // A new edit: what was undone can no longer be redone.
-            this.redoHistory = [];
-        }
-        await this._saveData();
+    /** registerHistory in map-store.ts: record an edit for undo and save it. */
+    registerHistory(): Promise<void> {
+        return this.store.registerHistory();
     }
 
-    /** The objects that differ between two states, each with what it was in the first. */
-    _diff(from: LayerData | undefined, to: LayerData): HistoryEntry {
-        const before = new Map((from?.objects ?? []).map((o, index) => [o.id, { o, index }]));
-        const after = new Map(to.objects.map(o => [o.id, o]));
-        const changes: ObjectChange[] = [];
-        for (const [id, { o, index }] of before) {
-            const now = after.get(id);
-            if (!now || JSON.stringify(now) !== JSON.stringify(o)) changes.push({ id, index, before: o });
-        }
-        for (const id of after.keys()) {
-            if (!before.has(id)) changes.push({ id, index: -1, before: null });
-        }
-        return { changes: structuredClone(changes) };
+    /** undo in map-store.ts: take back this user's last edit. */
+    undo(): Promise<void> {
+        return this.store.undo();
     }
 
-    /** Take back this user's last edit: what it made goes, what it changed or removed comes back. */
-    async undo() {
-        this.recordNow();
-        const entry = this.undoHistory.pop();
-        if (!entry) return;
-        const { opposite, saved } = this._revert(entry);
-        this.redoHistory.push(opposite);
-        await saved;
-    }
-
-    /** Make again the edit last undone, until a new edit is made. */
-    async redo() {
-        this.recordNow();
-        const entry = this.redoHistory.pop();
-        if (!entry) return;
-        const { opposite, saved } = this._revert(entry);
-        this.undoHistory.push(opposite);
-        if (this.undoHistory.length > MapLayer.MaxUndo) this.undoHistory.shift();
-        await saved;
-    }
-
-    /**
-     * Put the objects a record names back as it holds them (a null one removed), and save. Returns
-     * at once the opposite record, the objects as they were just before, for redo or undo (so a
-     * redo pressed straight after an undo finds it), and the save.
-     */
-    _revert(entry: HistoryEntry): { opposite: HistoryEntry, saved: Promise<void> } {
-        const state = this._captureState();
-        const current = new Map(this.serialized.objects.map((o, index) => [o.id, { o, index }]));
-        const opposite: HistoryEntry = {
-            changes: structuredClone(entry.changes.map(c => ({ id: c.id, index: current.get(c.id)?.index ?? -1, before: current.get(c.id)?.o ?? null })))
-        };
-        // What the undo removes may have been linked to since (by another Gamemaster): pin those points.
-        const removed = new Set(entry.changes.filter(c => !c.before).map(c => c.id));
-        const gone = new Set(this.objects.filter(o => removed.has(o.id)));
-        if (gone.size) for (const o of this.objects) if (!gone.has(o)) o.releaseConstraints(gone);
-        const data = structuredClone(this.serialized);
-        const pending = new Map(entry.changes.map(c => [c.id, c]));
-        const objects = data.objects.flatMap(o => {
-            const change = pending.get(o.id);
-            if (!change) return [o];
-            pending.delete(o.id);
-            return change.before ? [change.before] : [];
-        });
-        // What the edit removed (or changed, and someone has removed since) comes back; its sort
-        // puts it where it was.
-        for (const c of pending.values()) if (c.before) objects.push(c.before);
-        this.applyData({ ...data, objects: structuredClone(objects) });
-        this.redraw();
-        const saved = (async () => {
-            await this._saveData();
-            this._stateInvalidated(state);
-        })();
-        return { opposite, saved };
+    /** redo in map-store.ts: make again the edit last undone. */
+    redo(): Promise<void> {
+        return this.store.redo();
     }
 
     _captureState(): InterfaceState {
@@ -897,129 +824,29 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
         this._stateInvalidated(state);
     }
 
+    /** The map as the canvas holds it: the objects, then the settings (MapStore). */
     get serialized(): LayerData {
-        const objects = this.objects.map(o => o.serialized);
-        return { objects, ...MapLayer.settingsOf(this) };
+        return this.store.serialized;
     }
 
-    /** Whether an edit can be saved now; if not (the map is being drawn again), say so and refuse it. */
-    _refuseUnloaded(): boolean {
-        if (this.loaded) return true;
-        ui.notifications.warn(game.i18n.localize("pczm.error.notLoaded"));
-        return false;
+    /** dataChanged in map-store.ts: save a change that is not undoable (the scene settings). */
+    dataChanged(): Promise<void> {
+        return this.store.dataChanged();
     }
 
-    /** Save a change that is not undoable (the scene settings). */
-    async dataChanged() {
-        await this._saveData();
-    }
-
+    /** fetchData in map-store.ts: read the viewed Scene's map, which becomes the baseline. */
     fetchData() {
-        this.applyData(MapLayer.readFlag(canvas.scene));
-        this.baseline = structuredClone(this.serialized);
+        this.store.fetchData();
     }
 
-    /**
-     * Save what changed since the last save or load: only those objects.
-     * - Saves go one at a time, each after the server has answered the one before. Foundry's client
-     *   compares an update with its copy of the Scene, which an unanswered save has not reached yet,
-     *   so an undo sent straight after its edit matched that copy and was never sent.
-     * - Each changed object is sent whole (`diff: false`), not as its changed keys: a few keys
-     *   merged into an object another Gamemaster had just deleted left a fragment of it.
-     * - A save goes to the Scene it was made on, even if the canvas has moved on by the time it is
-     *   sent.
-     */
-    async _saveData() {
-        if (!this._refuseUnloaded()) return;
-        const scene = canvas.scene;
-        const data = structuredClone(this.serialized);
-        const from = this.baseline;
-        this.baseline = structuredClone(data);
-        this.pendingSaves++;
-        const run = async () => {
-            try {
-                const update = { ...(MapLayer.flagUpdate(from, data) ?? {}), ...MapLayer.strayDeletions(scene) };
-                if (!Object.keys(update).length) return;
-                // render: false keeps the Scene's open windows (its config, half filled in) as they are;
-                // every client's map follows through the updateScene hook.
-                await scene.update(update, { diff: false, render: false });
-                if (this.pendingSaves === 1 && scene === canvas.scene) this._takeSavedVersions(update);
-            } catch (err) {
-                // The edit never reached the Scene: show the map as the Scene holds it.
-                console.error(err);
-                ui.notifications.error(game.i18n.localize("pczm.error.saveFailed"));
-                if (scene === canvas.scene) {
-                    this.fetchData();
-                    this.redraw();
-                }
-            } finally {
-                this.pendingSaves--;
-            }
-        };
-        const done = this.saveQueue.then(run);
-        this.saveQueue = done;
-        await done;
-    }
-
-    /**
-     * After this client's last pending save is answered: an object it saved that the Scene now holds
-     * differently was edited by another Gamemaster at the same moment, and the server merged the two.
-     * Their save reached this canvas first and this one's was put on top of it, so take the Scene's.
-     */
-    _takeSavedVersions(update: Record<string, any>) {
-        const prefix = `${FLAG_OBJECTS}.`;
-        const ids = Object.keys(update).filter(k => k.startsWith(prefix)).map(k => k.slice(prefix.length));
-        if (!ids.length) return;
-        const saved = new Map((MapLayer.readFlag(canvas.scene)?.objects ?? []).map(o => [o.id, o]));
-        const shown = new Map(this.serialized.objects.map(o => [o.id, o]));
-        const differ = ids.filter(id => JSON.stringify(saved.get(id) ?? null) !== JSON.stringify(shown.get(id) ?? null));
-        if (differ.length) this._mergeRemote({ objects: Object.fromEntries(differ.map(id => [id, true])) });
-    }
-
-    /**
-     * Take in another user's save. Only the objects it names are replaced or removed, so an edit of
-     * this client's that the server has not echoed yet stays on the canvas, and the baseline takes
-     * them too, so the next save here does not send them back as this user's own.
-     */
+    /** _mergeRemote in map-store.ts: take in another user's save. */
     _mergeRemote(changes: any) {
-        // During a drag the tool holds the objects it moves; rebuilding them would leave it moving
-        // copies no longer on the map, and the drop would save nothing. Take the save in after the drop.
-        if (this.interactionData?.isDragging) {
-            this.deferredMerges.push(changes);
-            return;
-        }
-        // Torn down, not yet read again: the draw reads the Scene, this save included, once it loads.
-        if (!this.loaded) return;
-        const saved = MapLayer.readFlag(canvas.scene);
-        const named = Object.keys(changes.objects ?? {}).map(k => k.replace(/^-=/, ""));
-        // The whole map was replaced or removed, not single objects or the settings.
-        const whole = !changes.objects && !changes.map;
-        const state = this._captureState();
-        if (whole) {
-            this.applyData(saved);
-            this.baseline = structuredClone(this.serialized);
-        } else {
-            const merge = (data: LayerData, byId: Map<string, ObjectData>): LayerData => {
-                const objects = data.objects.filter(o => !named.includes(o.id));
-                for (const id of named) if (byId.has(id)) objects.push(structuredClone(byId.get(id)));
-                const settings = changes.map ? MapLayer.settingsOf(saved) : {};
-                return { ...data, ...settings, objects };
-            };
-            this.applyData(merge(structuredClone(this.serialized), new Map((saved?.objects ?? []).map(o => [o.id, o]))));
-            // The baseline takes the objects as the canvas now serialises them, not as saved: the two
-            // can differ in form, and a difference would be saved back by the next edit as this user's.
-            const loaded = new Map(this.serialized.objects.map(o => [o.id, o]));
-            this.baseline = merge(this.baseline ?? { objects: [], color: MapLayer.defaultColor, isLightMode: false, symbolScale: 1 }, loaded);
-        }
-        this.redraw();
-        this._stateInvalidated(state);
-        if (whole || changes.map) ScenePropertiesApp.refresh();
+        this.store._mergeRemote(changes);
     }
 
-    /** Take in the saves that came in during a drag. */
+    /** _flushMerges in map-store.ts: take in the saves that came in during a drag. */
     _flushMerges() {
-        const merges = this.deferredMerges.splice(0);
-        for (const changes of merges) this._mergeRemote(changes);
+        this.store._flushMerges();
     }
 
     /** buildObjects in map-data.ts. */
@@ -1027,28 +854,9 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
         return buildObjects(data);
     }
 
+    /** applyData in map-store.ts: the objects and settings of a saved map, or the defaults for none. */
     applyData(data: LayerData | undefined) {
-        if (data) {
-            this.objects = MapLayer.buildObjects(data.objects ?? []);
-            this.color = MapLayer.colorOf(data);
-            this.symbolScale = data.symbolScale ?? 1.0;
-            // Maps saved before the setting existed get the default font.
-            this.labelFont = data.labelFont || MapLayer.defaultLabelFont;
-            this.halo = !!data.halo;
-            this.haloColor = MapLayer.haloColorOf(data.haloColor);
-            this.theme = MapLayer.settingsOf(data).theme;
-        } else {
-            // A scene with no drawing yet starts from the defaults. The layer outlives scenes, so
-            // without this the previous scene's color and scale showed here and were saved into
-            // this scene on its first edit.
-            this.objects = [];
-            this.color = MapLayer.defaultColor;
-            this.symbolScale = 1.0;
-            this.labelFont = MapLayer.defaultLabelFont;
-            this.halo = false;
-            this.haloColor = null;
-            this.theme = null;
-        }
+        this.store.applyData(data);
     }
 
     static prepareSceneControls(): any {
