@@ -407,8 +407,32 @@ export class MapApi {
             return;
         }
         const from = MapLayer.readFlag(scene);
-        const update = MapLayer.flagUpdate(from, data as any);
-        if (update) await scene.update(update, { diff: false, render: false });
+        // Compared as this build writes objects: a map saved before 1.1.0 holds no opacity key, so every
+        // object on it differed, and the first edit sent the whole map back.
+        const saved = from && { ...from, objects: MapLayer.buildObjects(from.objects ?? []).map(o => o.serialized) };
+        const update = MapLayer.flagUpdate(saved, data as any);
+        // Another package's preUpdateScene hook can refuse the update: core then resolves to nothing.
+        if (update && !(await scene.update(update, { diff: false, render: false }))) {
+            throw new Error(`Point Crawl and Zone Maps: the map of ${scene.name} was not saved: the update was refused`);
+        }
+    }
+
+    /**
+     * Whether an object's links lead back to it: a point linked to the object itself, or to an object
+     * whose own links reach it. Such a point is placed by asking itself where it is, without end.
+     */
+    static _linksBack(o: ObjectType): boolean {
+        const seen = new Set<ObjectType>();
+        const next = (obj: ObjectType) => obj.constrainedPoints.map(cp => cp?.sourceObject).filter(Boolean) as ObjectType[];
+        const stack = next(o);
+        while (stack.length) {
+            const source = stack.pop()!;
+            if (source === o) return true;
+            if (seen.has(source)) continue;
+            seen.add(source);
+            stack.push(...next(source));
+        }
+        return false;
     }
 
     /** Refuse an object this build cannot draw: an unknown type, or one missing what it is drawn from. */
@@ -417,11 +441,19 @@ export class MapApi {
         if (!CONFIG.pczm.objectTypes[type]) throw new Error(`Point Crawl and Zone Maps: unknown object type "${type}"`);
         const isPoint = (pt: any) => Array.isArray(pt) && pt.length === 2 && pt.every((v: any) => Number.isFinite(v));
         const cps = o.constrainedPoints;
+        if (MapApi._linksBack(o)) {
+            throw new Error(`Point Crawl and Zone Maps: a ${type} cannot be linked to itself, or to an object linked to it`);
+        }
         for (const cp of cps) {
-            if (!cp || (!cp.sourceObject && !isPoint(cp.unconstrainedPoint))) {
+            if (cp?.sourceObject && cp.sourceT !== undefined && !Number.isFinite(cp.sourceT)) {
+                throw new Error(`Point Crawl and Zone Maps: a link's position along an object (sourceT) is a number`);
+            }
+            // A link to an object that gives no point of its own (another build's) needs a point beside it.
+            if (!cp || !isPoint(cp.point)) {
                 throw new Error(`Point Crawl and Zone Maps: a ${type} needs a point, or the id of an object on the map to link to`);
             }
         }
+        if (type === "text" && !isPoint(data.offset)) throw new Error("Point Crawl and Zone Maps: a label's offset is two numbers, [x, y]");
         if (data.sort != null && !Number.isFinite(data.sort)) throw new Error("Point Crawl and Zone Maps: an object's sort is a number");
         if (type === "zone" && data.tags != null && !Array.isArray(data.tags)) throw new Error("Point Crawl and Zone Maps: a zone's tags are a list of words");
         if (type === "line" && cps.length < 2) throw new Error("Point Crawl and Zone Maps: a line needs two points");

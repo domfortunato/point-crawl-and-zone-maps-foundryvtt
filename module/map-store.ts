@@ -17,6 +17,13 @@ export interface HistoryEntry {
     changes: ObjectChange[];
 }
 
+/** A save the Scene never took: another package's preUpdateScene hook refused it. Not this module's fault. */
+class SaveRefused extends Error {
+    constructor() {
+        super("Point Crawl and Zone Maps: the map was not saved: the Scene update was refused");
+    }
+}
+
 /**
  * The map's record and its saves: this user's undo and redo records, the map as last saved (the
  * baseline every edit is told from), the save queue, and other users' saves taken in. Made once
@@ -236,11 +243,13 @@ export class MapStore {
                 if (!Object.keys(update).length) return;
                 // render: false keeps the Scene's open windows (its config, half filled in) as they are;
                 // every client's map follows through the updateScene hook.
-                await scene.update(update, { diff: false, render: false, pczmGeneration: generation });
+                // Another package's preUpdateScene hook can refuse the update: core then resolves to nothing.
+                if (!(await scene.update(update, { diff: false, render: false, pczmGeneration: generation }))) throw new SaveRefused();
                 if (this.pendingSaves === 1 && scene === canvas.scene) this._takeSavedVersions(update);
             } catch (err) {
                 // The edit never reached the Scene: show the map as the Scene holds it.
-                console.error(err);
+                if (err instanceof SaveRefused) console.warn(err.message);
+                else console.error(err);
                 ui.notifications.error(game.i18n.localize("pczm.error.saveFailed"));
                 if (scene === canvas.scene) {
                     this.fetchData();
