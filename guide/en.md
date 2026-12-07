@@ -72,6 +72,34 @@ straight line's, so a curve between two symbols follows them when they move, and
 labels snap onto the curve itself. Every line style can be drawn curved, including the **dotted**
 style.
 
+## Grid mode
+
+On a Scene with a square or hex grid, zones, areas and lines can be drawn on the grid itself. On a
+gridless Scene the Grid buttons are greyed out.
+
+- **Painting cells:** with the zone tool (Z) or the area tool (P), turn on **Grid** (the grid button
+  in the options bar) and drag: every cell the drag crosses is painted. The first stroke makes a new
+  zone (Foundry asks for its name) or area, and while it stays selected the next strokes paint into
+  it. A click paints one cell, and a drag with **Shift** paints a box of cells. A click on another
+  grid zone or area paints into that one instead; **Escape** lets it go, so the next stroke starts a
+  new one.
+- **Erasing:** hold **Alt** while you drag or click, or turn on the **Eraser** button. Erasing the
+  last cell deletes the zone or area.
+- **Outline:** a grid zone or area is outlined along its outer border, or around every cell with
+  **Outline** on (the button beside Grid). The button changes the selected one and those painted
+  next; the right-click menu has the same choice.
+- **Undo:** each stroke is one edit. A zone or area holds up to 10,000 cells.
+- **Moving:** the select tool moves a grid zone or area by whole cells: drag it, or press an arrow
+  key to move it one cell. It has no corners to adjust and no size, so ] and [ leave it.
+- **When the Scene's grid changes:** grid zones and areas keep the grid they were painted on.
+  Resizing the Scene with its contents moves them with it. After you change the grid's size or type,
+  a notice says how many are still on the old grid; **Fit to the scene's grid** in their right-click
+  menu puts them on the new one, covering the same ground.
+- **Lines on the grid:** turn on **Grid** in the line tool's options bar and drag. The line runs
+  along the grid's lines from corner to corner and turns where you turn; going back over the way it
+  came takes it back. Dragged from or to a symbol or a line, it is linked there as any line is. Hold
+  **Shift** at the start of the drag for an ordinary line. Grid and Freehand turn each other off.
+
 ## Snapping and object linking
 
 When using the drawing tools, most objects snap to each other and form a link, allowing you to reposition elements and have the connected paths, symbols and waypoints automatically adjust their position.
@@ -254,10 +282,14 @@ Controls.
 - **] and [:** make the selected symbols, waypoints, labels and areas bigger and smaller, and lines thicker and thinner (select and text tools)
 - **N:** toggle whether adjusting linked points preserves links
 - **Arrow keys:** nudge the selected objects a pixel, ten with **Shift**; linked lines and labels
-  follow, and a run of presses is one edit for undo (with nothing selected, they pan the canvas)
+  follow, and a run of presses is one edit for undo (with nothing selected, they pan the canvas).
+  A grid zone or area moves a whole cell
+- **Alt and Shift with Grid on:** Alt erases cells and Shift paints a box of them (area and zone
+  tools); Shift at the start of a drag draws an ordinary line (line tool). See [Grid mode](#grid-mode)
 - **Delete or Backspace:** delete the selected objects; while drawing an area corner by corner,
   take back the last corner
-- **Enter and Escape:** finish or drop an area or zone drawn corner by corner (area and zone tools)
+- **Enter and Escape:** finish or drop an area or zone drawn corner by corner; with Grid on, Escape
+  lets the grid zone or area being painted go (area and zone tools)
 - **Ctrl+C, Ctrl+X and Ctrl+V:** copy, cut and paste the selected objects (paste puts them at the pointer)
 - **Ctrl+Z:** undo your own last edit, one edit at a time
 - **Ctrl+Y or Ctrl+Shift+Z:** redo what you undid, until you make a new edit (leaving the layer
@@ -396,6 +428,11 @@ await api.undo();
   own when left out). An area also takes `over: true` to be drawn over the lines. `zone` takes what `area`
   takes, plus `name`, `tags` (a list) and `link`. Each builder takes an `id`: letters and digits,
   not only digits (a new one is made when it is left out, or the map has it already).
+- **On the grid:** `gridArea` and `gridZone` take what `area` and `zone` take, with `cells` in place
+  of points: a list of `[i, j]` grid offsets (row, column), or `points` turned into the cells they
+  fall in. `outline: "cells"` outlines every cell. They use the scene's grid and refuse a gridless
+  scene. A `line` with `via` is a smooth curve, or straight from corner to corner with
+  `smooth: false`.
 - **Zone tags:** `addTag(id, tag)` and `removeTag(id, tag)` resolve to whether the zone changed;
   tags are trimmed and cut to 40 characters, and blanks and repeats (in any case) are ignored.
 - **Errors:** data the module cannot draw (an unknown type, a symbol with no point, tags that are

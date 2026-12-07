@@ -3,6 +3,16 @@
 Release notes for Point Crawl and Zone Maps. `npm run release X.Y.Z` reads the `## X.Y.Z` section
 below and publishes it as the release's notes, so write it before releasing.
 
+## Unreleased
+
+- **Grid mode.** On a Scene with a square or hex grid, the zone and area tools paint cells: drag to
+  paint, Alt or the Eraser to erase, outlined around every cell or only along the border. Grid zones
+  and areas move by whole cells, and a menu choice fits them to a changed grid. The line tool draws
+  along the grid's edges, corner to corner. The scripting API adds `gridArea` and `gridZone`.
+- **Straight lines with corners.** `api.line` with `via` and `smooth: false` draws a straight line
+  through its corners. Builds before this one draw such a line right but snap and link only to its
+  first segment, and keep grid zones and areas without drawing them.
+
 ## 1.1.0
 
 - **Opacity.** Symbols, waypoints, lines, labels and images have an Opacity slider in the right-click

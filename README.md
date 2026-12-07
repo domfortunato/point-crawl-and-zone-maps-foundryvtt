@@ -1,6 +1,6 @@
 # Point Crawl and Zone Maps for Foundry VTT
 
-Draw the maps your adventures travel across right on a Foundry scene, without a battle grid:
+Draw the maps your adventures travel across right on a Foundry scene, with or without a battle grid:
 
 - **Point crawls:** towns, sites and dangers as symbols, joined by roads, rivers and routes, with a
   waypoint for each day of travel. Move a town and its roads follow.
@@ -19,6 +19,8 @@ change as you make it. Hide what the party has not found yet, and reveal it when
 - **Hiding and revealing:** hide objects from players and reveal them in play with one key, or
   draw new objects hidden.
 - **Zones in play:** add and remove a zone's tags from its right-click menu during play.
+- **Grid mode:** on a square or hex grid, paint zones and areas cell by cell, outlined around every
+  cell or only along their border, and draw lines along the grid's edges.
 - **Document links:** link a symbol, waypoint, label or zone to a journal page, scene or actor.
   Hovering it shows the name, as Foundry's map notes do, and a double-click opens it.
 - **Travel routes:** select two places and the route between them is highlighted, with the number

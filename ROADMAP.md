@@ -23,16 +23,13 @@ What Point Crawl and Zone Maps intends to build, in order, and what it has set a
 
 ## Next
 
-1. **Grid mode.** Zones and areas painted cell by cell on a scene's square or hex grid, outlined
-   around every cell or only along their outer border, and lines that run along the grid's edges.
-   Probes `dev:grid` and `dev:gridlines`.
-2. **Players drawing.** The Gamemaster picks the players who may draw on the map. Their edits go
+1. **Players drawing.** The Gamemaster picks the players who may draw on the map. Their edits go
    through a Gamemaster's client, which refuses any change to a hidden object. Probe `dev:players`.
 
 ## Later
 
 1. **Tokens in zones.** Which zone a token stands in, a zone's occupants, and range counted in
-   zones (the same zone, the next one, two away).
+   zones (the same zone, the next one, two away). A zone painted on the grid can count by its cells.
 2. **Connections and barriers** between zones: a link that can carry a barrier or a cost, and
    routes from zone to zone.
 3. **Maps in journals.** A journal page type that holds a map. Either a page that shows a scene's
