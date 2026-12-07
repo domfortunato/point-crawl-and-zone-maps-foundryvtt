@@ -263,6 +263,26 @@ Controls.
 - **Ctrl+Y or Ctrl+Shift+Z:** redo what you undid, until you make a new edit (leaving the layer
   forgets both)
 
+### The warning triangles in Configure Controls
+
+Configure Controls puts a warning triangle on every key that two actions share, even when they never
+act at the same time. These keys share theirs with core:
+
+- **W, A, S and D:** moving tokens
+- **R:** the ruler
+- **T:** targeting
+- **[ and ]:** send to back and bring to front
+- **The arrow keys:** panning the canvas
+- **Ctrl+Z:** core's undo
+
+They are shared on purpose, and the triangles can be left alone. While the Point Crawl and Zone Maps
+layer is active, each key does its map job, as listed at the top of this section. On every other layer it is passed on, so A
+still moves a token. The arrow keys pass a press on to core even on this layer when nothing is selected.
+
+A game system or another module can use one of these keys too. Its key works everywhere except on
+this layer, where this module's comes first. If you need both on this layer, give one of them another
+key in Configure Controls.
+
 ## Themes
 
 The scene settings offer three themes. Picking one sets the map's color, label font, halo and a
