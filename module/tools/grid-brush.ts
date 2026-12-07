@@ -46,7 +46,8 @@ export class GridBrush {
     }
 
     _erasing(event: any): boolean {
-        return this.tool.eraser || !!event?.altKey || !!game.keyboard?.isModifierActive?.("Alt");
+        // As the pointer event has it: Foundry's key state keeps Alt down after Alt+Tab to another window.
+        return this.tool.eraser || !!event?.altKey;
     }
 
     /** The topmost grid area or zone of the tool's kind under a point. */

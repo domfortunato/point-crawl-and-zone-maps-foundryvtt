@@ -71,12 +71,14 @@ export class DrawAreaTool extends Tool {
         return {
             styles: CONFIG.pczm.patterns,
             activePattern: this.activePattern,
-            grid: this.grid,
+            // Shown as the tool acts on this Scene: Grid and the Eraser left on in a Scene with a grid
+            // show off (and greyed out) in one without.
+            grid: this.gridActive,
             gridAvailable: !!snapshotOf(canvas.grid),
             // The Outline and Eraser toggles act on cells: greyed out while Grid is off.
             gridOn: this.gridActive,
             outlineCells: this.outline === "cells",
-            eraser: this.eraser
+            eraser: this.eraser && this.gridActive
         };
     }
 

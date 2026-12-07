@@ -45,6 +45,9 @@
     a.disabled {
         opacity: 0.4;
         cursor: default;
+        // Core's .disabled takes the pointer away, and with it the tooltip that says why: the
+        // toggles' handlers refuse a click themselves.
+        pointer-events: auto;
     }
 
     a.active {

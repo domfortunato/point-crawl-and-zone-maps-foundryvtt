@@ -47,7 +47,8 @@ export class DrawLineTool extends Tool {
             styles: this.styles,
             activeStyle: this.activeStyle,
             freehand: this.freehand,
-            grid: this.grid,
+            // Shown as the tool acts on this Scene: left on in a Scene with a grid, off in one without.
+            grid: !!this.gridSnapshot,
             gridAvailable: !!snapshotOf(canvas.grid)
         };
     }
@@ -180,7 +181,8 @@ export class DrawLineTool extends Tool {
         // Grid on (Shift held: an ordinary line): from the corner nearest where it starts, linked to
         // what it starts on.
         const s = this.gridSnapshot;
-        const shift = !!event?.shiftKey || !!game.keyboard?.isModifierActive?.("Shift");
+        // As the pointer event has it: Foundry's key state can keep a key down that was let go in another window.
+        const shift = !!event?.shiftKey;
         if (s && !shift) {
             this.snapPoint = this._onCorner(this.snapPoint, s);
             const at: Vec2 = this.snapPoint ? [...this.snapPoint.pt] : eventPt;
