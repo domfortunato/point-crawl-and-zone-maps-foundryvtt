@@ -46,7 +46,8 @@ export function lookOption(layer: MapLayer, selection: ObjectType[]): LookOption
             wide: kind === "line",
             active: current.size === 1 && current.has(key)
         })),
-        pick: (key: string) => setLook(layer, selection, key)
+        // The menu does not wait for the edit, so a failure is logged here.
+        pick: (key: string) => { setLook(layer, selection, key).catch((err: any) => console.error(err)); }
     };
 }
 

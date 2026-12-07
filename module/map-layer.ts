@@ -491,7 +491,8 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
     _onPasteKey(event): boolean {
         if (!MapClipboard.objects?.length) return false;
         const { x, y } = canvas.mousePosition;
-        this.pasteObjects(MapClipboard.objects, { at: [x, y] });
+        // Core reads the answer as handled or not, so the paste is not awaited: log a failure.
+        this.pasteObjects(MapClipboard.objects, { at: [x, y] }).catch((err: any) => console.error(err));
         return true;
     }
 
