@@ -3,7 +3,7 @@
 Release notes for Point Crawl and Zone Maps. `npm run release X.Y.Z` reads the `## X.Y.Z` section
 below and publishes it as the release's notes, so write it before releasing.
 
-## Unreleased
+## 1.2.0
 
 - **Players drawing.** A new setting, Players who may draw, lets the players you pick use the map
   tools while a Gamemaster is online. They draw revealed objects and can change what players can
@@ -13,7 +13,7 @@ below and publishes it as the release's notes, so write it before releasing.
   and areas move by whole cells, and a menu choice fits them to a changed grid. The line tool draws
   along the grid's edges, corner to corner. The scripting API adds `gridArea` and `gridZone`.
 - **Straight lines with corners.** `api.line` with `via` and `smooth: false` draws a straight line
-  through its corners. Builds before this one draw such a line right but snap and link only to its
+  through its corners. Builds before 1.2.0 draw such a line right but snap and link only to its
   first segment, and keep grid zones and areas without drawing them.
 
 ## 1.1.0
