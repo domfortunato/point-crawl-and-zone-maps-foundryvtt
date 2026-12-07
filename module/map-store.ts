@@ -48,16 +48,24 @@ export class MapStore {
      */
     generation = 0;
     /**
-     * The objects, and whether the settings, that this client's saves have sent since the map was last
-     * read. A save of this client's told from an earlier read is taken in without them: the later save
-     * holds their newer state, and its answer, which the canvas already shows, can come after.
+     * This client's saves, counted (saves); the count when the map was last read (readAt); and since
+     * then, for each object and for the settings, the count of the last save that sent it. A save
+     * taken in is taken in without what this client has saved after it, which reaches the server after
+     * it and holds the newer state: a save of this client's told from an earlier read (older than
+     * every save since that read, though its answer can come after theirs), and a save that came in
+     * during a drag (older than the drop's).
      */
-    savedSince = { objects: new Set<string>(), map: false };
+    saves = 0;
+    readAt = 0;
+    lastSaved = { objects: new Map<string, number>(), map: 0 };
     /** The save running or last run, which the next one waits for, and how many are queued or running. */
     saveQueue: Promise<void> = Promise.resolve();
     pendingSaves = 0;
-    /** Other users' saves that came in during a drag, taken in after it. */
-    deferredMerges: any[] = [];
+    /**
+     * Saves that came in during a drag, taken in after it: each with whether it is a late save of this
+     * client's, and the count of this client's saves when it came in.
+     */
+    deferredMerges: { changes: any, lateOwn: boolean, since: number }[] = [];
     /** Edits waiting for the drag under way to end (the API's), let go once its saves are taken in. */
     dragWaiters: (() => void)[] = [];
 
@@ -189,7 +197,8 @@ export class MapStore {
 
     fetchData() {
         this.generation++;
-        this.savedSince = { objects: new Set<string>(), map: false };
+        this.readAt = this.saves;
+        this.lastSaved = { objects: new Map<string, number>(), map: 0 };
         this.applyData(readFlag(canvas.scene));
         this.baseline = structuredClone(this.serialized);
     }
@@ -215,9 +224,10 @@ export class MapStore {
         // What it sends is known now (flagUpdate reads only the two copies), and noted now: a save of
         // this client's from an earlier read can be answered before this one is sent.
         const changed = flagUpdate(from, data);
+        const count = ++this.saves;
         for (const key of Object.keys(changed ?? {})) {
-            if (key.startsWith(`${FLAG_OBJECTS}.`)) this.savedSince.objects.add(key.slice(FLAG_OBJECTS.length + 1));
-            else if (key === FLAG_MAP) this.savedSince.map = true;
+            if (key.startsWith(`${FLAG_OBJECTS}.`)) this.lastSaved.objects.set(key.slice(FLAG_OBJECTS.length + 1), count);
+            else if (key === FLAG_MAP) this.lastSaved.map = count;
         }
         this.pendingSaves++;
         const run = async () => {
@@ -264,17 +274,22 @@ export class MapStore {
      * Take in another user's save. Only the objects it names are replaced or removed, so an edit of
      * this client's that the server has not echoed yet stays on the canvas, and the baseline takes
      * them too, so the next save here does not send them back as this user's own. This client's own
-     * saves that the canvas does not show come here too (the updateScene hook in map-layer.ts).
+     * saves that the canvas does not show come here too (the updateScene hook in map-layer.ts);
+     * lateOwn: one told from an earlier read. since: the count of this client's saves when it came in.
      */
-    _mergeRemote(changes: any) {
+    _mergeRemote(changes: any, lateOwn = false, since = this.saves) {
         // During a drag the tool holds the objects it moves; rebuilding them would leave it moving
         // copies no longer on the map, and the drop would save nothing. Take the save in after the drop.
         if (this.layer.interactionData?.isDragging) {
-            this.deferredMerges.push(changes);
+            this.deferredMerges.push({ changes, lateOwn, since });
             return;
         }
         // Torn down, not yet read again: the draw reads the Scene, this save included, once it loads.
         if (!this.loaded) return;
+        // Without what this client has saved after it: since the read it was not told from (lateOwn),
+        // or since it came in (a save deferred by a drag, which the drop saved after).
+        const after = lateOwn ? this.readAt : since;
+        if (after < this.saves && !(changes = this._withoutSavedAfter(changes, after))) return;
         const saved = readFlag(canvas.scene);
         const named = Object.keys(changes.objects ?? {}).map(k => k.replace(/^-=/, ""));
         // The whole map was replaced or removed, not single objects or the settings: the flag, or its
@@ -303,22 +318,22 @@ export class MapStore {
     }
 
     /**
-     * What the canvas takes in of a save of this client's told from an earlier read (sent before a
-     * redraw of the same Scene read the map, answered after): all but the objects, and the settings,
-     * that this client has saved since that read. Those later saves hold the newer state; taking the
-     * older one in put it back over them, on the canvas and in the baseline. Null: nothing is left.
+     * A save to take in, without the objects, and the settings, that this client has saved after the
+     * given count of its saves (see saves). Those later saves hold the newer state; taking the older
+     * one in put it back over them, on the canvas and in the baseline. The whole map replaced or
+     * removed is kept as it is. Null: nothing is left.
      */
-    _lateOwnChanges(changes: any): any {
+    _withoutSavedAfter(changes: any, count: number): any {
         if (isOperator(changes) || (!changes.objects && !changes.map)) return changes;
-        const since = this.savedSince;
-        const late = { ...changes };
+        const newer = (saved: number | undefined) => (saved ?? 0) > count;
+        const left = { ...changes };
         if (changes.objects && !isOperator(changes.objects)) {
-            const objects = Object.fromEntries(Object.entries(changes.objects).filter(([key]) => !since.objects.has(key.replace(/^-=/, ""))));
-            if (Object.keys(objects).length) late.objects = objects;
-            else delete late.objects;
+            const objects = Object.fromEntries(Object.entries(changes.objects).filter(([key]) => !newer(this.lastSaved.objects.get(key.replace(/^-=/, "")))));
+            if (Object.keys(objects).length) left.objects = objects;
+            else delete left.objects;
         }
-        if (since.map) delete late.map;
-        return late.objects || late.map ? late : null;
+        if (newer(this.lastSaved.map)) delete left.map;
+        return left.objects || left.map ? left : null;
     }
 
     /**
@@ -333,7 +348,7 @@ export class MapStore {
     _flushMerges() {
         try {
             const merges = this.deferredMerges.splice(0);
-            for (const changes of merges) this._mergeRemote(changes);
+            for (const { changes, lateOwn, since } of merges) this._mergeRemote(changes, lateOwn, since);
         } finally {
             for (const resume of this.dragWaiters.splice(0)) resume();
         }
