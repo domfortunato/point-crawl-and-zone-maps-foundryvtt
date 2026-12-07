@@ -326,8 +326,9 @@ try {
       if (releaseDraw) releaseDraw()
       await drawing
       out.read = layer.objects.find(o => o.id === x)?.isRevealed
-      // A drag under way, and the older save answered in the middle of it.
-      layer.interactionData = { screenOrigin: { x: 0, y: 0 }, origin: { x: 0, y: 0 }, destination: { x: 0, y: 0 }, isDragging: true }
+      // A drag under way as the layer sees it, and the older save answered in the middle of it. The
+      // pointer is left alone: PIXI's own pointer moves would reach the active tool as a drag of nothing.
+      Object.defineProperty(layer, 'interactionData', { value: { isDragging: true }, configurable: true, writable: true })
       const older = held.shift()
       if (older) await older()
       await sleep(200)
@@ -336,15 +337,15 @@ try {
       layer.objects.find(o => o.id === x).size = 2
       layer.redraw()
       layer.registerHistory()
-      layer.interactionData = undefined
+      delete layer.interactionData
       layer._flushMerges()
       out.atDrop = symbolOf(x)
       layer.objects.find(o => o.id === y).size = 2
       layer.redraw()
       layer.registerHistory()
     } finally {
-      if (layer.interactionData?.isDragging) {
-        layer.interactionData = undefined
+      if (Object.prototype.hasOwnProperty.call(layer, 'interactionData')) {
+        delete layer.interactionData
         layer._flushMerges()
       }
       delete scene.update
