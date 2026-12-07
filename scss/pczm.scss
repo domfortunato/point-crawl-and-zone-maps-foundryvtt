@@ -65,6 +65,9 @@
 
 .pczm-menu {
     position: absolute;
+    // Above every window (core raises a window brought forward above 100, and a frameless one is never
+    // raised): parts of the menu under a window could not be reached. Under tooltips and notifications.
+    z-index: calc(var(--z-index-tooltip) - 10);
     overflow: initial;
     background: none;
     border: 0;

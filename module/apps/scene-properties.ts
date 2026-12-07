@@ -51,6 +51,7 @@ export class ScenePropertiesApp extends singletonApp(api.HandlebarsApplicationMi
             this.render();
             return;
         }
+        const themeChanged = !theme && !!canvas.pczm.theme;
         if (!theme) canvas.pczm.theme = null;
         // An unfinished entry in the picker's text box is not a color: keep the one there was.
         // The halo color shown is the automatic one until another is picked: it stays automatic
@@ -68,6 +69,8 @@ export class ScenePropertiesApp extends singletonApp(api.HandlebarsApplicationMi
         if (CONFIG.pczm.labelFonts.includes(font)) canvas.pczm.labelFont = font;
         canvas.pczm.redraw();
         await canvas.pczm.dataChanged();
+        // No theme: an open symbol or line tool shows the plain sets, as picking a theme shows its own.
+        if (themeChanged) canvas.pczm.showThemedTools();
 
         this.render();
     }

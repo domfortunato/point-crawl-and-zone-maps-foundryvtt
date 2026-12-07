@@ -131,7 +131,9 @@ export class PaletteApp extends api.HandlebarsApplicationMixin(api.ApplicationV2
         document.body.classList.toggle("pczm-palette-on", show);
         if (show) {
             PaletteApp.instance ??= new PaletteApp();
-            PaletteApp.instance.render({ force: true });
+            // Forced only to open it: a forced render brings the window to the front, and the controls are
+            // drawn again often (a tool, a canvas draw, another package), lifting it over the window in use.
+            PaletteApp.instance.render({ force: !PaletteApp.instance.rendered });
         } else if (PaletteApp.instance) {
             const app = PaletteApp.instance;
             PaletteApp.instance = null;

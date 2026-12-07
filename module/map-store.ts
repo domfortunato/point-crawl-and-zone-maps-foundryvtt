@@ -307,6 +307,7 @@ export class MapStore {
         // objects, removed or replaced whole (an operator, which names no object).
         const whole = (!changes.objects && !changes.map) || isOperator(changes) || isOperator(changes.objects);
         const state = this.layer._captureState();
+        const theme = this.layer.theme;
         if (whole) {
             this.applyData(saved);
             this.baseline = structuredClone(this.serialized);
@@ -326,6 +327,8 @@ export class MapStore {
         this.layer.redraw();
         this.layer._stateInvalidated(state);
         if (whole || changes.map) ScenePropertiesApp.refresh();
+        // Another Gamemaster picked another theme: an open symbol or line tool shows its sets.
+        if (this.layer.theme !== theme) this.layer.showThemedTools();
     }
 
     /**

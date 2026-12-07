@@ -170,8 +170,13 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
         this.setSelection();
         this.redraw();
         await this.dataChanged();
-        // A symbol or line tool already open shows the new theme's sets.
-        if (this.active && this.activeTool) this.activateTool(game.activeTool);
+        this.showThemedTools();
+    }
+
+    /** A symbol, waypoint or line tool already open shows the theme's sets (its bar is filled when it opens). */
+    showThemedTools() {
+        if (!this.active || !this.activeTool || this.interactionData?.isDragging) return;
+        if (["drawSymbol", "drawWaypoint", "drawLine"].includes(game.activeTool)) this.activateTool(game.activeTool);
     }
 
     /** The halo's color as drawn: the picked one, or the content color's opposite of black and white. */
@@ -929,11 +934,15 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
                         visible: true,
                         button: true,
                         onChange: async () => {
+                            const scene = canvas.scene;
                             if (await foundry.applications.api.DialogV2.confirm({
                                 window: { title: 'pczm.ui.confirmDeleteTitle' },
                                 content: game.i18n.localize('pczm.ui.confirmDelete'),
                                 modal: true
                             })) {
+                                // Confirmed for the map it was asked on: another Gamemaster can put
+                                // another Scene on the canvas while the dialog is open.
+                                if (scene !== canvas.scene || !canvas.pczm.loaded) return;
                                 // clear() saves and records history; a redraw replaces the old
                                 // _draw() call, which made a second set of textures and children.
                                 const state = canvas.pczm._captureState();

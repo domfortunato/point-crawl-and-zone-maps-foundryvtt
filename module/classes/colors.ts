@@ -9,6 +9,9 @@ import { ObjectType } from "./object.js";
 export function colorOption(layer: MapLayer, selection: ObjectType[]): ColorOption | undefined {
     const colorable = selection.filter(o => o.colorable);
     if (!colorable.length) return undefined;
+    // Found again by id when picked: another user's save, or an undo, rebuilds the map's objects while the menu is open.
+    const ids = new Set(colorable.map(o => o.id));
+    const live = () => layer.objects.filter(o => ids.has(o.id) && o.colorable);
     const current = new Set(colorable.map(o => o.color));
     const one = current.size === 1 ? [...current][0] : undefined;
     const palette: string[] = CONFIG.pczm.colors ?? [];
@@ -20,8 +23,8 @@ export function colorOption(layer: MapLayer, selection: ObjectType[]): ColorOpti
             { key: "custom", color: "", label: "pczm.menu.color.custom", icon: "fa-palette", active: !!one && !palette.includes(one) }
         ],
         pick: (key: string) => {
-            if (key === "custom") promptColor(layer, colorable, one ?? null).catch((err: any) => console.error(err));
-            else setColor(layer, colorable, key === "default" ? null : key);
+            if (key === "custom") promptColor(layer, live(), one ?? null).catch((err: any) => console.error(err));
+            else setColor(layer, live(), key === "default" ? null : key);
         }
     };
 }

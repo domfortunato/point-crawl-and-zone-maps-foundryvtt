@@ -153,9 +153,9 @@ export class ContextMenu extends api.HandlebarsApplicationMixin(
                 }
                 // Refused: say why, and leave the text to be changed.
                 const full = zone.tags.length >= Zone.MaxTags;
-                ui.notifications.warn(full
-                    ? game.i18n.format("pczm.menu.tagsFull", { max: Zone.MaxTags })
-                    : game.i18n.format("pczm.menu.tagRepeated", { tag: tagField.value.trim() }));
+                // The tag goes in as a format value, which core escapes: formatted here, its text was read as HTML.
+                if (full) ui.notifications.warn("pczm.menu.tagsFull", { format: { max: Zone.MaxTags } });
+                else ui.notifications.warn("pczm.menu.tagRepeated", { format: { tag: tagField.value.trim() } });
             });
         }
         if (this._refocus) {

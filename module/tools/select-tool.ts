@@ -84,13 +84,26 @@ export class SelectTool extends Tool {
         if (this.menu && this.menuAt && Math.hypot(pt.x - this.menuAt.x, pt.y - this.menuAt.y) > 110) this.closeMenu();
     }
 
-    /** Close the right-click menu; whether one was open. */
+    /**
+     * Close the right-click menu; whether one was open. One still being made (its template loads first)
+     * counts: its close waits for the render. Left alone, it appeared afterwards with no owner, and only
+     * the pointer could close it.
+     */
     closeMenu(): boolean {
         const menu = this.menu;
         this.menu = undefined;
-        if (!menu?.rendered) return false;
+        if (!menu || menu.state <= foundry.applications.api.ApplicationV2.RENDER_STATES.CLOSED) return false;
         menu.close({ animate: false });
         return true;
+    }
+
+    /**
+     * The objects of a list as the map holds them now, found by id at each call: another user's save, or
+     * an undo, rebuilds the map's objects while the menu is open, and the menu acted on the old ones.
+     */
+    _live<T extends ObjectType>(objects: T[]): () => T[] {
+        const ids = objects.map(o => o.id);
+        return () => ids.map(id => this.layer.objects.find(o => o.id === id)).filter(o => o) as T[];
     }
 
     onClickRight(event: any): void {
@@ -100,38 +113,41 @@ export class SelectTool extends Tool {
             const screenCoords = this.layer.worldTransform.apply({ x, y });
             const images = this.layer.selection.filter(o => o instanceof MapImage) as MapImage[];
             const areas = this.layer.selection.filter(o => o instanceof Area) as Area[];
+            const liveImages = this._live(images);
+            const liveAreas = this._live(areas);
             const allOver = areas.length && areas.every(a => a.over);
             const areaOptions = !areas.length ? {} : allOver ? {
                 underLines: {
                     icon: 'fa-arrow-down-short-wide',
                     label: 'pczm.menu.underLines',
-                    handler: () => this.layer.setAreasOver(areas, false)
+                    handler: () => this.layer.setAreasOver(liveAreas(), false)
                 }
             } : {
                 overLines: {
                     icon: 'fa-arrow-up-wide-short',
                     label: 'pczm.menu.overLines',
-                    handler: () => this.layer.setAreasOver(areas, true)
+                    handler: () => this.layer.setAreasOver(liveAreas(), true)
                 }
             };
             const imageOptions = images.length ? {
                 fitToScene: {
                     icon: 'fa-expand',
                     label: 'pczm.menu.fitToScene',
-                    handler: () => this.layer.fitImagesToScene(images)
+                    handler: () => this.layer.fitImagesToScene(liveImages())
                 },
                 bringForward: {
                     icon: 'fa-arrow-up',
                     label: 'pczm.menu.bringForward',
-                    handler: () => this.layer.reorderImages(images, 1)
+                    handler: () => this.layer.reorderImages(liveImages(), 1)
                 },
                 sendBack: {
                     icon: 'fa-arrow-down',
                     label: 'pczm.menu.sendBack',
-                    handler: () => this.layer.reorderImages(images, -1)
+                    handler: () => this.layer.reorderImages(liveImages(), -1)
                 }
             } : {};
             const single: any = this.layer.selection.length === 1 ? this.layer.selection[0] : null;
+            const liveSingle = this._live(single ? [single] : []);
             const linkOptions = DocumentLinks.linkable(single) ? {
                 linkDocument: {
                     icon: 'fa-link',
@@ -142,7 +158,7 @@ export class SelectTool extends Tool {
                     unlinkDocument: {
                         icon: 'fa-link-slash',
                         label: 'pczm.menu.unlinkDocument',
-                        handler: () => this.layer.links.setLink([single], null)
+                        handler: () => this.layer.links.setLink(liveSingle(), null)
                     }
                 } : {})
             } : {};
@@ -223,6 +239,7 @@ export class SelectTool extends Tool {
     _sizeOption(): SizeOption | undefined {
         const sized = this.layer.selection.filter(o => o.sizeRange);
         if (!sized.length) return undefined;
+        const live = this._live(sized);
         const min = Math.min(...sized.map(o => o.sizeRange[0]));
         const max = Math.max(...sized.map(o => o.sizeRange[1]));
         let dirty = false;
@@ -232,9 +249,10 @@ export class SelectTool extends Tool {
             icon: 'fa-up-right-and-down-left-from-center',
             min, max, step: 0.25,
             reset: 1,
-            value: (sized[0] as any).size,
+            // Read when the menu is drawn, so a menu shown again (a zone's, after a change) keeps the thumb where it was slid.
+            get value() { return (live()[0] as any)?.size ?? 1; },
             input: (size: number) => {
-                if (this.layer.resizeObjects(sized, () => size)) {
+                if (this.layer.resizeObjects(live(), () => size)) {
                     dirty = true;
                     this.layer.redraw();
                 }
@@ -255,7 +273,8 @@ export class SelectTool extends Tool {
     _scaleOption(): SizeOption | undefined {
         const areas = this.layer.selection.filter(o => o instanceof Area) as Area[];
         if (!areas.length) return undefined;
-        const start = new Map(areas.map(a => [a, a.points.map(pt => [...pt] as Vec2)]));
+        const live = this._live(areas);
+        const start = new Map(areas.map(a => [a.id, a.points.map(pt => [...pt] as Vec2)]));
         let factor = 1;
         let dirty = false;
         return {
@@ -264,11 +283,14 @@ export class SelectTool extends Tool {
             icon: 'fa-draw-polygon',
             min: 0.25, max: 4, step: 0.05,
             reset: 1,
-            value: 1,
+            get value() { return factor; },
             input: (f: number) => {
                 if (!Number.isFinite(f) || f <= 0 || f === factor) return;
                 factor = f;
-                areas.forEach(a => a.scale(f, start.get(a)));
+                for (const a of live()) {
+                    const from = start.get(a.id);
+                    if (from) a.scale(f, from);
+                }
                 dirty = true;
                 this.layer.redraw();
             },
@@ -298,7 +320,7 @@ export class SelectTool extends Tool {
             icon: 'fa-circle-half-stroke',
             min: 0.05, max: 1, step: 0.05,
             reset: 1,
-            value: objects[0].opacity ?? 1,
+            get value() { return live()[0]?.opacity ?? 1; },
             input: (value: number) => {
                 const next = ObjectType.opacityOf(value);
                 let changed = false;
@@ -327,6 +349,7 @@ export class SelectTool extends Tool {
     _opacityOption(): SizeOption | undefined {
         const areas = this.layer.selection.filter(o => o instanceof Area) as Area[];
         if (!areas.length) return undefined;
+        const live = this._live(areas);
         const reset = Area.patternOpacity(areas[0].pattern);
         let dirty = false;
         return {
@@ -335,11 +358,11 @@ export class SelectTool extends Tool {
             icon: 'fa-droplet',
             min: 0.05, max: 1, step: 0.05,
             reset,
-            value: areas[0].fillOpacity,
+            get value() { return live()[0]?.fillOpacity ?? reset; },
             input: (value: number) => {
                 const v = Area.clampOpacity(value);
                 let changed = false;
-                for (const a of areas) {
+                for (const a of live()) {
                     const next = v === null || v === Area.patternOpacity(a.pattern) ? null : v;
                     if (a.opacity === next) continue;
                     a.opacity = next;
@@ -364,6 +387,7 @@ export class SelectTool extends Tool {
     _rotationOption(): SizeOption | undefined {
         const labels = this.layer.selection.filter(o => o instanceof Text) as Text[];
         if (!labels.length) return undefined;
+        const live = this._live(labels);
         let dirty = false;
         return {
             name: 'rotation',
@@ -371,10 +395,10 @@ export class SelectTool extends Tool {
             icon: 'fa-rotate',
             min: -180, max: 180, step: 1,
             reset: 0,
-            value: labels[0].rotation,
+            get value() { return live()[0]?.rotation ?? 0; },
             input: (degrees: number) => {
                 const r = Text.clampRotation(degrees);
-                const changed = labels.filter(t => t.rotation !== r);
+                const changed = live().filter(t => t.rotation !== r);
                 if (!changed.length) return;
                 changed.forEach(t => { t.rotation = r; });
                 dirty = true;
