@@ -390,7 +390,9 @@ export class SelectTool extends Tool {
      */
     nudge(d: Vec2): boolean {
         const selection = this.layer.selection;
-        if (!selection.length || this.dragOperation !== undefined) return false;
+        // Not during a drag, this tool's or another's: the drag holds the points it moves, and the
+        // nudge's record, made 400 ms later, would fall in the middle of it.
+        if (!selection.length || this.dragOperation !== undefined || this.layer.interactionData?.isDragging) return false;
         this.adjustmentPoints = this._movePoints(selection);
         moveBy(this.affectedAdjustmentPoints, d, true);
         this.adjustmentPoints = undefined;
@@ -429,6 +431,11 @@ export class SelectTool extends Tool {
             this.layer.redraw();
         }
 
+        this.dragOperation = undefined;
+    }
+
+    /** A drag cancelled (a tool change, a release off the canvas): the arrow keys nudge again. */
+    onDragLeftCancel(): void {
         this.dragOperation = undefined;
     }
 

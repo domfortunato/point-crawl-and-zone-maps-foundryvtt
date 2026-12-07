@@ -52,6 +52,8 @@ export class MapStore {
     pendingSaves = 0;
     /** Other users' saves that came in during a drag, taken in after it. */
     deferredMerges: any[] = [];
+    /** Edits waiting for the drag under way to end (the API's), let go once its saves are taken in. */
+    dragWaiters: (() => void)[] = [];
 
     constructor(public layer: MapLayer) {}
 
@@ -63,7 +65,7 @@ export class MapStore {
         this._recordTimer = setTimeout(() => this.recordNow(), ms);
     }
 
-    /** Make a record that is due now: before an undo, a redo, or leaving the map. */
+    /** Make a record that is due now: before another edit, an undo, a redo, or leaving the map. */
     recordNow() {
         if (!this._recordTimer) return;
         clearTimeout(this._recordTimer);
@@ -173,6 +175,9 @@ export class MapStore {
 
     /** Save a change that is not undoable (the scene settings). */
     async dataChanged() {
+        // An edit still waiting to be recorded (a nudge) is recorded first: this save moves the
+        // baseline past it, and its record then found nothing to record.
+        this.recordNow();
         await this._saveData();
     }
 
@@ -283,10 +288,22 @@ export class MapStore {
         if (whole || changes.map) ScenePropertiesApp.refresh();
     }
 
-    /** Take in the saves that came in during a drag. */
+    /**
+     * Settles once the drag under way is dropped or cancelled, after the saves deferred during it
+     * are taken in.
+     */
+    dragEnd(): Promise<void> {
+        return new Promise(resolve => this.dragWaiters.push(resolve));
+    }
+
+    /** Take in the saves that came in during a drag; then the edits that waited for it go on. */
     _flushMerges() {
-        const merges = this.deferredMerges.splice(0);
-        for (const changes of merges) this._mergeRemote(changes);
+        try {
+            const merges = this.deferredMerges.splice(0);
+            for (const changes of merges) this._mergeRemote(changes);
+        } finally {
+            for (const resume of this.dragWaiters.splice(0)) resume();
+        }
     }
 
     applyData(data: LayerData | undefined) {

@@ -13,7 +13,7 @@ export interface PointerPress {
 /**
  * The pointer on the stage while the map layer is active: the stage's mouse handlers, bound once so
  * they are removed by identity, and the presses they follow. A left press becomes a click, a drag or a
- * double click (a second press within 250 ms and 3 px) for the active tool, and the export's one-off
+ * double click (a second click within 250 ms and 3 px) for the active tool, and the export's one-off
  * drag (the layer's capture) takes the mouse first. Made once with the layer, which attaches and
  * detaches the handlers and reads and clears the presses through its interactionData accessors.
  */
@@ -52,6 +52,8 @@ export class PointerInput {
 
     _leftMouseDown(event) {
         (this.layer.tools.selectObject as SelectTool)?.closeMenu();
+        // A record still due (a nudge) is made before this press makes another edit.
+        this.layer.recordNow();
         const pt = event.data.getLocalPosition(canvas.app.stage);
         if (this.layer.capture) {
             this.layer.capture.down(pt);
@@ -69,46 +71,55 @@ export class PointerInput {
             this.layer.capture.up(event.data.getLocalPosition(canvas.app.stage));
             return;
         }
-        if (this.interactionData) {
-            const pt = event.data.getLocalPosition(canvas.app.stage);
-            this.interactionData.destination = pt;
-            event.interactionData = this.interactionData;
+        try {
+            if (this.interactionData) {
+                const pt = event.data.getLocalPosition(canvas.app.stage);
+                this.interactionData.destination = pt;
+                event.interactionData = this.interactionData;
 
-            let isDoubleClick = false;
-            if (this.lastInteractionData) {
-                const dx = this.interactionData.screenOrigin.x - this.lastInteractionData.screenOrigin.x;
-                const dy = this.interactionData.screenOrigin.y - this.lastInteractionData.screenOrigin.y;
-                const dist = Math.sqrt(dx * dx + dy * dy);
+                let isDoubleClick = false;
+                if (this.lastInteractionData) {
+                    const dx = this.interactionData.screenOrigin.x - this.lastInteractionData.screenOrigin.x;
+                    const dy = this.interactionData.screenOrigin.y - this.lastInteractionData.screenOrigin.y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
 
-                if (dist <= 3) {
-                    isDoubleClick = true;
-                }
+                    // A press that became a drag is a drag, however soon after a click it began:
+                    // taken as a double click, it was never dropped, and what it moved never saved.
+                    if (dist <= 3 && !this.interactionData.isDragging) {
+                        isDoubleClick = true;
+                    }
 
-                this.lastInteractionData = undefined;
-            }
-
-            if (!isDoubleClick) {
-                if (!this.interactionData.isDragging) {
-                    this.layer.tools[game.activeTool]?.onClickLeft(event);     
-                } else {
-                    // Saves that came in during the drag are taken in once it is dropped.
-                    Promise.resolve(this.layer.tools[game.activeTool]?.onDragLeftDrop(event)).finally(() => this.layer._flushMerges());
-                }
-    
-                this.interactionData.timer = setTimeout(() => {
                     this.lastInteractionData = undefined;
-                }, 250);
-                this.lastInteractionData = this.interactionData;
-            } else {
-                this.layer.tools[game.activeTool]?.onDoubleClick(event);
-            }
-        }
+                }
 
-        this.interactionData = undefined;
+                if (!isDoubleClick) {
+                    if (!this.interactionData.isDragging) {
+                        this.layer.tools[game.activeTool]?.onClickLeft(event);
+                    } else {
+                        // Saves that came in during the drag are taken in once it is dropped.
+                        Promise.resolve(this.layer.tools[game.activeTool]?.onDragLeftDrop(event)).finally(() => this.layer._flushMerges());
+                    }
+
+                    // Only a click can be the first of a double click: a drag leaves none.
+                    if (!this.interactionData.isDragging) {
+                        this.interactionData.timer = setTimeout(() => {
+                            this.lastInteractionData = undefined;
+                        }, 250);
+                        this.lastInteractionData = this.interactionData;
+                    }
+                } else {
+                    this.layer.tools[game.activeTool]?.onDoubleClick(event);
+                }
+            }
+        } finally {
+            // Even when the tool's handler throws: a press left held made the next move a drag.
+            this.interactionData = undefined;
+        }
     }
 
     _rightMouseDown(event) {
         (this.layer.tools.selectObject as SelectTool)?.closeMenu();
+        this.layer.recordNow();
         const pt = event.data.getLocalPosition(canvas.app.stage);
         this.interactionDataRight = {
             screenOrigin: { x: event.global.x, y: event.global.y },

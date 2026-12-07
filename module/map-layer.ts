@@ -351,8 +351,10 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
         this.capture?.cancel();
         this.recordNow();
         this.pointer.detach();
-        this.interactionData = undefined;
-        this.interactionDataRight = undefined;
+        // A drag under way is cancelled: its objects go back as saved, and the saves that came in
+        // during it are taken in. Dropping the press alone left them half-moved, and those saves
+        // off the canvas until a later drag.
+        this.cancelDrag();
         // Takes the tool's option bar and preview off screen; the tool's own onChange(true)
         // re-activates it when the GM comes back to the control.
         this.clearTool();
@@ -391,6 +393,8 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
     }
 
     hotkeyPressed(key: ToolHotkey) {
+        // An edit still waiting to be recorded (a nudge) is recorded apart from the key's.
+        this.recordNow();
         this.activeTool?.hotkeyPressed(key);
     }
 
@@ -487,6 +491,7 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
     }
 
     _onCutKey(event): boolean {
+        this._beforeOwnEdit();
         if (!this.copySelection()) return false;
         this.deleteObjects(...this.selection);
         return true;
@@ -524,6 +529,7 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
 
     /** Add copied objects (MapClipboard) as one edit, with new ids, above everything, selected. */
     async pasteObjects(objects: ObjectData[], where: { at?: Vec2, offset?: Vec2 }) {
+        this._beforeOwnEdit();
         const sort = this.objects.reduce((m, o) => Math.max(m, o.sort ?? 0), 0) + 1;
         const pasted = MapClipboard.place(objects, { ...where, sort });
         const data = structuredClone(this.serialized);
@@ -655,6 +661,8 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
         // Another Scene, or this one drawn again: the record names this map's objects.
         this.undoHistory = [];
         this.redoHistory = [];
+        // Saves deferred during a drag on this map: the next draw reads the Scene, them included.
+        this.store.deferredMerges = [];
         this.renderer.disposeDisplays();
         this.routes.clear();
         // Destroys renderSprite, the route's container and preview with their children (not their textures).
@@ -743,6 +751,8 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
         const dragging = this.interactionData?.isDragging;
         this.interactionData = undefined;
         this.interactionDataRight = undefined;
+        // The tools' own drag state goes too: the select tool's kept the arrow keys from nudging.
+        for (const tool of Object.values(this.tools)) tool.onDragLeftCancel();
         if (dragging && this.baseline) {
             const state = this._captureState();
             this.clearPreview();
@@ -751,6 +761,17 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
             this._stateInvalidated(state);
         }
         this._flushMerges();
+    }
+
+    /**
+     * Before an edit of this user's own from a key or the menu (undo, redo, delete, cut, paste): a
+     * drag under way is cancelled first, its objects put back as saved. The edit rebuilt the objects
+     * or saved them half-way, and the drop was lost. An edit still waiting to be recorded (a nudge)
+     * is recorded apart.
+     */
+    _beforeOwnEdit() {
+        if (this.interactionData?.isDragging) this.cancelDrag();
+        this.recordNow();
     }
 
     /** Escape closes the right-click menu (core's Escape closes framed windows only). */
@@ -776,6 +797,7 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
     _onDeleteKey(event) {
         const tool = this.tools[game.activeTool];
         if (!tool) return false;
+        this._beforeOwnEdit();
         tool.onDeleteKey(event)?.catch?.((err: any) => console.error(err));
         return true;
     }
@@ -797,11 +819,13 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
 
     /** undo in map-store.ts: take back this user's last edit. */
     undo(): Promise<void> {
+        this._beforeOwnEdit();
         return this.store.undo();
     }
 
     /** redo in map-store.ts: make again the edit last undone. */
     redo(): Promise<void> {
+        this._beforeOwnEdit();
         return this.store.redo();
     }
 
@@ -822,6 +846,8 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
      * from the menu): drawn, recorded for undo and saved, the selection kept by id once it is saved.
      */
     async applyEdit(data: LayerData) {
+        // An edit still waiting to be recorded (a nudge) is recorded apart from this one.
+        this.recordNow();
         const state = this._captureState();
         this.applyData(data);
         this.redraw();

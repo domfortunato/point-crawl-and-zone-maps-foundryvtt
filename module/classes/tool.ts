@@ -77,6 +77,8 @@ export class Tool {
     }
 
     _updateOptionsElement() {
+        // Not before its template has loaded (a first activation): the bar is filled when it arrives.
+        if (!this.optionsTemplate) return;
         const html = this.optionsTemplate(this.optionsContext());
         Tool.fillOptionsBar(this.optionsElement, html, this.optionsActions());
     }
@@ -120,6 +122,8 @@ export class Tool {
     async onDoubleClick(event) {}
     onDragLeftMove(event) {}
     async onDragLeftDrop(event) {}
+    /** A drag ended without a drop (MapLayer.cancelDrag): the tool lets go of its drag state. */
+    onDragLeftCancel() {}
     async onDeleteKey(event) {}
 
     hotkeyPressed(key: ToolHotkey) {}
