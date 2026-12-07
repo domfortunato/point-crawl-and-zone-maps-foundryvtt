@@ -138,6 +138,24 @@ try {
   p.check(squareBar?.disabled === false && !!(await buttonState(gm, 'toggle-outline')) && !!(await buttonState(gm, 'toggle-eraser')),
     'on a square-grid Scene the Grid toggle can be turned on, beside the Outline and Eraser toggles', { squareBar })
 
+  // G2b: the Outline and Eraser toggles act on cells: off and greyed out while Grid is off.
+  const offBar = { outline: await buttonState(gm, 'toggle-outline'), eraser: await buttonState(gm, 'toggle-eraser') }
+  await optionsButton(gm, 'toggle-eraser').click().catch(() => {})
+  const clickedOff = await buttonState(gm, 'toggle-eraser')
+  await gridMode(gm, true)
+  const onBar = { outline: await buttonState(gm, 'toggle-outline'), eraser: await buttonState(gm, 'toggle-eraser') }
+  await optionsButton(gm, 'toggle-eraser').click().catch(() => {})
+  const erasing = await buttonState(gm, 'toggle-eraser')
+  await gridMode(gm, false)
+  const gridOff = await buttonState(gm, 'toggle-eraser')
+  await gridMode(gm, true)
+  const gridBack = await buttonState(gm, 'toggle-eraser')
+  await gridMode(gm, false)
+  p.check(offBar.outline?.disabled === true && offBar.eraser?.disabled === true && clickedOff?.active === false &&
+    onBar.outline?.disabled === false && onBar.eraser?.disabled === false && erasing?.active === true &&
+    gridOff?.active === false && gridOff?.disabled === true && gridBack?.active === false,
+    'the Outline and Eraser toggles are greyed out while Grid is off, and turning Grid off turns the Eraser off', { offBar, clickedOff, onBar, erasing, gridOff, gridBack })
+
   // G3: painting a zone.
   await gridMode(gm, true)
   const before = await count(gm, 'gridZone')
