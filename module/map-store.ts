@@ -250,7 +250,8 @@ export class MapStore {
                 // The edit never reached the Scene: show the map as the Scene holds it.
                 if (err instanceof SaveRefused) console.warn(err.message);
                 else console.error(err);
-                ui.notifications.error(game.i18n.localize("pczm.error.saveFailed"));
+                // Logged above (a warning when another package refused it): the notice is for the user.
+                ui.notifications.error(game.i18n.localize("pczm.error.saveFailed"), { console: false });
                 if (scene === canvas.scene) {
                     this.fetchData();
                     this.layer.redraw();
