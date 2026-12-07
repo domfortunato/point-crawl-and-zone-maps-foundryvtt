@@ -420,23 +420,29 @@ export class SelectTool extends Tool {
         const pt1: Vec2 = [event.interactionData.origin.x, event.interactionData.origin.y];
         const pt2: Vec2 = [event.interactionData.destination.x, event.interactionData.destination.y];
         const d = sub2(pt2, pt1);
+        // The drag's state is let go before the save's round trip, not after it: a drag begun in the
+        // meantime set its own, which this drop then cleared halfway through (a box selection then
+        // moved this drag's points by the box's size).
+        const operation = this.dragOperation;
+        const points = operation === DragOperation.select ? [] : this.affectedAdjustmentPoints;
+        this.dragOperation = undefined;
+        this.adjustmentPoints = undefined;
 
-        if (this.dragOperation === DragOperation.select) {
+        if (operation === DragOperation.select) {
             this.layer.clearPreview();
 
             this._updateSelection(event.shiftKey, pt1, pt2);
         } else {
-            moveBy(this.affectedAdjustmentPoints, d, true);
+            moveBy(points, d, true);
             await this.layer.registerHistory();
             this.layer.redraw();
         }
-
-        this.dragOperation = undefined;
     }
 
     /** A drag cancelled (a tool change, a release off the canvas): the arrow keys nudge again. */
     onDragLeftCancel(): void {
         this.dragOperation = undefined;
+        this.adjustmentPoints = undefined;
     }
 
     /**
