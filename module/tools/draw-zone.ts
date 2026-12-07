@@ -1,5 +1,6 @@
 import { Vec2 } from "../dto.js";
 import { Zone } from "../objects/zone.js";
+import { GridZone } from "../objects/grid-shape.js";
 import { DrawAreaTool } from "./draw-area.js";
 import { DrawTextTool } from "./draw-text.js";
 
@@ -11,14 +12,34 @@ import { DrawTextTool } from "./draw-text.js";
 export class DrawZoneTool extends DrawAreaTool {
     activePattern: string = CONFIG.pczm.patterns.solid ? "solid" : Object.keys(CONFIG.pczm.patterns)[0];
 
-    async createShape(points: Vec2[]): Promise<Zone | null> {
+    /**
+     * The new zone's name, asked for; "" when the box is closed (the zone is kept unnamed: the drawing is
+     * not lost, and the menu names it later), null when another Scene was viewed meanwhile (the shape
+     * was drawn on the old one).
+     */
+    async promptName(): Promise<string | null> {
         const scene = canvas.scene;
         const name = await DrawTextTool.promptText("", { title: "pczm.ui.zoneNameTitle", button: "pczm.ui.zoneNameButton" });
-        // Another Scene viewed while the box was open: the shape was drawn on the old one.
-        if (scene !== canvas.scene) return null;
-        // A closed box keeps the zone, unnamed: the drawing is not lost, and the menu names it later.
+        return scene === canvas.scene ? name ?? "" : null;
+    }
+
+    async createShape(points: Vec2[]): Promise<Zone | null> {
+        const name = await this.promptName();
+        if (name === null) return null;
         const zone = new Zone();
-        zone.construct(points, this.activePattern, name ?? "");
+        zone.construct(points, this.activePattern, name);
+        return zone;
+    }
+
+    get gridClass(): typeof GridZone {
+        return GridZone;
+    }
+
+    async createGridShape(): Promise<GridZone | null> {
+        const name = await this.promptName();
+        if (name === null) return null;
+        const zone = new GridZone();
+        zone.name = Zone.cleanName(name);
         return zone;
     }
 }

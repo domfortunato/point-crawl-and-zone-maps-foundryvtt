@@ -4,6 +4,8 @@ import { compareSort } from "../map-data.js";
 import { Area } from "../objects/area.js";
 import { Text } from "../objects/text.js";
 import { MapImage } from "../objects/image.js";
+import type { GridArea, GridZone } from "../objects/grid-shape.js";
+import { sameGrid, snapshotOf } from "../helpers/grid-cells.js";
 
 // Edits of the drawing order and of sizes, each recorded as one edit (resizeObjects excepted: its
 // callers record it).
@@ -115,4 +117,27 @@ export function stepSizes(layer: MapLayer, delta: number) {
         layer.registerHistory();
         layer.redraw();
     }
+}
+
+/** Draw grid areas and zones with a line around every cell ("cells") or along the outer border (null), as one edit. */
+export function setGridOutline(layer: MapLayer, shapes: (GridArea | GridZone)[], outline: "cells" | null) {
+    const changed = shapes.filter(s => s.outline !== outline);
+    if (!changed.length) return;
+    changed.forEach(s => { s.outline = outline; });
+    layer.registerHistory();
+    layer.redraw();
+}
+
+/** Put grid areas and zones on the Scene's grid, covering the ground they cover, as one edit. */
+export function fitToGrid(layer: MapLayer, shapes: (GridArea | GridZone)[]) {
+    const grid = snapshotOf(canvas.grid);
+    if (!grid) return;
+    const changed = shapes.filter(s => !sameGrid(s.grid, grid));
+    if (!changed.length) return;
+    for (const s of changed) {
+        const data = (s.constructor as any).resampleData(s.serialized, grid);
+        s.setCells(data.cells, data.grid);
+    }
+    layer.registerHistory();
+    layer.redraw();
 }

@@ -12,6 +12,9 @@ import { Text } from "../objects/text.js";
 import { DrawTextTool } from "./draw-text.js";
 import { MapImage } from "../objects/image.js";
 import { Area } from "../objects/area.js";
+import type { GridArea, GridZone } from "../objects/grid-shape.js";
+import { sameGrid, snapshotOf } from "../helpers/grid-cells.js";
+import { fitToGrid, setGridOutline } from "../classes/arrange.js";
 import { Zone } from "../objects/zone.js";
 import { DragOperation, affectedPoints, boxOf, moveBy } from "./linked-move.js";
 
@@ -129,6 +132,31 @@ export class SelectTool extends Tool {
                     handler: () => this.layer.setAreasOver(liveAreas(), true)
                 }
             };
+            const grids = this.layer.selection.filter(o => o.isGrid) as (GridArea | GridZone)[];
+            const liveGrids = this._live(grids);
+            const sceneGrid = snapshotOf(canvas.grid);
+            const gridOptions = !grids.length ? {} : {
+                ...(grids.every(g => g.outline === "cells") ? {
+                    outlineOuter: {
+                        icon: 'fa-square',
+                        label: 'pczm.menu.outlineOuter',
+                        handler: () => setGridOutline(this.layer, liveGrids(), null)
+                    }
+                } : {
+                    outlineCells: {
+                        icon: 'fa-table-cells',
+                        label: 'pczm.menu.outlineCells',
+                        handler: () => setGridOutline(this.layer, liveGrids(), "cells")
+                    }
+                }),
+                ...(sceneGrid && grids.some(g => !sameGrid(g.grid, sceneGrid)) ? {
+                    fitGrid: {
+                        icon: 'fa-border-all',
+                        label: 'pczm.menu.fitGrid',
+                        handler: () => fitToGrid(this.layer, liveGrids())
+                    }
+                } : {})
+            };
             const imageOptions = images.length ? {
                 fitToScene: {
                     icon: 'fa-expand',
@@ -179,6 +207,7 @@ export class SelectTool extends Tool {
                     handler: () => this.layer.reorderObjects(this.layer.selection, "back")
                 },
                 ...areaOptions,
+                ...gridOptions,
                 ...imageOptions,
                 ...linkOptions,
                 left: {
@@ -432,11 +461,14 @@ export class SelectTool extends Tool {
      * them, unless linking is off (then those are unlinked, and stay).
      */
     _movePoints(selection: ObjectType[]): AdjustmentPoint[] {
-        const pts = selection.flatMap(obj => obj.getAdjustmentPoints());
+        const pts = selection.flatMap(obj => obj.getMovePoints());
+        // Matched against the selection's own points: a grid shape's anchor stands for it, and is no point
+        // another object can be on.
+        const own = selection.flatMap(obj => obj.getAdjustmentPoints());
         const otherPts = this.layer.objects
             .filter(obj => !selection.includes(obj))
             .flatMap(obj => obj.getAdjustmentPoints())
-            .filter(candidate => pts.find(pt => eq2(pt.original, candidate.original)));
+            .filter(candidate => own.find(pt => eq2(pt.original, candidate.original)));
         if (this.layer.adjustLinked) {
             pts.push(...otherPts);
         } else {
@@ -459,9 +491,11 @@ export class SelectTool extends Tool {
         // Not while a shape is drawn corner by corner: the arrows would move the area before it.
         const active = this.layer.tools[game.activeTool];
         if ((active as { drafting?: boolean } | undefined)?.drafting) return false;
-        this.adjustmentPoints = this._movePoints(selection);
+        // A grid shape moves a whole cell, in the arrow's direction.
+        this.adjustmentPoints = this._movePoints(selection.filter(o => !o.isGrid));
         moveBy(this.affectedAdjustmentPoints, d, true);
         this.adjustmentPoints = undefined;
+        selection.filter(o => o.isGrid).forEach(o => (o as GridArea | GridZone).nudgeCells(d));
         this.layer.redraw();
         // The active tool's handles (the area tool's corners, the adjust tool's points) move too: left
         // where they were, a press on one missed the corner, and drew a new area instead.

@@ -5,6 +5,9 @@ import { add2, compareDistance, sub2 } from "../helpers/utils.js";
 import { Area } from "../objects/area.js";
 import { AdjustTool } from "./adjust-tool.js";
 import { templatePath } from "../constants.js";
+import { snapshotOf } from "../helpers/grid-cells.js";
+import { GridArea, GridOutline, GridZone } from "../objects/grid-shape.js";
+import { GridBrush } from "./grid-brush.js";
 
 export class DrawAreaTool extends Tool {
     /** The narrowest a dragged rectangle may be, in map pixels: anything thinner is a wobble. */
@@ -21,6 +24,29 @@ export class DrawAreaTool extends Tool {
 
     activePattern: string = Object.keys(CONFIG.pczm.patterns)[0];
 
+    /** The Grid toggle: strokes paint cells of the Scene's grid instead of drawing a polygon. */
+    grid = false;
+    /** The outline new grid shapes get, and the selected one is switched to: "cells", or null for the outer border. */
+    outline: GridOutline = null;
+    /** The Eraser toggle: strokes erase cells. */
+    eraser = false;
+    brush = new GridBrush(this);
+
+    /** Whether strokes paint cells: the Grid toggle on, on a Scene with a grid. */
+    get gridActive(): boolean {
+        return this.grid && !!snapshotOf(canvas.grid);
+    }
+
+    /** The kind of grid shape this tool paints. */
+    get gridClass(): typeof GridArea | typeof GridZone {
+        return GridArea;
+    }
+
+    /** A new grid shape to paint (the zone tool asks its name first; null: none). */
+    async createGridShape(): Promise<GridArea | GridZone | null> {
+        return new GridArea();
+    }
+
     get selectedArea(): Area {
         const obj = this.layer.selection[0];
         return obj instanceof Area ? obj as Area : undefined;
@@ -33,6 +59,7 @@ export class DrawAreaTool extends Tool {
 
     deactivate() {
         this.cancel();
+        this.brush.clear();
         this._removeOptionsElement();
     }
 
@@ -43,7 +70,11 @@ export class DrawAreaTool extends Tool {
     optionsContext() {
         return {
             styles: CONFIG.pczm.patterns,
-            activePattern: this.activePattern
+            activePattern: this.activePattern,
+            grid: this.grid,
+            gridAvailable: !!snapshotOf(canvas.grid),
+            outlineCells: this.outline === "cells",
+            eraser: this.eraser
         };
     }
 
@@ -58,6 +89,29 @@ export class DrawAreaTool extends Tool {
                     this.layer.registerHistory();
                     this.layer.redraw();
                 }
+            },
+            "toggle-grid": () => {
+                if (!snapshotOf(canvas.grid)) return;
+                this.grid = !this.grid;
+                this.cancel();
+                this.brush.clear();
+                this._updateOptionsElement();
+                this.updateIndicators();
+            },
+            // New grid shapes, and the selected one (as one edit).
+            "toggle-outline": () => {
+                this.outline = this.outline === "cells" ? null : "cells";
+                this._updateOptionsElement();
+                const target = this.brush.target();
+                if (target && target.outline !== this.outline) {
+                    target.outline = this.outline;
+                    this.layer.registerHistory();
+                    this.layer.redraw();
+                }
+            },
+            "toggle-eraser": () => {
+                this.eraser = !this.eraser;
+                this._updateOptionsElement();
             }
         };
     }
@@ -82,6 +136,7 @@ export class DrawAreaTool extends Tool {
 
     stateInvalidated() {
         this.cancel();
+        this.brush.clear();
         this.selectedAdjustmentPoint = undefined;
         this.updateIndicators();
     }
@@ -153,10 +208,12 @@ export class DrawAreaTool extends Tool {
     }
 
     onMouseMove(event: any, point: any) {
+        if (this.gridActive) return this.brush.onMouseMove(event, point);
         if (this.drafting) this.drawDraft([point.x, point.y]);
     }
 
     onClickLeft(event: any) {
+        if (this.gridActive) return void this.brush.onClickLeft(event);
         const eventPt: Vec2 = [event.interactionData.origin.x, event.interactionData.origin.y];
 
         // Drawing corner by corner: every click is a corner, except that with only the first one down, a
@@ -203,6 +260,7 @@ export class DrawAreaTool extends Tool {
     }
 
     async onDoubleClick(event: any) {
+        if (this.gridActive) return;
         const eventPt: Vec2 = [event.interactionData.origin.x, event.interactionData.origin.y];
 
         // The double-click's first click placed the last corner.
@@ -234,6 +292,7 @@ export class DrawAreaTool extends Tool {
     }
 
     onDragLeftStart(event: any): void {
+        if (this.gridActive) return this.brush.onDragLeftStart(event);
         const pt1: Vec2 = [event.interactionData.origin.x, event.interactionData.origin.y];
         if (this.drafting) return;
 
@@ -244,6 +303,7 @@ export class DrawAreaTool extends Tool {
     }
 
     onDragLeftMove(event: any) {
+        if (this.brush.stroke) return this.brush.onDragLeftMove(event);
         const pt1: Vec2 = [event.interactionData.origin.x, event.interactionData.origin.y];
         const pt2: Vec2 = [event.interactionData.destination.x, event.interactionData.destination.y];
         const d = sub2(pt2, pt1);
@@ -267,7 +327,13 @@ export class DrawAreaTool extends Tool {
         }
     }
 
+    /** A stroke cut short: its preview goes, and nothing is painted. */
+    onDragLeftCancel(): void {
+        this.brush.onDragLeftCancel();
+    }
+
     async onDragLeftDrop(event: any) {
+        if (this.brush.stroke) return this.brush.onDragLeftDrop(event);
         const pt1: Vec2 = [event.interactionData.origin.x, event.interactionData.origin.y];
         const pt2: Vec2 = [event.interactionData.destination.x, event.interactionData.destination.y];
         const d = sub2(pt2, pt1);
@@ -295,6 +361,7 @@ export class DrawAreaTool extends Tool {
     }
 
     async onDeleteKey(event: any) {
+        if (this.gridActive) return this.brush.onDeleteKey();
         // Drawing corner by corner: take back the last corner.
         if (this.drafting) {
             this.corners.pop();

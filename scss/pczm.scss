@@ -37,9 +37,14 @@
         }
     }
 
-    a.pczm-freehand i {
+    a.pczm-freehand i, a.pczm-toggle i {
         color: black;
         font-size: 22px;
+    }
+
+    a.disabled {
+        opacity: 0.4;
+        cursor: default;
     }
 
     a.active {

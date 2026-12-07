@@ -806,6 +806,12 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
             drafting.cancel();
             return true;
         }
+        // Painting cells: the next stroke starts a new grid area or zone.
+        if (drafting?.gridActive && drafting.brush.target()) {
+            this.setSelection();
+            drafting.updateIndicators();
+            return true;
+        }
         if (this.capture) {
             this.capture.cancel();
             return true;
