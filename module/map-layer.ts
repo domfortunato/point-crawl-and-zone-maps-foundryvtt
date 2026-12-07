@@ -598,16 +598,13 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
     /**
      * Wait for every symbol, waypoint and pattern texture to load, or fail. The map is drawn once into
      * a texture, so a sprite whose art had not arrived yet drew nothing, and stayed so until the map
-     * was next redrawn (a Gamemaster's edit).
+     * was next redrawn (a Gamemaster's edit). Each load was listened for as its texture was made
+     * (MapRenderer.artLoads): a failure is told once, and one told before this wait held the canvas up
+     * for good. A texture PIXI's cache handed back already failed tells nothing: the wait gives up after
+     * 20 seconds.
      */
     async _texturesLoaded() {
-        const textures = [this.symbolTextures, this.waypointTextures, this.patternTextures]
-            .flatMap(c => Object.values(c).flatMap(t => [t.icon, t.footprint]))
-            .filter(t => t && !t.baseTexture.valid);
-        await Promise.all(textures.map(t => new Promise<void>(resolve => {
-            t.baseTexture.once("loaded", () => resolve());
-            t.baseTexture.once("error", () => resolve());
-        })));
+        await Promise.race([Promise.all(this.renderer.artLoads), new Promise(resolve => setTimeout(resolve, 20000))]);
     }
 
     /** tintFilter in render/map-renderer.ts. */

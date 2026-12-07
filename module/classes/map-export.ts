@@ -83,7 +83,7 @@ export class MapExporter {
             // a hover, a click, a snap or a resize while the art loads reads live ones.
             layer.redraw();
             const end = Date.now() + 8000;
-            while (Date.now() < end && [...drawing.sharpTextures.values()].some(t => (t.icon && !t.icon.baseTexture.valid) || (t.footprint && !t.footprint.baseTexture.valid))) {
+            while (Date.now() < end && [...drawing.sharpTextures.values()].some(t => !t.failed && ((t.icon && !t.icon.baseTexture.valid) || (t.footprint && !t.footprint.baseTexture.valid)))) {
                 await new Promise(resolve => setTimeout(resolve, 50));
             }
             const { layers, symbols } = build();

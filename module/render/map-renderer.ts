@@ -21,8 +21,10 @@ export class MapRenderer {
     symbolTextures: TextureCollection = {};
     waypointTextures: TextureCollection = {};
     patternTextures: TextureCollection = {};
-    /** Symbol and waypoint art rasterised above its native size, made on first use (see texturesAt). */
-    sharpTextures = new Map<string, { icon: any, footprint: any }>();
+    /** Each art texture's load, settled when it loads or fails: listened for as the texture is made, since a failure is told once. */
+    artLoads: Promise<void>[] = [];
+    /** Symbol and waypoint art rasterised above its native size, made on first use (see texturesAt); `failed` when it cannot load. */
+    sharpTextures = new Map<string, { icon: any, footprint: any, failed?: boolean }>();
     /** Images' textures by path: a texture, null while loading, false when it could not be loaded. */
     imageTextures = new Map<string, any>();
 
@@ -83,6 +85,15 @@ export class MapRenderer {
                     }];
                 })
         );
+        // The map waits for these before it is first drawn (MapLayer._texturesLoaded). Listened for now: a
+        // file that fails tells it once, often before the first Scene is drawn, and was waited for forever.
+        this.artLoads = [this.symbolTextures, this.waypointTextures, this.patternTextures]
+            .flatMap(c => Object.values(c).flatMap(t => [t.icon, t.footprint]))
+            .filter(t => t && !t.baseTexture.valid)
+            .map(t => new Promise<void>(resolve => {
+                t.baseTexture.once("loaded", () => resolve());
+                t.baseTexture.once("error", () => resolve());
+            }));
     }
 
     /** The filters, made again on every canvas draw and never destroyed. */
@@ -202,14 +213,21 @@ export class MapRenderer {
         const id = `${config}:${known}:${resolution}`;
         let sharp = this.sharpTextures.get(id);
         if (!sharp) {
+            const entry: { icon: any, footprint: any, failed?: boolean } = { icon: undefined, footprint: undefined };
             const make = (src: string | undefined) => {
                 if (!src) return undefined;
                 // Not PIXI.Texture.from: its cache is keyed by the URL alone, and would hand back the plain one.
                 const texture = new PIXI.Texture(new PIXI.BaseTexture(src, { resolution, resourceOptions: { scale: resolution } }));
-                if (!texture.baseTexture.valid) texture.baseTexture.once("loaded", () => this.layer.redraw());
+                if (!texture.baseTexture.valid) {
+                    texture.baseTexture.once("loaded", () => this.layer.redraw());
+                    // An export waits for the finer art: not for art that will never come.
+                    texture.baseTexture.once("error", () => { entry.failed = true; });
+                }
                 return texture;
             };
-            sharp = { icon: make(art.icon), footprint: make(art.footprint) };
+            entry.icon = make(art.icon);
+            entry.footprint = make(art.footprint);
+            sharp = entry;
             this.sharpTextures.set(id, sharp);
         }
         const ready = sharp.icon?.baseTexture.valid && (!sharp.footprint || sharp.footprint.baseTexture.valid);
@@ -349,6 +367,13 @@ export class MapRenderer {
             container.filters = [this.haloFilterAt(alpha)];
             return container;
         });
+        // An export at 2 or 4 times scales map coordinates in its projection, and a filter draws in map
+        // coordinates at its own resolution: at the export's, or the symbols and halos were drawn at 1x and
+        // stretched. Unset (null) on the canvas, where a filter takes its target's.
+        const resolution = (this.layer.exportScale ?? 1) > 1 ? this.layer.exportScale : null;
+        for (const container of [layers.symbols, layers.selectedSymbols, ...runs.map(r => r.container), ...haloContainers]) {
+            for (const filter of container.filters) filter.resolution = resolution;
+        }
         // What is rendered as "symbols": the halos, both tints, then the labels above them.
         const symbols = new PIXI.Container();
         symbols.addChild(...haloContainers, layers.symbols, ...runs.map(r => r.container), layers.selectedSymbols, layers.labels);
