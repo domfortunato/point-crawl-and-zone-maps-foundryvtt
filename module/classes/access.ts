@@ -1,4 +1,4 @@
-import { MODULE_ID } from "../constants.js";
+import { GM_KEYS, MODULE_ID } from "../constants.js";
 
 /** The world setting that lists the players who may draw on the map, by user id. */
 export const EDITORS = "editors";
@@ -25,8 +25,31 @@ export class MapAccess {
                 choices: () => Object.fromEntries(game.users.filter((u: any) => !u.isGM).map((u: any) => [u.id, u.name]))
             })),
             default: [],
-            onChange: () => MapAccess.changed()
+            onChange: () => {
+                MapAccess.restrictKeys();
+                MapAccess.changed();
+            }
         });
+    }
+
+    /**
+     * The map's keys for this user: open to whoever may draw, restricted (as R and H always are) for a
+     * player not picked, who then has their keys as without this module. Core reads a key's restriction
+     * when it builds its key map, so the map is built again when one changes.
+     */
+    static restrictKeys() {
+        const actions = game.keybindings?.actions;
+        if (!actions || !game.user) return;
+        const open = MapAccess.canEdit(game.user);
+        let changed = false;
+        for (const [id, action] of actions) {
+            if (!id.startsWith(`${MODULE_ID}.`)) continue;
+            const restricted = !open || GM_KEYS.includes(id.slice(MODULE_ID.length + 1));
+            if (action.restricted === restricted) continue;
+            action.restricted = restricted;
+            changed = true;
+        }
+        if (changed) game.keybindings.initialize();
     }
 
     /** The ids of the players picked (a user since deleted may still be listed: it matches no one). */
@@ -51,27 +74,26 @@ export class MapAccess {
         return MapAccess.canEdit(user) && !!game.users?.activeGM;
     }
 
-    /** Whether this user edits through a Gamemaster's client: a player with the tools. */
-    static get isPlayerEditor(): boolean {
-        return !game.user?.isGM && MapAccess.toolsAvailable();
-    }
-
     /**
-     * The control follows a change of the setting, or a Gamemaster joining or leaving. A player losing it
-     * while on the map layer is moved to the token layer first: core does not cope with the active control
-     * going away.
+     * The control follows a change of the setting, or a Gamemaster joining or leaving. Core cannot take
+     * away the active control: a player losing it while it is active is moved to the tokens first. While
+     * the canvas is being drawn the controls are left for core to rebuild once it is drawn, after the
+     * layer it puts back has given way to the tokens (MapLayer.activate).
      */
     static changed() {
         if (!game.ready || !ui.controls || game.user?.isGM) return;
         const had = !!ui.controls.controls?.pczm;
         const can = MapAccess.toolsAvailable();
         if (had === can) return;
-        if (!can && canvas.pczm?.active) {
-            canvas.pczm.cancelDrag?.();
+        const notice = can ? "pczm.access.granted" : MapAccess.canEdit(game.user) ? "pczm.access.noGamemaster" : "pczm.access.lost";
+        ui.notifications.info(notice, { localize: true });
+        if (!canvas.ready) return;
+        if (!can && ui.controls.control?.name === "pczm") {
+            canvas.pczm?.cancelDrag?.();
             canvas.tokens?.activate();
         }
         ui.controls.render({ reset: true });
-        const notice = can ? "pczm.access.granted" : MapAccess.canEdit(game.user) ? "pczm.access.noGamemaster" : "pczm.access.lost";
-        ui.notifications.info(notice, { localize: true });
+        // The Layers window's groups apply only with the tools (classes/groups.ts).
+        canvas.pczm?.groupsChanged?.();
     }
 }

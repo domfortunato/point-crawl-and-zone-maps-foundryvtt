@@ -375,6 +375,15 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
         this.pointer.attach();
     }
 
+    /**
+     * Core puts back the layer a canvas draw left active: a player who lost the map tools meanwhile
+     * (classes/access.ts) is taken to the token layer instead.
+     */
+    activate(options?: any): any {
+        if (!MapAccess.toolsAvailable() && canvas.tokens) return canvas.tokens.activate();
+        return super.activate(options);
+    }
+
     _deactivate() {
         // An export area being picked is given up: the drag would go to another layer's tools.
         this.capture?.cancel();
@@ -880,7 +889,8 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
     }
 
     _stateInvalidated(state: InterfaceState) {
-        this.setSelection(...this.objects.filter(o => state.selectedIds.includes(o.id)));
+        // An object the Gamemaster hid meanwhile leaves a player's selection.
+        this.setSelection(...this.objects.filter(o => state.selectedIds.includes(o.id) && (game.user.isGM || o.isRevealed)));
 
         this.tools[game.activeTool]?.stateInvalidated();        
     }

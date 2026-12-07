@@ -10,6 +10,7 @@ import { DrawTextTool } from "./draw-text.js";
 import { DrawImageTool } from "./draw-image.js";
 import { SelectTool } from "./select-tool.js";
 import { AdjustTool } from "./adjust-tool.js";
+import { GM_KEYS } from "../constants.js";
 
 /** One of the layer's tools, with its scene-control button and the keybinding that selects it. */
 interface ToolRow {
@@ -58,10 +59,10 @@ export const NUDGES: [string, string, [number, number]][] = [
 
 /**
  * The module's keybindings as [action, data] pairs, in registration order (which is the order
- * Configure Controls lists them in). Every keybinding is open to players, since those the Gamemaster
- * picks may draw (classes/access.ts), except R and H: revealing and hiding are the Gamemaster's. A
- * fresh array of fresh data objects on every call, since core keeps and changes each data object it
- * registers.
+ * Configure Controls lists them in). R and H (GM_KEYS) are restricted: revealing and hiding are the
+ * Gamemaster's. The others are registered open, and MapAccess.restrictKeys (classes/access.ts) restricts
+ * them again for a player the Gamemaster has not picked to draw. A fresh array of fresh data objects on
+ * every call, since core keeps and changes each data object it registers.
  */
 export function keybindingSpecs(): [string, any][] {
     const selectTool = (tool: string) => {
@@ -79,8 +80,8 @@ export function keybindingSpecs(): [string, any][] {
     // A binding with one default key. A `held` one takes the key's repeats too, and on this layer
     // consumes them without acting, so a held key acts once. Core gives a binding no repeats unless it
     // asks for them, and passes them on to the next: core's movement, on A, S, W and D.
-    const simple = (action: string, key: string, onDown: () => any, held = false, restricted = false): [string, any] => [action, {
-        restricted,
+    const simple = (action: string, key: string, onDown: () => any, held = false): [string, any] => [action, {
+        restricted: GM_KEYS.includes(action),
         name: `pczm.keybindings.${action}`,
         editable: [
             { key }
@@ -91,7 +92,7 @@ export function keybindingSpecs(): [string, any][] {
     }];
     return [
         ...TOOLS.map(t => simple(t.action, t.key, () => selectTool(t.name), true)),
-        ...HOTKEYS_BEFORE_FINISH.map(([action, key, hotkey]) => simple(action, key, () => sendHotkey(hotkey), true, hotkey === ToolHotkey.reveal || hotkey === ToolHotkey.hide)),
+        ...HOTKEYS_BEFORE_FINISH.map(([action, key, hotkey]) => simple(action, key, () => sendHotkey(hotkey), true)),
         simple("finishArea", "Enter", () => {
             // Only while an area or a zone is being drawn corner by corner: Enter goes on to everything else otherwise.
             const tool = canvas.pczm?.active && ["drawArea", "drawZone"].includes(game.activeTool) ? canvas.pczm.tools[game.activeTool] : null;

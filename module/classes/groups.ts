@@ -1,6 +1,7 @@
 import type { MapLayer } from "../map-layer.js";
 import type { ObjectType } from "./object.js";
 import { MODULE_ID } from "../constants.js";
+import { MapAccess } from "./access.js";
 import { LayersApp } from "../apps/layers.js";
 import { MapImage } from "../objects/image.js";
 import { Area } from "../objects/area.js";
@@ -32,10 +33,10 @@ export function groupOf(obj: ObjectType): string | null {
 /**
  * The groups this user hides and locks (a client setting). A client setting is kept per browser, not per
  * user: a player who logs in where a Gamemaster hid a group was shown the map without it, and has no
- * Layers window to bring it back. So only a user who edits the map reads it.
+ * Layers window to bring it back. So only a user with the map's tools reads it (classes/access.ts).
  */
 export function groups(): { hidden: string[], locked: string[] } {
-    if (!game.user?.isGM) return { hidden: [], locked: [] };
+    if (!MapAccess.toolsAvailable()) return { hidden: [], locked: [] };
     let value: any;
     try { value = game.settings.get(MODULE_ID, "groups"); } catch { value = null; }
     const list = (v: any) => Array.isArray(v) ? v.filter((g: any) => GROUPS.includes(g)) : [];

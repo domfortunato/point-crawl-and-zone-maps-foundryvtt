@@ -41,6 +41,7 @@ Hooks.on("init", () => {
     MapAccess.register();
     CONFIG.queries[SAVE_QUERY] = (data: any, context: any) => MapRelay.handle(data, context);
     Hooks.on("userConnected", (user: any) => { if (user?.isGM) MapAccess.changed(); });
+    Hooks.once("ready", () => MapAccess.restrictKeys());
     // The guide (apps/guide.ts), from Configure Settings as well as the tools' Guide button.
     game.settings.registerMenu(MODULE_ID, "guide", {
         name: "pczm.guide.menuName",

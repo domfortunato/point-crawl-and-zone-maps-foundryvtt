@@ -39,6 +39,8 @@ interface InteractionLayer {
     _tearDown(options?: any): Promise<void>;
     /** InteractionLayer: whether a Dismiss key press was handled (false). */
     _onDismissKey(event: any): boolean;
+    /** InteractionLayer: make this the active layer, with its scene control. */
+    activate(options?: any): any;
 }
 
 interface InteractionLayerConstructor {
