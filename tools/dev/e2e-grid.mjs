@@ -230,6 +230,19 @@ try {
   const second = await newest(gm, 'gridArea', areasNow)
   p.check(unswitched === null && second?.outline === 'cells', 'the outline change is one undo step, and the toggle sets the outline of areas painted next', { unswitched, second: second?.outline })
 
+  // G5b: Shift paints a box.
+  await tool(gm, 'drawArea')
+  await gridMode(gm, true)
+  await gm.evaluate(() => canvas.pczm.setSelection())
+  const boxBefore = await count(gm, 'gridArea')
+  await gm.keyboard.down('Shift')
+  await dragThrough(gm, [c(5, 24), c(6, 26), c(7, 27)])
+  await gm.keyboard.up('Shift')
+  const box = await newest(gm, 'gridArea', boxBefore)
+  const boxCells = []
+  for (let i = 5; i <= 7; i++) for (let j = 24; j <= 27; j++) boxCells.push([i, j])
+  p.check(key(box?.cells) === key(boxCells), 'a drag with Shift paints a box of cells, corner to corner', { cells: box?.cells })
+
   // G6: picking and the name's place.
   const shapes = await gm.evaluate(async (api) => {
     const a = eval(api)
@@ -470,6 +483,73 @@ try {
   const bounds = (cells, size) => cells && [Math.min(...cells.map(c => c[0])) * size, Math.min(...cells.map(c => c[1])) * size, (Math.max(...cells.map(c => c[0])) + 1) * size, (Math.max(...cells.map(c => c[1])) + 1) * size]
   p.check(hasFit && fitted?.grid?.size === 50 && fitted.cells.length === (stayed?.cells?.length ?? 0) * 4 && key(bounds(fitted.cells, 50)) === key(bounds(stayed?.cells, SIZE)),
     "\"Fit to the scene's grid\" puts the zone on the new grid, covering the same ground", { hasFit, grid: fitted?.grid, cells: fitted?.cells?.length })
+
+  // G13b: a shape too big for the new grid, the notice's limits, far-apart cells.
+  const far = await gm.evaluate(() => {
+    const Z = CONFIG.pczm.objectTypes.gridArea
+    const t0 = performance.now()
+    const out = Z.resampleData({ type: 'gridArea', cells: [[0, 0], [2000, 2000]], grid: { type: 1, size: 100 } }, { type: 1, size: 50 })
+    return { ms: Math.round(performance.now() - t0), cells: out?.cells?.length ?? null }
+  })
+  p.check(far.ms <= 250 && far.cells === 8, 'two far-apart cells are put on a new grid in a quarter second', far)
+
+  const big = await gm.evaluate(async (api) => {
+    const a = eval(api)
+    const cells = []
+    for (let i = 0; i < 60; i++) for (let j = 0; j < 50; j++) cells.push([i, j])
+    const [id] = await a.add({ ...a.gridArea({ cells }), grid: { type: 1, size: 100 } })
+    await new Promise(r => setTimeout(r, 1000))
+    return id
+  }, API)
+  const quiet = await gm.evaluate(async () => {
+    const seen = []
+    const warn = ui.notifications.warn.bind(ui.notifications)
+    ui.notifications.warn = (...args) => { seen.push(String(args[0])); return warn(...args) }
+    const ours = () => seen.filter(n => /pczm|grid/i.test(n)).length
+    try {
+      await canvas.scene.update({ 'grid.color': '#ff0000', 'grid.alpha': 0.5 })
+      await new Promise(r => setTimeout(r, 2000))
+      const look = ours()
+      await canvas.scene.update({ 'grid.type': 0 })
+      await new Promise(r => setTimeout(r, 3000))
+      return { look, gridless: ours() - look, seen }
+    } finally {
+      ui.notifications.warn = warn
+    }
+  })
+  await until(gm, () => canvas.ready && canvas.grid.type === 0, null, { timeout: 30000 })
+  p.check(quiet.look === 0 && quiet.gridless === 0, "the grid notice is not shown for a change of the grid's look, nor when the scene loses its grid", quiet)
+  await gm.evaluate(async () => { await canvas.scene.update({ 'grid.type': 1, 'grid.size': 50 }) })
+  await until(gm, (id) => canvas.ready && canvas.grid.type === 1 && canvas.grid.size === 50 && !!canvas.pczm?.objects?.find(o => o.id === id), big, { timeout: 30000 })
+
+  await gm.evaluate(() => {
+    window.__pczmSeen = []
+    const warn = ui.notifications.warn.bind(ui.notifications)
+    window.__pczmRestore = () => { ui.notifications.warn = warn }
+    ui.notifications.warn = (...args) => { window.__pczmSeen.push(String(args[0])); return warn(...args) }
+  })
+  await openMenu(gm, { x: 2450, y: 1850 })
+  const bigFit = menuOption(gm, 'fitGrid')
+  const bigHasFit = (await bigFit.count()) > 0
+  if (bigHasFit) await bigFit.click()
+  await gm.waitForTimeout(scaled(800))
+  await closeMenu(gm)
+  const bigSeen = await gm.evaluate(() => { window.__pczmRestore?.(); return window.__pczmSeen ?? [] })
+  const bigAfter = await savedObj(gm, big)
+  p.check(bigHasFit && bigAfter?.grid?.size === 100 && bigAfter.cells.length === 3000 && bigSeen.some(n => /tooMany|at most/i.test(n)),
+    'Fit refuses a grid area that would need more than 10000 cells of the new grid, says so, and leaves it whole',
+    { bigHasFit, grid: bigAfter?.grid, cells: bigAfter?.cells?.length, seen: bigSeen })
+
+  const bigMoved = await gm.evaluate(async (id) => {
+    await canvas.scene.update({ padding: 0.2 }, { autoReposition: true })
+    await new Promise(r => setTimeout(r, 1500))
+    const o = canvas.pczm.constructor.readFlag(game.scenes.get(canvas.scene.id)).objects.find(o => o.id === id)
+    return { grid: o?.grid, cells: o?.cells?.length }
+  }, big).catch(err => ({ error: String(err?.message ?? err) }))
+  await until(gm, (id) => canvas.ready && !!canvas.pczm?.objects?.find(o => o.id === id), big, { timeout: 30000 })
+  p.check(!bigMoved.error && bigMoved.grid?.size === 100 && bigMoved.cells === 3000,
+    'a Scene resize that would put a grid area on more than 10000 cells of the new grid leaves it on its own grid, whole', bigMoved)
+  await gm.evaluate(async ({ api, id }) => { await eval(api).delete(id) }, { api: API, id: big })
 
   // G14: a large area redraws within a frame.
   const perf = await gm.evaluate(async (api) => {

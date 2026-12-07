@@ -103,9 +103,10 @@ try {
     const sym = a.symbol({ x: 230, y: 640 })
     const lineA = a.line({ from: [940, 830], to: [1240, 830] })
     const lineB = a.line({ from: [1000, 1430], to: [1600, 1430] })
-    await a.add([sym, lineA, lineB])
+    const lineC = a.line({ from: [2500, 800], to: [2900, 800] })
+    await a.add([sym, lineA, lineB, lineC])
     await new Promise(r => setTimeout(r, 800))
-    return { sym: sym.id, lineA: lineA.id, lineB: lineB.id }
+    return { sym: sym.id, lineA: lineA.id, lineB: lineB.id, lineC: lineC.id }
   }, API)
   before = (await lines(gm)).length
   await dragThrough(gm, [xy(230, 640), xy(592, 708)])
@@ -119,12 +120,19 @@ try {
   await dragThrough(gm, [xy(1240, 1430), xy(1492, 1208)])
   const l5c = await newLine(gm, before)
   const p5c = pts(l5c)
+  before = (await lines(gm)).length
+  await dragThrough(gm, [xy(2712, 1006), xy(2840, 804)])
+  const l5d = await newLine(gm, before)
+  const p5d = pts(l5d)
   p.check(l5a?.points?.[0]?.sourceId === fixtures.sym && p5a?.length >= 3 && p5a.slice(1).every(onSquare) && key(p5a.at(-1)) === key([600, 700]),
     'a grid line drawn from a symbol is linked to it, and runs on grid corners from there', { points: p5a, source: l5a?.points?.[0]?.sourceId })
   p.check(l5b?.points?.at(-1)?.sourceId === fixtures.lineA && key(p5b?.at(-1)) === key([940, 830]) && p5b?.slice(0, -1).every(onSquare),
     "a grid line ending on a line's end is linked to it", { points: p5b, source: l5b?.points?.at(-1)?.sourceId })
   p.check(l5c?.points?.[0]?.sourceId === fixtures.lineB && Math.abs((l5c?.points?.[0]?.sourceT ?? 0) - 0.4) < 0.01 && p5c?.slice(1).every(onSquare),
     "a grid line started on a line's body is linked to it where it starts", { points: p5c, source: l5c?.points?.[0]?.sourceId, t: l5c?.points?.[0]?.sourceT })
+
+  p.check(l5d?.points?.at(-1)?.sourceId === fixtures.lineC && key(p5d?.at(-1)) === key([2800, 800]) && Math.abs((l5d?.points?.at(-1)?.sourceT ?? 0) - 0.75) < 0.01 && p5d?.every(onSquare),
+    "a grid line ending on a line's body is linked to it at the grid corner on that line", { points: p5d, source: l5d?.points?.at(-1)?.sourceId, t: l5d?.points?.at(-1)?.sourceT })
 
   // L7: straight lines with corners, through the API.
   const corner = await gm.evaluate(async (api) => {
