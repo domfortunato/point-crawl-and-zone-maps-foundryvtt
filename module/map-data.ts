@@ -79,7 +79,10 @@ export function onPreUpdateScene(scene: any, changed: any, options: any) {
     // the update's options, which every client's updateScene hook receives (it reads the Scene only
     // after the update). By Scene id, as one update of several Scenes shares its options.
     const flag = changed?.flags?.[MODULE_ID];
-    if (options && (isOperator(flag) || isOperator(flag?.objects))) {
+    // Foundry 14.368 hands a nested '-=objects' or '==objects' key over as written; later builds have
+    // made it an operator by now.
+    const legacy = !!flag && typeof flag === "object" && !isOperator(flag) && ("-=objects" in flag || "==objects" in flag);
+    if (options && (isOperator(flag) || isOperator(flag?.objects) || legacy)) {
         options[OBJECTS_BEFORE] = { ...options[OBJECTS_BEFORE], [scene.id]: (readFlag(scene)?.objects ?? []).map(o => o.id) };
     }
     if (!options?.autoReposition) return;
