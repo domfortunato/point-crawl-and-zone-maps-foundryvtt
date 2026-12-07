@@ -190,6 +190,22 @@ export class SelectTool extends Tool {
                     }
                 } : {})
             } : {};
+            // Zones whose names were placed with the adjust tool: back in the middle, as one edit.
+            const placed = this.layer.selection.filter(o => o instanceof Zone && !!o.namePoint) as Zone[];
+            const livePlaced = this._live(placed);
+            const nameOptions = placed.length ? {
+                centreName: {
+                    icon: 'fa-crosshairs',
+                    label: 'pczm.menu.centreName',
+                    handler: () => {
+                        const zones = livePlaced().filter(z => z.namePoint);
+                        if (!zones.length) return;
+                        zones.forEach(z => { z.namePoint = null; });
+                        this.layer.registerHistory();
+                        this.layer.redraw();
+                    }
+                }
+            } : {};
             const menu = new ContextMenu({
                 duplicate: {
                     icon: 'fa-clone',
@@ -210,6 +226,7 @@ export class SelectTool extends Tool {
                 ...gridOptions,
                 ...imageOptions,
                 ...linkOptions,
+                ...nameOptions,
                 ...(game.user.isGM ? {
                     left: {
                         icon: 'fa-eye-slash',
@@ -499,7 +516,7 @@ export class SelectTool extends Tool {
         this.adjustmentPoints = undefined;
         selection.filter(o => o.isGrid).forEach(o => (o as GridArea | GridZone).nudgeCells(d));
         this.layer.redraw();
-        // The active tool's handles (the area tool's corners, the adjust tool's points) move too: left
+        // The active tool's handles (the zone tool's corners, the adjust tool's points) move too: left
         // where they were, a press on one missed the corner, and drew a new area instead.
         if (active && active !== this) active.stateInvalidated();
         this.layer.recordSoon();

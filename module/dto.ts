@@ -5,6 +5,9 @@ export type Point = { x: number, y: number }
 
 export type Vec2 = [number, number];
 
+/** The adjustment point index of a zone's name handle (the adjust tool): no corner has it. */
+export const NAME_HANDLE = -1;
+
 export enum SnapType {
     line = 'line',
     lineContour = 'line-contour',

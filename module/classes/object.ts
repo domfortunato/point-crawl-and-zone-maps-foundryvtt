@@ -259,6 +259,14 @@ export class ObjectType {
     }
 
     /**
+     * The handles the adjust tool shows: its adjustment points, and, for a zone, one on its name. The
+     * zone tool edits a zone's corners and a move matches corners, so those stay adjustment points only.
+     */
+    getHandles(): AdjustmentPoint[] {
+        return this.getAdjustmentPoints();
+    }
+
+    /**
      * The points a move of it with the select tool takes: its adjustment points, or, for an object
      * moved whole (a grid area or zone, by whole cells), one point standing for it.
      */

@@ -294,6 +294,7 @@ export function checkObject(o: ObjectType, data: any) {
     if (["area", "zone", "gridArea", "gridZone"].includes(type) && !name(data.pattern)) throw new Error("Point Crawl and Zone Maps: an area's pattern is a name");
     if (data.sort != null && !Number.isFinite(data.sort)) throw new Error("Point Crawl and Zone Maps: an object's sort is a number");
     if (ZONE_TYPES.includes(type) && data.tags != null && !Array.isArray(data.tags)) throw new Error("Point Crawl and Zone Maps: a zone's tags are a list of words");
+    if (ZONE_TYPES.includes(type) && data.namePoint != null && !isPoint(data.namePoint)) throw new Error("Point Crawl and Zone Maps: a zone's namePoint is two numbers, [x, y], or null");
     if (type === "gridArea" || type === "gridZone") {
         const cells = data.cells;
         if (!Array.isArray(cells) || !cells.length || cells.length > MAX_CELLS || !normalizeCells(cells)) {

@@ -166,6 +166,7 @@
             "outlineCells": "Lines around every cell",
             "outlineOuter": "Outer border only",
             "fitGrid": "Fit to the scene's grid",
+            "centreName": "Put the name back in the middle",
             "bringForward": "Bring forward",
             "sendBack": "Send back",
             "overLines": "Draw over lines",

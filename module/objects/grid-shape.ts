@@ -1,6 +1,6 @@
 import type { ConstrainedPoint } from "../classes/constrained-point.js";
 import type { ObjectDrawLayers, ObjectIdMapping, PointMover } from "../classes/object.js";
-import { AdjustmentPoint, PointType, Vec2 } from "../dto.js";
+import { AdjustmentPoint, NAME_HANDLE, PointType, Vec2 } from "../dto.js";
 import { Cell, CellGeometry, GridSnapshot, cellAt, centreOf, normalizeCells, readSnapshot, resampleCells, sameGrid, snapshotOf, translateCells } from "../helpers/grid-cells.js";
 import { Area, AreaData } from "./area.js";
 import { Zone } from "./zone.js";
@@ -20,6 +20,12 @@ export type GridOutline = "cells" | null;
 const FALLBACK: GridSnapshot = { type: 1, size: 100 };
 
 type AreaClass = new (...args: any[]) => Area;
+
+/** A point moved as a rigid move of cells moves them: by the step from one cell's centre to another's. */
+function shiftedBy(pt: Vec2, s: GridSnapshot, from: Cell, to: Cell): Vec2 {
+    const a = centreOf(s, from), b = centreOf(s, to);
+    return [pt[0] + b[0] - a[0], pt[1] + b[1] - a[1]];
+}
 
 /**
  * An area or zone made of cells of a grid instead of a polygon: painted cell by cell with the area and
@@ -57,7 +63,9 @@ export function withCells<TBase extends AreaClass>(Base: TBase) {
             move([b.x, b.y]);
             move([b.x + b.width, b.y + b.height]);
             const to = cellAt(s, move(centreOf(s, cells[0])));
-            return { ...data, cells: translateCells(cells, s, cells[0], to) };
+            const np = Zone.readPoint(data?.namePoint);
+            const moved = { ...data, cells: translateCells(cells, s, cells[0], to) };
+            return np ? { ...moved, namePoint: shiftedBy(np, s, cells[0], to) } : moved;
         }
 
         /**
@@ -71,7 +79,9 @@ export function withCells<TBase extends AreaClass>(Base: TBase) {
             if (!s0 || !cells?.length) return data;
             const next = resampleCells(cells, s0, s1, move, unmap);
             if (!next) return null;
-            return { ...data, grid: { type: s1.type, size: s1.size }, cells: next.length ? next : [cellAt(s1, move(centreOf(s0, cells[0])))] };
+            const np = Zone.readPoint(data?.namePoint);
+            const out = { ...data, grid: { type: s1.type, size: s1.size }, cells: next.length ? next : [cellAt(s1, move(centreOf(s0, cells[0])))] };
+            return np ? { ...out, namePoint: move(np) } : out;
         }
 
         get isGrid(): boolean {
@@ -132,6 +142,20 @@ export function withCells<TBase extends AreaClass>(Base: TBase) {
             return o ? { point: [p.point[0] + o[0], p.point[1] + o[1]], distance: p.distance } : p;
         }
 
+        /** Where a zone's name is drawn now: where it was placed, moved with a drag in progress, or the middle. */
+        get namePlace(): Vec2 {
+            const np: Vec2 | null = (this as any).namePoint ?? null;
+            if (!np) return this.pole.point;
+            const o = this._dragOffset;
+            return o ? [np[0] + o[0], np[1] + o[1]] : np;
+        }
+
+        /** A grid zone's placed name moved as its cells move, from one cell to another. */
+        _shiftName(from: Cell, to: Cell) {
+            const np: Vec2 | null = (this as any).namePoint ?? null;
+            if (np) (this as any).namePoint = shiftedBy(np, this.grid, from, to);
+        }
+
         testSelection(pt1: Vec2, pt2?: Vec2): boolean {
             if (!this.cells.length) return false;
             return pt2 ? this.geometry.intersectsBox(pt1, pt2) : this.geometry.contains(pt1);
@@ -156,6 +180,8 @@ export function withCells<TBase extends AreaClass>(Base: TBase) {
          * moves by whole cells, its first cell to the cell the point is in.
          */
         setAdjustmentPoint(index: number, point: ConstrainedPoint, isFinal: boolean): boolean {
+            // A grid zone's name, dragged with the adjust tool: placed where it is dropped, as on any zone.
+            if (index === NAME_HANDLE) return super.setAdjustmentPoint(index, point, isFinal);
             if (!this.cells.length) return false;
             const anchor = this.anchor;
             if (!isFinal) {
@@ -163,7 +189,9 @@ export function withCells<TBase extends AreaClass>(Base: TBase) {
                 return true;
             }
             this._dragOffset = null;
-            this.setCells(translateCells(this.cells, this.grid, this.cells[0], cellAt(this.grid, point.point)));
+            const from = this.cells[0], to = cellAt(this.grid, point.point);
+            this.setCells(translateCells(this.cells, this.grid, from, to));
+            this._shiftName(from, to);
             return true;
         }
 
@@ -172,7 +200,9 @@ export function withCells<TBase extends AreaClass>(Base: TBase) {
             const di = Math.sign(d[1]), dj = Math.sign(d[0]);
             const from = this.cells[0];
             if (!from || (!di && !dj)) return false;
-            this.setCells(translateCells(this.cells, this.grid, from, [from[0] + di, from[1] + dj]));
+            const to: Cell = [from[0] + di, from[1] + dj];
+            this.setCells(translateCells(this.cells, this.grid, from, to));
+            this._shiftName(from, to);
             return true;
         }
 

@@ -1,5 +1,6 @@
-import { ObjectDrawLayers, ObjectIdMapping } from "../classes/object.js";
-import { Vec2 } from "../dto.js";
+import type { ConstrainedPoint } from "../classes/constrained-point.js";
+import { ObjectDrawLayers, ObjectIdMapping, PointMover } from "../classes/object.js";
+import { AdjustmentPoint, NAME_HANDLE, PointType, Vec2 } from "../dto.js";
 import { poleOfInaccessibility } from "../helpers/utils.js";
 import { Area, AreaData } from "./area.js";
 import { Text } from "./text.js";
@@ -11,6 +12,8 @@ export interface ZoneData extends AreaData {
     tags: string[];
     /** The UUID of a document it links to, or null. */
     link?: string | null;
+    /** Where its name and tags are centred, placed by hand; null: in the middle (its pole). */
+    namePoint?: Vec2 | null;
 }
 
 /**
@@ -31,6 +34,8 @@ export class Zone extends Area {
     tags: string[] = [];
     /** The UUID of a document this zone opens (DocumentLinks), or null. */
     link: string | null = null;
+    /** Where its name and tags are centred, placed with the adjust tool; null: in the middle. */
+    namePoint: Vec2 | null = null;
 
     /** Drawn this redraw (the layer's display cache owns them), or undefined when not drawn. */
     nameSprite: any;
@@ -76,14 +81,70 @@ export class Zone extends Area {
         this.name = Zone.cleanName(data.name);
         this.tags = Zone.cleanTags(data.tags);
         this.link = typeof data.link === "string" && data.link ? data.link : null;
+        this.namePoint = Zone.readPoint(data.namePoint);
     }
 
     get serialized(): ZoneData {
         return { ...super.serialized, ...{
             name: this.name,
             tags: [...this.tags],
-            link: this.link
+            link: this.link,
+            namePoint: this.namePoint ? [this.namePoint[0], this.namePoint[1]] : null
         }};
+    }
+
+    /** A saved name point: two numbers, or null. */
+    static readPoint(value: any): Vec2 | null {
+        return Array.isArray(value) && value.length === 2 && value.every((v: any) => Number.isFinite(v)) ? [value[0], value[1]] : null;
+    }
+
+    /** Its saved data moved (a paste, a Scene resize): its corners, and a placed name with them. */
+    static moveData(data: ZoneData, move: PointMover): ZoneData {
+        const moved = super.moveData(data, move) as ZoneData;
+        const np = Zone.readPoint(data.namePoint);
+        return np ? { ...moved, namePoint: move(np) } : moved;
+    }
+
+    /** Where its name and tags are drawn now: where they were placed, or the middle. */
+    get namePlace(): Vec2 {
+        return this.namePoint ?? this.pole.point;
+    }
+
+    /** The adjust tool's handles: its corners, and its name when it shows one. */
+    getHandles(): AdjustmentPoint[] {
+        const handles = this.getAdjustmentPoints();
+        if (this.hasShape && (this.name || this.tags.length)) handles.push(new AdjustmentPoint(PointType.line, this, NAME_HANDLE, [...this.namePlace] as Vec2, false));
+        return handles;
+    }
+
+    /** A move with the select tool takes a placed name along; one in the middle follows the shape by itself. */
+    getMovePoints(): AdjustmentPoint[] {
+        const pts = super.getMovePoints();
+        if (this.namePoint) pts.push(new AdjustmentPoint(PointType.line, this, NAME_HANDLE, [...this.namePoint] as Vec2, false));
+        return pts;
+    }
+
+    setAdjustmentPoint(index: number, point: ConstrainedPoint, isFinal: boolean): boolean {
+        if (index !== NAME_HANDLE) return super.setAdjustmentPoint(index, point, isFinal);
+        this.namePoint = [point.point[0], point.point[1]];
+        return true;
+    }
+
+    /** Scaled (the size slider, ] and [) with a placed name keeping its place within the zone's bounds. */
+    scale(factor: number, from: Vec2[] = this.points) {
+        const np = this.namePoint, b0 = Zone._bounds(this.points);
+        super.scale(factor, from);
+        const b1 = Zone._bounds(this.points);
+        if (!np || !b0 || !b1) return;
+        const round = (v: number) => Math.round(v * 100) / 100;
+        this.namePoint = [round(b1.x + (np[0] - b0.x) / b0.w * b1.w), round(b1.y + (np[1] - b0.y) / b0.h * b1.h)];
+    }
+
+    static _bounds(points: Vec2[]): { x: number, y: number, w: number, h: number } | null {
+        if (!points?.length) return null;
+        const xs = points.map(pt => pt[0]), ys = points.map(pt => pt[1]);
+        const b = { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
+        return b.w > 0 && b.h > 0 ? b : null;
     }
 
     /** Add a tag; whether it was added (not blank, not there already, room for it). */
@@ -152,9 +213,10 @@ export class Zone extends Area {
         super.draw(layers);
         if (!this.isVisible || !this.hasShape || (!this.name && !this.tags.length)) return;
 
-        const { point, distance } = this.pole;
-        // Wrapped to the widest line that stays clear of the edges at the name's place, with a floor
-        // so a thin zone's name still reads.
+        const point = this.namePlace;
+        const { distance } = this.pole;
+        // Wrapped to the widest line that stays clear of the edges at the middle, with a floor so a thin
+        // zone's name still reads (a name placed by hand wraps the same).
         const width = Math.round(Math.max(160, distance * 1.8));
         // Faded with the outline: a fainter fill than the pattern's own fades the name and tags too.
         const alpha = this._alpha(0.4);

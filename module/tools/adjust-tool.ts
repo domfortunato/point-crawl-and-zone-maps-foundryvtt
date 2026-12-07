@@ -1,6 +1,6 @@
 import { ConstrainedPoint } from "../classes/constrained-point.js";
 import { Tool } from "../classes/tool.js";
-import { AdjustmentPoint, SnapPoint, SnapType, Vec2 } from "../dto.js";
+import { AdjustmentPoint, NAME_HANDLE, SnapPoint, SnapType, Vec2 } from "../dto.js";
 import { add2, compareDistance, containsAabb, eq2, sub2 } from "../helpers/utils.js";
 import { DragOperation, PointRadius, affectedPoints, boxOf } from "./linked-move.js";
 
@@ -26,7 +26,7 @@ export class AdjustTool extends Tool {
     updatePoints(preserveSelection = false) {
         const prev = this.selectedAdjustmentPoints.map(pt => ({ object: pt.object, index: pt.index }));
         // Only the groups this user can pick (the Layers window): a locked line's ends are not grabbed.
-        const all = this.layer.pickable.flatMap(obj => obj.getAdjustmentPoints());
+        const all = this.layer.pickable.flatMap(obj => obj.getHandles());
         const sel = [];
         for (const pt of all) {
             if (preserveSelection && prev.find(item => pt.object === item.object && pt.index === item.index)) {
@@ -116,10 +116,17 @@ export class AdjustTool extends Tool {
         }
     }
 
+    /** Where a drag of the selected points snaps to: nowhere when they are only zones' names, which link to nothing. */
+    _snapFor(pt: Vec2): SnapPoint {
+        const pts = this.selectedAdjustmentPoints;
+        if (pts.length && pts.every(apt => apt.index === NAME_HANDLE)) return undefined;
+        return this.layer.getSnapPoint(pt, [SnapType.line, SnapType.lineEnd, SnapType.symbol], pts.map(apt => apt.object));
+    }
+
     onDragLeftMove(event: any) {
         const pt1: Vec2 = [event.interactionData.origin.x, event.interactionData.origin.y];
         const pt2e: Vec2 = [event.interactionData.destination.x, event.interactionData.destination.y];
-        this.snapPoint = this.layer.getSnapPoint(pt2e, [SnapType.line, SnapType.lineEnd, SnapType.symbol], this.selectedAdjustmentPoints.map(pt => pt.object));
+        this.snapPoint = this._snapFor(pt2e);
         const pt2 = this.snapPoint ? this.snapPoint.pt : pt2e;
 
         const d = add2(sub2(pt2, pt1), event.interactionData.pointOffset ?? [0, 0]);
@@ -150,7 +157,7 @@ export class AdjustTool extends Tool {
     async onDragLeftDrop(event: any) {
         const pt1: Vec2 = [event.interactionData.origin.x, event.interactionData.origin.y];
         const pt2e: Vec2 = [event.interactionData.destination.x, event.interactionData.destination.y];
-        this.snapPoint = this.layer.getSnapPoint(pt2e, [SnapType.line, SnapType.lineEnd, SnapType.symbol], this.selectedAdjustmentPoints.map(pt => pt.object));
+        this.snapPoint = this._snapFor(pt2e);
         const pt2 = this.snapPoint ? this.snapPoint.pt : pt2e;
 
         const d = add2(sub2(pt2, pt1), event.interactionData.pointOffset ?? [0, 0]);
