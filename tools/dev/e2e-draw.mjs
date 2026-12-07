@@ -169,6 +169,42 @@ try {
   const o2 = await styles(page)
   p.check(o2.first.saved === 'bold' && o2.second.saved === 'normal' && o2.second.live === 'normal' && o2.records === o1.records + 1,
     'with two labels selected, B makes only the first drawn bold, as one edit', o2)
+  // B and I act on every selected label, as one edit: when all of them have the style they take it off
+  // all of them, otherwise they give it to those without it. Each case sets the two labels' styles
+  // through the API first (an edit of its own), selects both and presses the key once.
+  const pressOn = async (setup, key, want) => {
+    await page.evaluate(async ({ m, setup }) => {
+      await game.modules.get('point-crawl-and-zone-maps').api.update([{ id: m.first, style: setup[0] }, { id: m.second, style: setup[1] }])
+      const L = canvas.pczm
+      L.setSelection(...[m.second, m.first].map(id => L.objects.find(o => o.id === id)))
+    }, { m: more, setup })
+    await page.evaluate(() => document.activeElement?.blur?.())
+    const before = await styles(page)
+    await page.keyboard.press(key)
+    await until(page, ({ m, want }) => {
+      const s = canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []
+      return s.find(o => o.id === m.first)?.style === want[0] && s.find(o => o.id === m.second)?.style === want[1]
+    }, { m: more, want }, { timeout: 5000 })
+    await page.waitForTimeout(scaled(400))
+    return { before, after: await styles(page) }
+  }
+  const bothAre = (st, style, weight) => [st.first, st.second].every(l => l.live === style && l.saved === style && (!weight || l.weight === weight))
+  const toBold = await pressOn(['bold', 'normal'], 'b', ['bold', 'bold'])
+  p.check(bothAre(toBold.after, 'bold', 'bold') && toBold.after.records === toBold.before.records + 1,
+    'with a bold label and a plain one selected, B makes both bold, as one edit', toBold)
+  const toPlain = await pressOn(['bold', 'bold'], 'b', ['normal', 'normal'])
+  p.check(bothAre(toPlain.after, 'normal', 'normal') && toPlain.after.records === toPlain.before.records + 1,
+    'with two bold labels selected, B makes both plain, as one edit', toPlain)
+  const toItalic = await pressOn(['normal', 'normal'], 'i', ['italic', 'italic'])
+  await page.keyboard.press('Control+z')
+  await until(page, (m) => {
+    const s = canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []
+    return s.find(o => o.id === m.first)?.style === 'normal' && s.find(o => o.id === m.second)?.style === 'normal'
+  }, more, { timeout: 5000 })
+  const unItalic = await styles(page)
+  p.check(bothAre(toItalic.after, 'italic') && toItalic.after.records === toItalic.before.records + 1 &&
+    bothAre(unItalic, 'normal') && unItalic.records === toItalic.before.records,
+    'with two plain labels selected, I makes both italic as one edit, and one Ctrl+Z makes both plain again', { toItalic, unItalic })
 
 } catch (err) {
   await p.threw(err)

@@ -217,8 +217,8 @@ try {
   p.check(k3.plain.saved === 'pass' && k3.town.saved === 'minor-site' && k3.left.saved === 'elevation-left' && k3.right.saved === 'elevation-right' && h3 === h2,
     'D with no elevation waypoint selected changes nothing and records no edit', { k3, before: h2, after: h3 })
   // On this layer a D keydown stays with this module: its binding takes it, so core's movement does not see
-  // it. With D down, a selected elevation waypoint turns while core's move keys stay without 'right'. (The
-  // auto-repeats of a key held longer do reach core, as before: the binding does not take repeats.)
+  // it. With D down, a selected elevation waypoint turns while core's move keys stay without 'right'. (A
+  // key held longer, with its repeats, is the next check.)
   await selectIds(gm, [rev.left])
   await gm.evaluate(() => document.activeElement?.blur?.())
   await gm.keyboard.down('d')
@@ -226,6 +226,35 @@ try {
   const moveKeys = await gm.evaluate(() => [...game.keyboard.moveKeys])
   await gm.keyboard.up('d')
   p.check(!!held && !moveKeys.includes('right'), 'on this layer a D keydown stays with this module: it turns the waypoint and core sees no move', { held: !!held, moveKeys })
+  await gm.keyboard.press('Control+z')
+  await until(gm, (id) => (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).find(o => o.id === id)?.symbol === 'elevation-left', rev.left, { timeout: 5000 })
+  // D held down. A key held down repeats its keydown (KeyboardEvent.repeat set), and Playwright sends every
+  // keyboard.down after the first, before the up, as such a repeat. The repeats stay with this module and do
+  // nothing: the waypoint turns once, as one edit, and core's move keys stay empty while D is down.
+  await selectIds(gm, [rev.left])
+  await gm.evaluate(() => {
+    document.activeElement?.blur?.()
+    game.keyboard.moveKeys.clear()
+    const seen = window.__pczmHeld = []
+    window.__pczmHeldSpy = (e) => { if (e.code === 'KeyD') seen.push(e.repeat) }
+    window.addEventListener('keydown', window.__pczmHeldSpy, { capture: true })
+  })
+  const hh0 = (await records(gm)).length
+  for (let i = 0; i < 4; i++) await gm.keyboard.down('d')
+  const whileHeld = await gm.evaluate((id) => ({
+    repeats: [...window.__pczmHeld],
+    moveKeys: [...game.keyboard.moveKeys],
+    live: canvas.pczm.objects.find(o => o.id === id)?.symbol
+  }), rev.left)
+  await gm.keyboard.up('d')
+  await gm.evaluate(() => window.removeEventListener('keydown', window.__pczmHeldSpy, { capture: true }))
+  const heldOnce = await until(gm, (id) => (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).find(o => o.id === id)?.symbol === 'elevation-right', rev.left, { timeout: 5000 })
+  await gm.waitForTimeout(scaled(400))
+  const hh1 = (await records(gm)).length
+  p.check(JSON.stringify(whileHeld.repeats) === '[false,true,true,true]' && whileHeld.moveKeys.length === 0 &&
+    whileHeld.live === 'elevation-right' && !!heldOnce && hh1 === hh0 + 1,
+    "D held down on this layer turns the waypoint once, as one edit, and its repeats leave core's move keys empty",
+    { ...whileHeld, saved: !!heldOnce, edits: hh1 - hh0 })
   await gm.keyboard.press('Control+z')
   await until(gm, (id) => (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).find(o => o.id === id)?.symbol === 'elevation-left', rev.left, { timeout: 5000 })
   // Off this layer D is core's (token movement): this module's binding lets it through.

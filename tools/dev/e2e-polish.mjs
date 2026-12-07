@@ -4,6 +4,8 @@
 //   actions that can never work for them.
 // - Every key (its id, name, keys, order and how core treats it) and every tool of the control (its order,
 //   name, title, icon and kind) is as it is registered today.
+// - A tool key or hotkey held down on this layer keeps its repeats from core: A, S, W and D are core's
+//   movement keys, and a held one went on to core after its first keydown.
 // - Delete is core's key (rebindable as core's): there is no second Delete binding of this module,
 //   which never ran, since core's took the key first; the layer tells core whether it handled it.
 // - The Point Crawl and Zone Maps control's title is translatable, and the "delete all" confirmation has a title.
@@ -79,6 +81,31 @@ try {
     k.onDown === 'function' && k.onUp === 'undefined' && k.named && k.order === registered.how[0].order + i))
   p.check(registered.how.length === 24 && oddKeys.length === 0,
     "each is a Gamemaster's, at priority, with an onDown and no onUp, a translated name, registered one after another", oddKeys)
+  // Held keys. A key held down repeats its keydown (KeyboardEvent.repeat set), and Playwright sends every
+  // keyboard.down after the first, before the up, as such a repeat. On this layer a held tool key or
+  // hotkey acts on its first keydown, and its repeats stay with this module: core's movement (A, S, W
+  // and D) never sees them, so its move keys stay empty while the key is down. A picks the adjust tool,
+  // S the symbol tool, W the waypoint tool, and D (a hotkey) leaves the waypoint tool on.
+  await tool(gm, 'selectObject')
+  const heldKeys = {}
+  for (const key of ['a', 's', 'w', 'd']) {
+    await gm.evaluate(() => {
+      document.activeElement?.blur?.()
+      game.keyboard.moveKeys.clear()
+      const seen = window.__pczmHeld = []
+      window.__pczmHeldSpy = (e) => { if (/^Key[ASWD]$/.test(e.code)) seen.push(e.repeat) }
+      window.addEventListener('keydown', window.__pczmHeldSpy, { capture: true })
+    })
+    for (let i = 0; i < 3; i++) await gm.keyboard.down(key)
+    await gm.waitForTimeout(scaled(300))
+    heldKeys[key] = await gm.evaluate(() => ({ repeats: [...window.__pczmHeld], moveKeys: [...game.keyboard.moveKeys], tool: game.activeTool }))
+    await gm.keyboard.up(key)
+    await gm.evaluate(() => window.removeEventListener('keydown', window.__pczmHeldSpy, { capture: true }))
+  }
+  await tool(gm, 'selectObject')
+  const heldTool = { a: 'adjustObject', s: 'drawSymbol', w: 'drawWaypoint', d: 'drawWaypoint' }
+  p.check(Object.entries(heldKeys).every(([k, h]) => JSON.stringify(h.repeats) === '[false,true,true]' && h.moveKeys.length === 0 && h.tool === heldTool[k]),
+    "A, S, W and D held down on this layer: A, S and W pick their tools, and no repeat of any reaches core's movement (its move keys stay empty)", heldKeys)
   const TOOLS = [
     ['selectObject', 'pczm.tools.selectObject', 'fas fa-arrow-pointer', 'tool'], ['adjustObject', 'pczm.tools.adjustObject', 'fas fa-up-down-left-right', 'tool'],
     ['drawLine', 'pczm.tools.drawLine', 'fas fa-slash', 'tool'], ['drawSymbol', 'pczm.tools.drawSymbol', 'fas fa-shapes', 'tool'],
