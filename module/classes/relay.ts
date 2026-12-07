@@ -9,9 +9,16 @@ export const SAVE_QUERY = `${MODULE_ID}.save`;
 /** The most objects one save may name. */
 const MAX_OBJECTS = 5000;
 
-/** How long a player waits for a Gamemaster's client to answer a save, and then for the Scene to show it. */
+/**
+ * How long a player waits for a Gamemaster's client to answer a save (and, with a margin, for the answer
+ * to come back), and then for the Scene to show it.
+ */
 const QUERY_TIMEOUT = 10000;
+const ANSWER_MARGIN = 2000;
 const ECHO_TIMEOUT = 3000;
+
+/** How many times a request's objects are checked again after a refusal took out what others link to. */
+const MAX_ROUNDS = 8;
 
 /** A player's save, as sent. */
 export interface RelayRequest {
@@ -29,17 +36,23 @@ export interface RelayRequest {
 export interface RelayResult {
     applied: string[];
     refused: string[];
+    /**
+     * Saved otherwise than sent, or saved with the request though not in it: a link to a hidden object
+     * pinned where it was, an object linked to one removed. The player's client reads them back.
+     */
+    adjusted: string[];
 }
 
-/** A save that never reached the Scene, for a reason the player is told of (no Gamemaster, no answer). */
+/** A save that never reached the Scene, for a reason the player is told of (no Gamemaster, no answer, refused). */
 export class RelayFailed extends Error {}
 
 /**
  * A player's saves. A player may not update the Scene, so their client sends what it would save to a
  * Gamemaster's client (Foundry's user queries), which checks it against the map as the Scene holds it and
  * saves what passes: objects players can see, saved revealed, never a hidden object changed, removed or
- * made, never a document link changed. Each object is taken or refused on its own; the player's client
- * puts the refused ones back as the Scene holds them.
+ * made, never a document link changed, never a new link to a hidden object (it is pinned where it is).
+ * Each object is taken or refused on its own; the player's client puts the refused ones back as the
+ * Scene holds them.
  */
 export class MapRelay {
     /** This client's session, telling its saves' echoes (the Scene updates they make) from others'. */
@@ -73,25 +86,34 @@ export class MapRelay {
             if (hidden.has(id)) kept.push(id);
             else objects[id] = isOperator(value) ? null : value;
         }
-        if (!Object.keys(objects).length) return { applied: [], refused: kept, echoed: true };
+        if (!Object.keys(objects).length) return { applied: [], refused: kept, adjusted: [], echoed: true };
         const gm = game.users.activeGM;
         if (!gm) throw new RelayFailed("pczm.access.noGamemaster");
         const seq = ++MapRelay.seq;
         // Settled by echo(), which can come before the answer does.
         const echo = new Promise<boolean>(resolve => MapRelay.echoes.set(seq, () => resolve(true)));
         const request: RelayRequest = { v: 1, sceneId: scene.id, objects, session: MapRelay.session, seq, generation };
-        let result: RelayResult;
+        let result: RelayResult | null;
+        let timer: any;
         try {
-            result = await gm.query(SAVE_QUERY, request, { timeout: QUERY_TIMEOUT });
+            // The server's timeout is not counted on alone: it sets none while the Gamemaster has no connection,
+            // and the saves queued behind this one would wait for good.
+            const late = new Promise<null>(resolve => { timer = setTimeout(() => resolve(null), QUERY_TIMEOUT + ANSWER_MARGIN); });
+            result = await Promise.race([gm.query(SAVE_QUERY, request, { timeout: QUERY_TIMEOUT }), late]);
+            if (!result) throw new Error("no answer in time");
         } catch (err) {
             MapRelay.echoes.delete(seq);
+            // Why, for whoever looks: the Gamemaster's client's refusal, or no answer. A warning: the player is told.
+            console.warn("Point Crawl and Zone Maps: a map save sent to the Gamemaster's client was not saved:", err);
             throw new RelayFailed("pczm.access.notSaved");
+        } finally {
+            clearTimeout(timer);
         }
-        const applied = Array.isArray(result?.applied) ? result.applied : [];
-        const refused = Array.isArray(result?.refused) ? result.refused : [];
+        const list = (v: any): string[] => Array.isArray(v) ? v.filter((id: any) => typeof id === "string") : [];
+        const applied = list(result.applied);
         const echoed = !applied.length || await Promise.race([echo, new Promise<boolean>(r => setTimeout(() => r(false), ECHO_TIMEOUT))]);
         MapRelay.echoes.delete(seq);
-        return { applied, refused: [...refused, ...kept], echoed };
+        return { applied, refused: [...list(result.refused), ...kept], adjusted: list(result.adjusted), echoed };
     }
 
     /** A Scene update this client's save made, seen in the updateScene hook. */
@@ -106,14 +128,18 @@ export class MapRelay {
     }
 
     /** CONFIG.queries handler: a player's save, applied one at a time on this Gamemaster's client. */
-    static handle(data: any, context: { user?: any } = {}): Promise<RelayResult> {
-        const run = MapRelay.chain.then(() => MapRelay.apply(data, context.user));
+    static handle(data: any, context: { user?: any, timeout?: number } = {}): Promise<RelayResult> {
+        // The player stops waiting after the query's timeout and reads the map again: a save written after
+        // that would land after they were told it was lost.
+        const timeout = Number(context.timeout);
+        const deadline = Number.isFinite(timeout) && timeout > 0 ? Date.now() + timeout : Infinity;
+        const run = MapRelay.chain.then(() => MapRelay.apply(data, context.user, deadline));
         MapRelay.chain = run.catch(() => {});
         return run;
     }
 
     /** Check a player's save against the map as the Scene holds it, and save what passes. */
-    static async apply(data: any, user: any): Promise<RelayResult> {
+    static async apply(data: any, user: any, deadline = Infinity): Promise<RelayResult> {
         if (!game.user.isGM) throw new Error("Point Crawl and Zone Maps: only a Gamemaster's client saves a player's map edits");
         if (!user || user.isGM || !MapAccess.canEdit(user)) throw new Error("Point Crawl and Zone Maps: this user may not edit the map");
         if (data?.v !== 1 || typeof data.sceneId !== "string" || typeof data.session !== "string" || data.session.length > 64 ||
@@ -127,16 +153,16 @@ export class MapRelay {
         if (!scene || !(scene.active || user.viewedScene === scene.id || scene.testUserPermission(user, "LIMITED"))) {
             throw new Error("Point Crawl and Zone Maps: no such Scene for this user");
         }
-        // The same save again (another tab of this Gamemaster answered it too, or the query was sent again).
-        if (data.seq <= (MapRelay.applied.get(data.session) ?? 0)) return { applied: [], refused: [] };
+        // The same save again: the query sent again, or answered first by another tab of this Gamemaster,
+        // whose Scene update has come in. Two tabs that get it at the same moment may both write it: the same
+        // objects, so the second write changes nothing unless another edit of them came in between.
+        if (data.seq <= (MapRelay.applied.get(data.session) ?? 0)) return { applied: [], refused: [], adjusted: [] };
 
         const savedObjects = readFlag(scene)?.objects ?? [];
         const current = new Map(savedObjects.map(o => [o.id, o]));
-        const update: Record<string, any> = {};
-        const applied: string[] = [];
         const refused: string[] = [];
         const removed = new Set<string>();
-        const incoming: [string, ObjectData][] = [];
+        const accepted = new Map<string, ObjectData>();
         for (const [id, value] of Object.entries(data.objects as Record<string, any>)) {
             const now: any = current.get(id);
             // A hidden object is never touched; a document link never changed.
@@ -148,54 +174,88 @@ export class MapRelay {
             }
             if (!value || typeof value !== "object" || Array.isArray(value) || value.id !== id || value.isRevealed !== true ||
                 (now && now.type !== value.type) || (value.link ?? null) !== (now?.link ?? null)) { refused.push(id); continue; }
-            incoming.push([id, value]);
+            accepted.set(id, value);
         }
-        // Each object built and checked with the map as it will be, so a link to an object saved with it reads.
-        const changing = new Set([...removed, ...incoming.map(([id]) => id)]);
-        const after = [...savedObjects.filter(o => !changing.has(o.id)), ...incoming.map(([, v]) => v)];
-        let built: Map<string, any>, before: any[];
+        let before: any[];
         try {
-            built = new Map(buildObjects(structuredClone(after)).map(o => [o.id, o]));
             before = buildObjects(structuredClone(savedObjects));
         } catch {
-            return { applied: [], refused: Object.keys(data.objects) };
+            return { applied: [], refused: Object.keys(data.objects), adjusted: [] };
         }
         const beforeById = new Map(before.map(o => [o.id, o]));
         // The hidden objects an object is linked to: a player may keep such a link, never make one.
         const hiddenLinks = (o: any) => new Set<string>((o?.constrainedPoints ?? []).filter((cp: any) => cp?.sourceObject && !cp.sourceObject.isRevealed).map((cp: any) => cp.sourceObject.id));
-        for (const [id, value] of incoming) {
-            const o = built.get(id);
-            try {
-                if (!o) throw new Error();
-                checkObject(o, value);
-                const had = hiddenLinks(beforeById.get(id));
-                if ([...hiddenLinks(o)].some(h => !had.has(h))) throw new Error();
-            } catch {
-                refused.push(id);
-                continue;
+        // Each object built and checked with the map as it will be: what the request removes gone, what it
+        // saves in. A refused object takes its links away from the objects linked to it, so the map is built
+        // again until nothing more is refused, and nothing lands linked to an object that is not there.
+        let built = new Map<string, any>();
+        const pinned = new Set<string>();
+        for (let round = 0, refusing = true; refusing; round++) {
+            refusing = false;
+            // Not what a player's client sends: refuse what is left.
+            if (round === MAX_ROUNDS) {
+                refused.push(...accepted.keys());
+                accepted.clear();
+                break;
             }
-            update[`${FLAG_OBJECTS}.${id}`] = o.serialized;
+            const after = [...savedObjects.filter(o => !removed.has(o.id) && !accepted.has(o.id)), ...accepted.values()];
+            try {
+                built = new Map(buildObjects(structuredClone(after)).map(o => [o.id, o]));
+            } catch {
+                return { applied: [], refused: Object.keys(data.objects), adjusted: [] };
+            }
+            pinned.clear();
+            for (const [id, value] of accepted) {
+                const o = built.get(id);
+                try {
+                    if (!o) throw new Error();
+                    // A new link to a hidden object (an undo puts back one the player's edit dropped) is pinned
+                    // where the hidden object puts it.
+                    const had = hiddenLinks(beforeById.get(id));
+                    for (const cp of o.constrainedPoints) {
+                        if (!cp?.sourceObject || cp.sourceObject.isRevealed || had.has(cp.sourceObject.id)) continue;
+                        cp.release();
+                        pinned.add(id);
+                    }
+                    checkObject(o, value);
+                } catch {
+                    accepted.delete(id);
+                    refused.push(id);
+                    refusing = true;
+                }
+            }
+        }
+        const update: Record<string, any> = {};
+        const applied: string[] = [];
+        for (const id of accepted.keys()) {
+            update[`${FLAG_OBJECTS}.${id}`] = built.get(id).serialized;
             applied.push(id);
         }
         for (const id of removed) {
             Object.assign(update, deletion(FLAG_OBJECTS, id));
             applied.push(id);
         }
-        // Hidden objects linked to what was removed are pinned where they are: the player's client could not save them.
+        // Objects linked to what was removed that the request does not save itself are pinned where they are:
+        // a hidden one, which the player's client could not save, and a revealed one it left out.
+        const released: string[] = [];
         if (removed.size) {
             const gone = new Set(before.filter(o => removed.has(o.id)));
             for (const o of before) {
-                if (gone.has(o) || o.isRevealed) continue;
+                if (gone.has(o) || accepted.has(o.id)) continue;
                 const was = JSON.stringify(o.serialized);
                 o.releaseConstraints(gone);
-                if (JSON.stringify(o.serialized) !== was) update[`${FLAG_OBJECTS}.${o.id}`] = o.serialized;
+                if (JSON.stringify(o.serialized) === was) continue;
+                update[`${FLAG_OBJECTS}.${o.id}`] = o.serialized;
+                released.push(o.id);
             }
         }
         if (Object.keys(update).length) {
+            // The player has stopped waiting (see handle): their client already shows the map without this save.
+            if (Date.now() > deadline - ANSWER_MARGIN / 2) throw new Error("Point Crawl and Zone Maps: the map save came too late to be saved");
             const options = { diff: false, render: false, pczmRelay: { userId: user.id, session: data.session, seq: data.seq, generation: data.generation } };
             if (!(await scene.update(update, options))) throw new Error("Point Crawl and Zone Maps: the map was not saved: the Scene update was refused");
         }
         MapRelay.noteApplied(data.session, data.seq);
-        return { applied, refused };
+        return { applied, refused, adjusted: [...pinned, ...released] };
     }
 }

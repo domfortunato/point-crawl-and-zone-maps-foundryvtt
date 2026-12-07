@@ -5,8 +5,8 @@ import { MapLayer } from "./map-layer.js";
 import { findRoute } from "./classes/routes.js";
 import { Area } from "./objects/area.js";
 import { Zone } from "./objects/zone.js";
-import { MAX_CELLS, cellAt, normalizeCells, readSnapshot, snapshotOf } from "./helpers/grid-cells.js";
-import { ZONE_TYPES, checkObject, linksBack, validId } from "./map-data.js";
+import { cellAt, normalizeCells, snapshotOf } from "./helpers/grid-cells.js";
+import { ZONE_TYPES, checkObject, validId } from "./map-data.js";
 
 /** Where an edit or a read applies: a Scene document or its id. The viewed Scene when left out. */
 interface SceneOption {
@@ -452,11 +452,6 @@ export class MapApi {
         if (update && !(await scene.update(update, { diff: false, render: false }))) {
             throw new Error(`Point Crawl and Zone Maps: the map of ${scene.name} was not saved: the update was refused`);
         }
-    }
-
-    /** Whether an object's links lead back to it (map-data.ts). */
-    static _linksBack(o: ObjectType): boolean {
-        return linksBack(o);
     }
 
     /** Refuse an object this build cannot draw (map-data.ts). */

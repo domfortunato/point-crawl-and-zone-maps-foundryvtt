@@ -159,20 +159,21 @@ export class MapStore {
     _revert(entry: HistoryEntry): { opposite: HistoryEntry, saved: Promise<void> } {
         const state = this.layer._captureState();
         const current = new Map(this.serialized.objects.map((o, index) => [o.id, { o, index }]));
+        // A player's undo leaves alone what has been hidden since (hiding is the Gamemaster's): it is not
+        // put back, removed or unlinked from, nor recorded for redo.
+        const changes = game.user.isGM ? entry.changes : entry.changes.filter(c => current.get(c.id)?.o.isRevealed !== false);
         const opposite: HistoryEntry = {
-            changes: structuredClone(entry.changes.map(c => ({ id: c.id, index: current.get(c.id)?.index ?? -1, before: current.get(c.id)?.o ?? null })))
+            changes: structuredClone(changes.map(c => ({ id: c.id, index: current.get(c.id)?.index ?? -1, before: current.get(c.id)?.o ?? null })))
         };
         // What the undo removes may have been linked to since (by another Gamemaster): pin those points.
-        const removed = new Set(entry.changes.filter(c => !c.before).map(c => c.id));
+        const removed = new Set(changes.filter(c => !c.before).map(c => c.id));
         const gone = new Set(this.layer.objects.filter(o => removed.has(o.id)));
         if (gone.size) for (const o of this.layer.objects) if (!gone.has(o)) o.releaseConstraints(gone);
         const data = structuredClone(this.serialized);
-        const pending = new Map(entry.changes.map(c => [c.id, c]));
+        const pending = new Map(changes.map(c => [c.id, c]));
         const objects = data.objects.flatMap(o => {
             const change = pending.get(o.id);
             if (!change) return [o];
-            // A player's undo leaves alone what has been hidden since.
-            if (!game.user.isGM && !o.isRevealed) { pending.delete(o.id); return [o]; }
             pending.delete(o.id);
             return change.before ? [change.before] : [];
         });
@@ -248,10 +249,13 @@ export class MapStore {
                 // A player's save, through a Gamemaster's client: what it refused is put back as the Scene holds it.
                 if (MapRelay.mustRelay(scene)) {
                     if (!changed) return;
-                    const { refused, echoed } = await MapRelay.send(scene, changed, generation);
+                    const { refused, adjusted, echoed } = await MapRelay.send(scene, changed, generation);
                     if (scene !== canvas.scene) return;
-                    // Not what this client has saved since: that save is answered on its own.
-                    if (refused.length) this._mergeRemote({ objects: Object.fromEntries(refused.map(id => [id, true])) }, false, count);
+                    // Read back as the Scene holds them: what was refused, and once the Scene shows the save,
+                    // what was saved otherwise than sent. Not what this client has saved since: that save is
+                    // answered on its own.
+                    const reread = [...refused, ...(echoed ? adjusted : [])];
+                    if (reread.length) this._mergeRemote({ objects: Object.fromEntries(reread.map(id => [id, true])) }, false, count);
                     // A save the Scene does not show yet is not compared with it: it would be taken back.
                     if (echoed && this.pendingSaves === 1) this._takeSavedVersions(changed);
                     return;

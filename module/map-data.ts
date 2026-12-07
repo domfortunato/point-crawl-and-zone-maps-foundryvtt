@@ -225,7 +225,8 @@ export function buildObjects(data: ObjectData[]): ObjectType[] {
     const objectEntries: [ObjectType, ObjectData][] = sorted.map(o => [ObjectType.create(o), o]);
     // A link to an object of a type this build does not know is kept, and drawn at the point
     // saved with it (UnknownObject gives no point of its own).
-    const objectMap = Object.fromEntries(objectEntries.map(([obj]) => [obj.id, obj]));
+    // No prototype: a link's id is looked up as a key, and "constructor" is no object of the map.
+    const objectMap = Object.assign(Object.create(null), Object.fromEntries(objectEntries.map(([obj]) => [obj.id, obj])));
     objectEntries.forEach(([obj, data]) => obj.deserialize(data, objectMap));
     return objectEntries.map(o => o[0]);
 }
@@ -233,10 +234,16 @@ export function buildObjects(data: ObjectData[]): ObjectType[] {
 /** The types that are zones: a name and tags. */
 export const ZONE_TYPES = ["zone", "gridZone"];
 
-/** Whether an id may key an object in the save: letters and digits, not only digits. */
+/**
+ * Whether an id may key an object in the save: letters and digits, not only digits, and no name every
+ * script object has (hasOwnProperty, constructor): Foundry's update of an object stored under one fails.
+ */
 export function validId(id: unknown): boolean {
-    return typeof id === "string" && /^[A-Za-z0-9]{1,64}$/.test(id) && !/^\d+$/.test(id);
+    return typeof id === "string" && /^[A-Za-z0-9]{1,64}$/.test(id) && !/^\d+$/.test(id) && !(id in Object.prototype);
 }
+
+/** The longest text a label may hold. */
+const MAX_TEXT = 10000;
 
 /**
  * Whether an object's links lead back to it: a point linked to the object itself, or to an object
@@ -275,6 +282,14 @@ export function checkObject(o: ObjectType, data: any) {
         }
     }
     if (type === "text" && !isPoint(data.offset)) throw new Error("Point Crawl and Zone Maps: a label's offset is two numbers, [x, y]");
+    // Kept as given and drawn by name: anything but text would break every client's map.
+    const name = (v: any) => v == null || typeof v === "string";
+    if (type === "text" && !(typeof data.text === "string" && data.text.length <= MAX_TEXT && name(data.style))) {
+        throw new Error(`Point Crawl and Zone Maps: a label's text is text, at most ${MAX_TEXT} characters, and its style a name`);
+    }
+    if ((type === "symbol" || type === "waypoint") && typeof data.symbol !== "string") throw new Error(`Point Crawl and Zone Maps: a ${type}'s symbol is a name`);
+    if (type === "line" && !name(data.style)) throw new Error("Point Crawl and Zone Maps: a line's style is a name");
+    if (["area", "zone", "gridArea", "gridZone"].includes(type) && !name(data.pattern)) throw new Error("Point Crawl and Zone Maps: an area's pattern is a name");
     if (data.sort != null && !Number.isFinite(data.sort)) throw new Error("Point Crawl and Zone Maps: an object's sort is a number");
     if (ZONE_TYPES.includes(type) && data.tags != null && !Array.isArray(data.tags)) throw new Error("Point Crawl and Zone Maps: a zone's tags are a list of words");
     if (type === "gridArea" || type === "gridZone") {

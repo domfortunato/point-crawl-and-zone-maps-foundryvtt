@@ -147,7 +147,7 @@
             "granted": "You can now draw on the map: its tools are in the scene controls.",
             "lost": "The Gamemaster has taken away your map tools.",
             "noGamemaster": "The map tools need a Gamemaster online to save your drawings. They come back when one joins.",
-            "notSaved": "Your last map change was not saved: the Gamemaster's client did not answer. The map now shows what the scene holds."
+            "notSaved": "Your last map change was not saved: the Gamemaster's client did not take it. The map now shows what the scene holds."
         },
         "error": {
             "cyclicConstraint": "Attempted to make a cyclic link. The point was not linked.",
