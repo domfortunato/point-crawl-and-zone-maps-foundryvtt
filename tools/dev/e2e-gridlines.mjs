@@ -97,6 +97,13 @@ try {
   p.check(gridForShift && p4?.length === 2 && !onSquare(p4[0]) && Math.abs(p4[0][0] - 2112) < 3 && Math.abs(p4[1][1] - 592) < 3,
     'Shift held at the start draws an ordinary line', { points: p4 })
 
+  // L4b: Shift still down in Foundry's key state (as after Alt+Tab away and back) does not make an ordinary line.
+  before = (await lines(gm)).length
+  await gm.evaluate(() => game.keyboard.downKeys.add('ShiftLeft'))
+  await dragThrough(gm, [xy(1712, 306), xy(1992, 308)]).finally(() => gm.evaluate(() => game.keyboard.downKeys.delete('ShiftLeft')))
+  const l4b = await newLine(gm, before)
+  p.check(key(pts(l4b)) === key([[1700, 300], [2000, 300]]), 'a drag still follows the grid though Foundry has Shift down: the drag itself says', { points: pts(l4b) })
+
   // L5: links.
   const fixtures = await gm.evaluate(async (api) => {
     const a = eval(api)

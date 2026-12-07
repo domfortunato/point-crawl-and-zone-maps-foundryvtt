@@ -10,7 +10,9 @@
 //   changes, deletes or makes a hidden object is refused, and the hidden object is left as it was.
 // - Their undo and redo work. A drawing of theirs and one of the Gamemaster's made at once are both kept.
 // - Taken off the list while on the layer, a player loses the control at once, with no error. With no
-//   Gamemaster online the control goes, and comes back when one joins.
+//   Gamemaster online the control goes, and comes back when one joins. Foundry's Query Users permission,
+//   taken away and given back, takes and gives the control and the keys the same way.
+// - The relay's key in a Scene update by a user who is not a Gamemaster is not a relayed save.
 import { PROBE_TAG, clickAt, dragThrough, moduleWarnings, probe, probeScene, scaled, sweep, tool, until, viewScene } from './lib.mjs'
 
 const p = probe('dev:players', { watchdogMs: 540000 })
@@ -306,6 +308,63 @@ try {
   await viewScene(gmNow, sceneId).catch(() => {})
   const backWithGm = await until(pl, () => !!ui.controls.controls?.pczm, null, { timeout: 30000 }).catch(() => false)
   p.check(!!tools && !!regranted && !!goneWithGm && !!backWithGm, 'with no Gamemaster online a player has no map control, and it comes back when one joins', { regranted, goneWithGm, backWithGm })
+
+  // P13: Foundry's Query Users permission, taken away while the player is on the map layer and given back.
+  const queryRoles = await gmNow.evaluate(() => {
+    const roles = game.permissions?.QUERY_USER
+    return Array.isArray(roles) ? [...roles] : Array.fromRange(CONST.USER_ROLES.GAMEMASTER + 1).slice(CONST.USER_PERMISSIONS.QUERY_USER.defaultRole)
+  })
+  const setQueryRoles = (page, roles) => page.evaluate(async (roles) => {
+    const perms = foundry.utils.deepClone(game.permissions ?? {})
+    perms.QUERY_USER = roles
+    await game.settings.set('core', 'permissions', perms)
+  }, roles)
+  p.cleanup(() => setQueryRoles(gmNow, queryRoles).catch(() => {}))
+  await tool(pl, 'selectObject')
+  await pl.evaluate(() => {
+    window.__pczmRejections = []
+    window.addEventListener('unhandledrejection', (e) => { window.__pczmRejections.push(String(e.reason?.message ?? e.reason)) })
+  })
+  await setQueryRoles(gmNow, queryRoles.filter(r => r !== 1))
+  const permOff = await until(pl, () => !game.user.hasPermission('QUERY_USER') && !ui.controls.controls?.pczm && ui.controls.control?.name !== 'pczm' &&
+    !canvas.pczm.active && game.keybindings.actions.get('point-crawl-and-zone-maps.drawSymbolTool')?.restricted === true, null, { timeout: 10000 }).catch(() => false)
+  const permOffState = await pl.evaluate(() => ({
+    control: !!ui.controls.controls?.pczm,
+    active: canvas.pczm.active,
+    restricted: game.keybindings.actions.get('point-crawl-and-zone-maps.drawSymbolTool')?.restricted ?? null,
+    rejections: window.__pczmRejections
+  }))
+  await setQueryRoles(gmNow, queryRoles)
+  const permOn = await until(pl, () => game.user.hasPermission('QUERY_USER') && !!ui.controls.controls?.pczm &&
+    game.keybindings.actions.get('point-crawl-and-zone-maps.drawSymbolTool')?.restricted === false, null, { timeout: 10000 }).catch(() => false)
+  const permOnKeys = await keysOf(pl)
+  p.check(!!permOff && !!permOn && permOffState.rejections.length === 0,
+    "Foundry's Query Users permission taken from a player on the map layer takes the control and the keys at once, and given back gives them back", { permOffState, permOnKeys })
+
+  // P14: the relay's key in an update by a user who is not a Gamemaster (here one who owns another Scene) is not a relayed save.
+  const ownedId = await gmNow.evaluate(async ({ name, playerId }) => (await foundry.documents.Scene.create({
+    name, width: 1000, height: 1000, padding: 0, navigation: false, ownership: { default: 0, [playerId]: 3 }
+  })).id, { name: `${PROBE_TAG} players owned`, playerId })
+  p.cleanup(() => gmNow.evaluate(async (id) => { await game.scenes.get(id)?.delete() }, ownedId).catch(() => {}))
+  await pl.evaluate(() => {
+    window.__pczmSession = null
+    Hooks.on('updateScene', (scene, changes, options) => { if (options?.pczmRelay?.session) window.__pczmSession ??= options.pczmRelay.session })
+  })
+  await tool(pl, 'drawSymbol')
+  await clickAt(pl, { x: 400, y: 1800 })
+  const first = await symbolNear(gmNow, 400, 1800)
+  const session = await until(pl, () => window.__pczmSession, null, { timeout: 5000 }).catch(() => null)
+  const forged = await pl.evaluate(async ({ id, session }) => {
+    try {
+      await game.scenes.get(id).update({ 'flags.world.pczmProbe': 1 }, { pczmRelay: { session, seq: 1e15, generation: 0, userId: game.user.id } })
+      return 'sent'
+    } catch (err) { return String(err?.message ?? err) }
+  }, { id: ownedId, session })
+  await pl.waitForTimeout(scaled(800))
+  await clickAt(pl, { x: 700, y: 1800 })
+  const after = await symbolNear(gmNow, 700, 1800)
+  p.check(!!first && !!session && forged === 'sent' && !!after,
+    "a player's saves still land after another user's Scene update carries the relay's key with their session", { first: !!first, session: !!session, forged, after: !!after })
 
   // P12: crafted saves the Gamemaster's client must refuse or repair. Last: code that takes them breaks the map.
   const rs = await gmNow.evaluate(async (api) => {

@@ -4,10 +4,10 @@
 // - Saved as types "gridArea" and "gridZone": the cells as [i, j] offsets (row, column), sorted, the grid
 //   they were painted on ({ type, size }), and the outline ("cells": a line around every cell; null: the
 //   outer border only), with an area's pattern, opacity and color and a zone's name and tags. No points.
-// - The area and zone tools have a Grid toggle (disabled on a gridless Scene), an Outline toggle and an
-//   Eraser. With Grid on, a drag paints the cells it crosses: into the selected grid object of the tool's
-//   kind, or a new one (the zone tool asks its name); Alt or the Eraser erases, and erasing the last cell
-//   deletes it. A click on another grid object of the kind selects it; a click elsewhere paints one cell.
+// - The area and zone tools have a Grid toggle (disabled on a gridless Scene, where it says why on hover
+//   and to a screen reader, and shows off though left on elsewhere), an Outline toggle and an Eraser. With Grid on, a drag paints the cells it crosses: into the selected grid object of the tool's
+//   kind, or a new one (the zone tool asks its name); Alt or the Eraser erases (Alt as the pointer event
+//   has it, not Foundry's key state), and erasing the last cell deletes it. A click on another grid object of the kind selects it; a click elsewhere paints one cell.
 //   Escape lets the target go, so the next stroke starts a new one. Each stroke is one undo step.
 // - The outline: "outer" leaves the edges between painted cells undrawn; "cells" draws them. The bar's
 //   toggle changes the selected object (one undo step) and the objects drawn next.
@@ -18,7 +18,8 @@
 // - The API builds both (cells, or points turned into cells) and refuses bad cells; tags work on a grid
 //   zone. A build that does not know the types keeps them byte-for-byte.
 // - A Scene resized with autoReposition moves the cells by whole cells; a grid size change leaves them
-//   on their own grid with a notice, and "Fit to the scene's grid" in the menu puts them on the new one.
+//   on their own grid with a notice (also when it moves the Scene), and "Fit to the scene's grid" in the
+//   menu puts them on the new one. A saved cell far too big for any grid is refused at once, not worked through.
 // - A 70 x 70 area redraws within a frame.
 import { PROBE_TAG, clickAt, dragThrough, moduleWarnings, probe, probeScene, reload, scaled, sweep, tool, until, viewScene } from './lib.mjs'
 
@@ -47,7 +48,15 @@ const nameBox = async (page, name) => {
 const optionsButton = (page, action) => page.locator(`#pczm-tool-options [data-action="${action}"]`).first()
 const buttonState = (page, action) => page.evaluate((action) => {
   const el = document.querySelector(`#pczm-tool-options [data-action="${action}"]`)
-  return el ? { disabled: el.classList.contains('disabled') || el.getAttribute('aria-disabled') === 'true', active: el.classList.contains('active') } : null
+  return el
+    ? {
+        disabled: el.classList.contains('disabled') || el.getAttribute('aria-disabled') === 'true',
+        active: el.classList.contains('active'),
+        pressed: el.getAttribute('aria-pressed'),
+        label: el.getAttribute('aria-label'),
+        pointer: getComputedStyle(el).pointerEvents
+      }
+    : null
 }, action)
 const select = (page, ...ids) => page.evaluate((ids) => { const L = canvas.pczm; L.setSelection(...L.objects.filter(o => ids.includes(o.id))) }, ids)
 const selection = (page) => page.evaluate(() => canvas.pczm.selection.map(o => o.id))
@@ -95,10 +104,22 @@ try {
   await gm.addStyleTag({ content: '#pause { display: none !important; }' })
 
   // G2a: no grid, no Grid toggle to turn on.
-  await probeScene(p, gm, 'grid gridless')
+  const gridlessId = await probeScene(p, gm, 'grid gridless')
   await tool(gm, 'drawZone')
   const gridless = await buttonState(gm, 'toggle-grid')
   p.check(gridless?.disabled === true, "on a gridless Scene the zone tool's Grid toggle is there and disabled", gridless)
+
+  // G2d: the greyed toggle says why, to the pointer and to a screen reader.
+  await optionsButton(gm, 'toggle-grid').hover({ force: true }).catch(() => {})
+  await gm.waitForTimeout(scaled(1200))
+  const why = await gm.evaluate(() => {
+    const el = document.querySelector('#pczm-tool-options [data-action="toggle-grid"]')
+    const text = game.i18n.localize('pczm.ui.gridModeNone')
+    return { text, tooltip: game.tooltip.element === el ? game.tooltip.tooltip?.textContent?.trim() ?? null : null, label: el?.getAttribute('aria-label') ?? null }
+  })
+  await gm.mouse.move(700, 500)
+  p.check(gridless?.pointer !== 'none' && why.tooltip === why.text && why.label === why.text,
+    'the greyed Grid toggle says why on hover, and its accessible name says the same', { pointer: gridless?.pointer, ...why })
 
   const hexId = await probeScene(p, gm, 'grid hex', { grid: { type: 5, size: SIZE } })
   const sceneId = await probeScene(p, gm, 'grid', { grid: { type: 1, size: SIZE } })
@@ -155,6 +176,21 @@ try {
     onBar.outline?.disabled === false && onBar.eraser?.disabled === false && erasing?.active === true &&
     gridOff?.active === false && gridOff?.disabled === true && gridBack?.active === false,
     'the Outline and Eraser toggles are greyed out while Grid is off, and turning Grid off turns the Eraser off', { offBar, clickedOff, onBar, erasing, gridOff, gridBack })
+
+  // G2c: Grid and the Eraser left on in a Scene with a grid are shown off, greyed out, in one without.
+  await gridMode(gm, true)
+  await optionsButton(gm, 'toggle-eraser').click().catch(() => {})
+  const leftOn = { grid: await buttonState(gm, 'toggle-grid'), eraser: await buttonState(gm, 'toggle-eraser') }
+  await viewScene(gm, gridlessId)
+  await tool(gm, 'drawZone')
+  const elsewhere = { grid: await buttonState(gm, 'toggle-grid'), eraser: await buttonState(gm, 'toggle-eraser') }
+  await viewScene(gm, sceneId)
+  await tool(gm, 'drawZone')
+  if ((await buttonState(gm, 'toggle-eraser'))?.active) await optionsButton(gm, 'toggle-eraser').click()
+  await gridMode(gm, false)
+  p.check(leftOn.grid?.active === true && leftOn.eraser?.active === true &&
+    [elsewhere.grid, elsewhere.eraser].every(b => b?.active === false && b?.pressed === 'false' && b?.disabled === true),
+    'Grid and the Eraser left on are shown off, and greyed out, on a Scene with no grid', { leftOn, elsewhere })
 
   // G3: painting a zone.
   await gridMode(gm, true)
@@ -216,6 +252,18 @@ try {
   await gm.waitForTimeout(scaled(300))
   p.check(altErased && !altErased.cells.some(([i, j]) => i === 2 && j >= 4) && clickErased && !clickErased.cells.some(([i, j]) => i === 3 && j === 3) && yardGone,
     'Alt and the Eraser erase cells, and erasing the last cell deletes the zone', { altErased: altErased?.cells, clickErased: clickErased?.cells, yardGone })
+
+  // G5c: Alt still down in Foundry's key state (as after Alt+Tab away and back) does not make a click erase.
+  await select(gm, hallId)
+  await gm.evaluate(() => game.keyboard.downKeys.add('AltLeft'))
+  await clickAt(gm, c(2, 4)).finally(() => gm.evaluate(() => game.keyboard.downKeys.delete('AltLeft')))
+  const staleAlt = await savedObj(gm, hallId)
+  const paintedStale = !!staleAlt?.cells?.some(([i, j]) => i === 2 && j === 4)
+  if (paintedStale) {
+    await gm.evaluate(async () => { await canvas.pczm.undo() })
+    await gm.waitForTimeout(scaled(500))
+  }
+  p.check(paintedStale, 'a click paints though Foundry still has Alt down: the click itself says whether to erase', { cells: staleAlt?.cells })
 
   // G4: the outline.
   await tool(gm, 'drawArea')
@@ -511,6 +559,17 @@ try {
   })
   p.check(far.ms <= 250 && far.cells === 8, 'two far-apart cells are put on a new grid in a quarter second', far)
 
+  const huge = await gm.evaluate(() => {
+    const Z = CONFIG.pczm.objectTypes.gridArea
+    const t0 = performance.now()
+    let out
+    try {
+      out = Z.resampleData({ type: 'gridArea', cells: [[0, 0]], grid: { type: 2, size: 1e7 } }, { type: 1, size: 100 }) === null ? 'refused' : 'resampled'
+    } catch (err) { out = String(err?.message ?? err) }
+    return { ms: Math.round(performance.now() - t0), out }
+  })
+  p.check(huge.ms <= 1000 && huge.out === 'refused', 'a grid area saved with a hex cell far too big for any grid is refused as too big within a second', huge)
+
   const big = await gm.evaluate(async (api) => {
     const a = eval(api)
     const cells = []
@@ -568,6 +627,27 @@ try {
   p.check(!bigMoved.error && bigMoved.grid?.size === 100 && bigMoved.cells === 3000,
     'a Scene resize that would put a grid area on more than 10000 cells of the new grid leaves it on its own grid, whole', bigMoved)
   await gm.evaluate(async ({ api, id }) => { await eval(api).delete(id) }, { api: API, id: big })
+
+  // G13c: a grid size change that also moves the Scene (its padding is whole cells) leaves the grid areas on their own grid.
+  const resized = await gm.evaluate(async (api) => {
+    const a = eval(api)
+    const [id] = await a.add(a.gridArea({ cells: [[3, 3], [3, 4], [4, 3]] }))
+    await new Promise(r => setTimeout(r, 1000))
+    const d0 = canvas.scene.dimensions
+    await canvas.scene.update({ 'grid.size': 70 }, { autoReposition: true })
+    await new Promise(r => setTimeout(r, 1500))
+    const scene = game.scenes.get(canvas.scene.id)
+    const o = canvas.pczm.constructor.readFlag(scene).objects.find(o => o.id === id)
+    return { id, moved: [scene.dimensions.sceneX - d0.sceneX, scene.dimensions.sceneY - d0.sceneY], grid: o?.grid, cells: o?.cells?.length }
+  }, API).catch(err => ({ error: String(err?.message ?? err) }))
+  await until(gm, () => canvas.ready && canvas.grid.size === 70, null, { timeout: 30000 }).catch(() => {})
+  p.check(!resized.error && !!(resized.moved?.[0] || resized.moved?.[1]) && resized.grid?.size === 50 && resized.cells === 3,
+    'a grid size change that also moves the Scene leaves a grid area on its own grid, whole', resized)
+  await gm.evaluate(async ({ api, id }) => {
+    if (id) await eval(api).delete(id)
+    await canvas.scene.update({ 'grid.size': 50 })
+  }, { api: API, id: resized.id ?? null })
+  await until(gm, () => canvas.ready && canvas.grid.size === 50, null, { timeout: 30000 }).catch(() => {})
 
   // G14: a large area redraws within a frame.
   const perf = await gm.evaluate(async (api) => {
