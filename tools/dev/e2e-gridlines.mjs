@@ -66,7 +66,8 @@ try {
   let before = (await lines(gm)).length
   await dragThrough(gm, [xy(112, 106), xy(392, 108), xy(396, 292)])
   const l2 = await newLine(gm, before)
-  p.check(key(pts(l2)) === key([[100, 100], [400, 100], [400, 300]]) && l2?.smooth == null,
+  const l2Grid = key(pts(l2)) === key([[100, 100], [400, 100], [400, 300]])
+  p.check(l2Grid && l2?.smooth == null,
     'a drag with Grid on runs along the edges, corner to corner, saved straight with a point only where it turns', { points: pts(l2), smooth: l2?.smooth })
 
   const undone = await gm.evaluate(async (id) => {
@@ -77,7 +78,7 @@ try {
     await new Promise(r => setTimeout(r, 800))
     return gone
   }, l2?.id)
-  p.check(!!l2 && undone, 'one undo takes the grid line back')
+  p.check(l2Grid && undone, 'one undo takes the grid line back')
 
   // L3: going back over the way it came.
   before = (await lines(gm)).length
@@ -87,12 +88,13 @@ try {
 
   // L4: Shift at the start, an ordinary line.
   before = (await lines(gm)).length
+  const gridForShift = (await buttonState(gm, 'toggle-grid'))?.active === true
   await gm.keyboard.down('Shift')
   await dragThrough(gm, [xy(2112, 406), xy(2392, 592)])
   await gm.keyboard.up('Shift')
   const l4 = await newLine(gm, before)
   const p4 = pts(l4)
-  p.check(p4?.length === 2 && !onSquare(p4[0]) && Math.abs(p4[0][0] - 2112) < 3 && Math.abs(p4[1][1] - 592) < 3,
+  p.check(gridForShift && p4?.length === 2 && !onSquare(p4[0]) && Math.abs(p4[0][0] - 2112) < 3 && Math.abs(p4[1][1] - 592) < 3,
     'Shift held at the start draws an ordinary line', { points: p4 })
 
   // L5: links.
@@ -161,7 +163,7 @@ try {
     await new Promise(r => setTimeout(r, 600))
     return L.routes?.shown?.route?.points?.map(pt => pt.map(v => Math.round(v))) ?? null
   }, corner)
-  p.check(!!route?.some(pt => key(pt) === key([500, 1500])), 'a travel route along a straight line with a corner passes the corner', { route })
+  p.check(corner.pathSmooth === null && !!route?.some(pt => key(pt) === key([500, 1500])), 'a travel route along a straight line with a corner passes the corner', { route })
 
   // L6: on a hex grid, corner to corner.
   await viewScene(gm, hexId)
