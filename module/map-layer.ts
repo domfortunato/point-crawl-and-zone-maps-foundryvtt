@@ -277,12 +277,15 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
         // its canvas, and so are any of its edits still on their way to the server: the layer's saves
         // told from the map as last read (store.generation). Its other saves are taken in too: the
         // layer's told from an earlier read (sent before a redraw of the same Scene read it, answered
-        // after), and those not made by the layer (the API's while the map was not loaded, a macro's).
+        // after), less what it has saved since (_lateOwnChanges), and those not made by the layer (the
+        // API's while the map was not loaded, a macro's).
         Hooks.on("updateScene", (obj, updates, options, userId) => {
             if (updates.flags?.[MODULE_ID]) MapLayer._announceChanges(obj, updates.flags[MODULE_ID], userId, options);
-            const shown = userId === game.user.id && options?.pczmGeneration === this.store.generation;
+            const own = userId === game.user.id && options?.pczmGeneration !== undefined;
+            const shown = own && options.pczmGeneration === this.store.generation;
             if (obj === canvas.scene && updates.flags?.[MODULE_ID] && !shown) {
-                this._mergeRemote(updates.flags[MODULE_ID]);
+                const changes = own ? this.store._lateOwnChanges(updates.flags[MODULE_ID]) : updates.flags[MODULE_ID];
+                if (changes) this._mergeRemote(changes);
             }
         });
 

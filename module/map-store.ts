@@ -1,7 +1,7 @@
 import type { MapLayer } from "./map-layer.js";
 import type { ObjectData } from "./classes/object.js";
 import { ScenePropertiesApp } from "./apps/scene-properties.js";
-import { FLAG_OBJECTS } from "./constants.js";
+import { FLAG_MAP, FLAG_OBJECTS } from "./constants.js";
 import type { LayerData } from "./map-data.js";
 import { buildObjects, colorOf, flagUpdate, haloColorOf, isOperator, readFlag, settingsOf, strayDeletions } from "./map-data.js";
 
@@ -47,6 +47,12 @@ export class MapStore {
      * shows from one a later read missed: sent before a redraw of the same Scene read it, answered after.
      */
     generation = 0;
+    /**
+     * The objects, and whether the settings, that this client's saves have sent since the map was last
+     * read. A save of this client's told from an earlier read is taken in without them: the later save
+     * holds their newer state, and its answer, which the canvas already shows, can come after.
+     */
+    savedSince = { objects: new Set<string>(), map: false };
     /** The save running or last run, which the next one waits for, and how many are queued or running. */
     saveQueue: Promise<void> = Promise.resolve();
     pendingSaves = 0;
@@ -183,6 +189,7 @@ export class MapStore {
 
     fetchData() {
         this.generation++;
+        this.savedSince = { objects: new Set<string>(), map: false };
         this.applyData(readFlag(canvas.scene));
         this.baseline = structuredClone(this.serialized);
     }
@@ -205,10 +212,17 @@ export class MapStore {
         const from = this.baseline;
         const generation = this.generation;
         this.baseline = structuredClone(data);
+        // What it sends is known now (flagUpdate reads only the two copies), and noted now: a save of
+        // this client's from an earlier read can be answered before this one is sent.
+        const changed = flagUpdate(from, data);
+        for (const key of Object.keys(changed ?? {})) {
+            if (key.startsWith(`${FLAG_OBJECTS}.`)) this.savedSince.objects.add(key.slice(FLAG_OBJECTS.length + 1));
+            else if (key === FLAG_MAP) this.savedSince.map = true;
+        }
         this.pendingSaves++;
         const run = async () => {
             try {
-                const update = { ...(flagUpdate(from, data) ?? {}), ...strayDeletions(scene) };
+                const update = { ...(changed ?? {}), ...strayDeletions(scene) };
                 if (!Object.keys(update).length) return;
                 // render: false keeps the Scene's open windows (its config, half filled in) as they are;
                 // every client's map follows through the updateScene hook.
@@ -286,6 +300,25 @@ export class MapStore {
         this.layer.redraw();
         this.layer._stateInvalidated(state);
         if (whole || changes.map) ScenePropertiesApp.refresh();
+    }
+
+    /**
+     * What the canvas takes in of a save of this client's told from an earlier read (sent before a
+     * redraw of the same Scene read the map, answered after): all but the objects, and the settings,
+     * that this client has saved since that read. Those later saves hold the newer state; taking the
+     * older one in put it back over them, on the canvas and in the baseline. Null: nothing is left.
+     */
+    _lateOwnChanges(changes: any): any {
+        if (isOperator(changes) || (!changes.objects && !changes.map)) return changes;
+        const since = this.savedSince;
+        const late = { ...changes };
+        if (changes.objects && !isOperator(changes.objects)) {
+            const objects = Object.fromEntries(Object.entries(changes.objects).filter(([key]) => !since.objects.has(key.replace(/^-=/, ""))));
+            if (Object.keys(objects).length) late.objects = objects;
+            else delete late.objects;
+        }
+        if (since.map) delete late.map;
+        return late.objects || late.map ? late : null;
     }
 
     /**
