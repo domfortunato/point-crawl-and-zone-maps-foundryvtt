@@ -77,7 +77,7 @@ try {
     t.closeMenu()
     await new Promise(r => setTimeout(r, 1500))
     const shown = !!document.querySelector('#pczm-context-menu')
-    document.querySelector('#pczm-context-menu')?.remove()
+    await foundry.applications.instances.get('pczm-context-menu')?.close({ animate: false })
     L.setSelection()
     return shown
   }, s0)
@@ -298,7 +298,8 @@ try {
   const h1 = await handles()
   p.check(h0 && h1 && Math.abs(h1.minX - h0.minX - 30) <= 1 && Math.abs(h1.previewX - h1.minX) <= 3,
     "the arrow keys move a just-drawn area, and its corner handles go with it", { h0, h1 })
-  await gm.keyboard.press('Escape')
+  // Not Escape: with nothing for the layer to drop, core opens its main menu over the map.
+  await gm.evaluate(() => canvas.pczm.setSelection())
   await tool(gm, 'selectObject')
 
   // The menu after an undo made with it open.
