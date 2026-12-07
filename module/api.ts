@@ -31,8 +31,9 @@ interface Common {
  * - Reading: `objects` and `get` hand back copies of a Scene's saved objects; `route` finds the travel
  *   route between two symbols.
  * - Editing: `add`, `update`, `delete`, `hide` and `reveal`. On the viewed Scene an edit is drawn at
- *   once and goes through the tools' undo record, so the tools see the objects and Ctrl+Z (or `undo`)
- *   takes the edit back, and Ctrl+Y (or `redo`) makes it again. Another Scene's map is saved directly, without an undo record.
+ *   once (after a drag under way is dropped) and goes through the tools' undo record, so the tools see
+ *   the objects and Ctrl+Z (or `undo`) takes the edit back, and Ctrl+Y (or `redo`) makes it again.
+ *   Another Scene's map is saved directly, without an undo record.
  * - Building: `symbol`, `waypoint`, `line`, `label`, `area`, `zone` and `image` make an object's data,
  *   for `add`. Lines, labels and waypoints link to objects by id, and follow them as they move.
  * - Zones in play: `addTag` and `removeTag` change a zone's tags, each one edit.
@@ -331,9 +332,10 @@ export class MapApi {
     static _queues = new Map<string, Promise<void>>();
 
     /**
-     * Change a Scene's objects. The viewed Scene's map takes the edit at once; a Scene not viewed is read
-     * from its flag and written back, one edit at a time, so an edit reads what the one before wrote
-     * (made at the same moment, the second wrote its object over the first's change).
+     * Change a Scene's objects. The viewed Scene's map takes the edit at once (after a drag under way is
+     * dropped); a Scene not viewed is read from its flag and written back, one edit at a time, so an
+     * edit reads what the one before wrote (made at the same moment, the second wrote its object over
+     * the first's change).
      */
     async _edit(options: SceneOption, change: (objects: ObjectData[]) => ObjectData[], gone?: Set<string>) {
         const scene = this._scene(options);

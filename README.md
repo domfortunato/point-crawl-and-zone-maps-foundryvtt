@@ -337,7 +337,8 @@ await api.undo();
   objects, `type` `"image/png"` or `"image/webp"`.
 - **Editing:** `add(data)`, `update({ id, ...changes })`, `delete(ids)`, `hide(ids)`, `reveal(ids)` and
   `undo()` and `redo()`. On the scene being viewed, an edit is drawn at once and joins your undo record, so
-  Ctrl+Z takes it back, even if the macro ran while another layer was active.
+  Ctrl+Z takes it back, even if the macro ran while another layer was active. If you are dragging
+  on the map when it runs, it waits until you let go.
 - **Other scenes:** pass `{ scene }` (a scene or its id) to read or edit a scene that is not being
   viewed. Its map is saved directly, with no undo.
 - **Building:** `symbol`, `waypoint`, `line`, `label`, `area`, `zone` and `image` make the data `add` takes.
