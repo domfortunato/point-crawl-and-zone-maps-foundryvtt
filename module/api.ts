@@ -388,12 +388,7 @@ export class MapApi {
         const data = { ...current, objects: built.map(o => o.serialized) };
 
         if (this._viewed(scene)) {
-            const layer = canvas.pczm;
-            const state = layer._captureState();
-            layer.applyData(data);
-            layer.redraw();
-            await layer.registerHistory();
-            layer._stateInvalidated(state);
+            await canvas.pczm.applyEdit(data);
             return;
         }
         const from = MapLayer.readFlag(scene);

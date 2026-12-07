@@ -885,6 +885,18 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
         this.tools[game.activeTool]?.stateInvalidated();        
     }
 
+    /**
+     * Take a whole new state of the map as one edit (the API's edits of the viewed Scene, a new look
+     * from the menu): drawn, recorded for undo and saved, the selection kept by id once it is saved.
+     */
+    async applyEdit(data: LayerData) {
+        const state = this._captureState();
+        this.applyData(data);
+        this.redraw();
+        await this.registerHistory();
+        this._stateInvalidated(state);
+    }
+
     get serialized(): LayerData {
         const objects = this.objects.map(o => o.serialized);
         return { objects, ...MapLayer.settingsOf(this) };

@@ -60,11 +60,7 @@ export async function setLook(layer: MapLayer, objects: ObjectType[], key: strin
     const field = Kinds[kind].field;
     const ids = new Set(objects.filter(o => lookKind(o) === kind && (o as any)[field] !== key).map(o => o.id));
     if (!ids.size) return;
-    const state = layer._captureState();
     const data = structuredClone(layer.serialized);
     for (const o of data.objects) if (ids.has(o.id)) (o as any)[field] = key;
-    layer.applyData(data);
-    layer.redraw();
-    await layer.registerHistory();
-    layer._stateInvalidated(state);
+    await layer.applyEdit(data);
 }
