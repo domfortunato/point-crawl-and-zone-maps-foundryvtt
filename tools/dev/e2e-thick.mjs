@@ -5,6 +5,8 @@
 // - Every style scales as a whole: a curved rough line's waves, a dotted line's dots, a barrier.
 // - The waypoint and the label on a thickened line stay where they were, linked.
 // - A label dragged onto a line by its anchor gets the gap from it the text tool gives, halo or not.
+// - A straight rough line: the waypoint, line and text tools link to it from a crest of its waves
+//   and from its centre line alike, and what is linked to it sits on its waves, as drawn.
 // - ] grows a selected line by half a size; one undo takes a change back; it survives a reload.
 import { clickAt, dragThrough, moduleWarnings, probe, probeScene, reload, scaled, sweep, tool, until, viewScene, writeLabel } from './lib.mjs'
 
@@ -267,6 +269,67 @@ try {
   p.check(!!w1 && !!l1 && dist(w1.drawn, chordAt(...R1, wt)) < 0.01 && dist(l1.anchor, chordAt(...R1, lt)) < 0.01 &&
     JSON.stringify(w1.saved) === JSON.stringify(w0.saved) && JSON.stringify(l1.saved) === JSON.stringify(l0.saved),
     'and the waypoint and the label to its new centre line, what is saved for them as it was', { w1, l1 })
+
+  // A second straight rough line, for where the tools reach it. A crest is 6 px off its centre line, beyond
+  // the 5 px a line's snap reaches, and each tool links from a crest and from the centre line alike.
+  const R2 = [[1800, 1100], [2800, 1100]]
+  const rough2 = await gm.evaluate(async (R2) => {
+    const api = game.modules.get('point-crawl-and-zone-maps').api
+    const [id] = await api.add(api.line({ from: R2[0], to: R2[1], style: 'rough' }))
+    return id
+  }, R2)
+  await until(gm, (id) => !!canvas.pczm.displayCache.get(id), rough2)
+  const known = () => gm.evaluate(() => canvas.pczm.objects.map(o => o.id))
+  /** The one object of a type that is not in `before` (ids), once saved: its point (a line's last), drawn and saved. */
+  const made = async (type, before) => {
+    await until(gm, ({ type, before }) => (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).some(o => o.type === type && !before.includes(o.id)), { type, before })
+    return gm.evaluate(({ type, before }) => {
+      const L = canvas.pczm
+      const o = L.objects.find(o => o.constructor.type === type && !before.includes(o.id))
+      const s = (L.constructor.readFlag(canvas.scene)?.objects ?? []).find(x => x.id === o?.id)
+      if (!o) return null
+      return type === 'line' ? { drawn: o.points.at(-1).point, saved: s?.points?.at(-1) ?? null } : { drawn: o.point.point, saved: s?.point ?? null }
+    }, { type, before })
+  }
+
+  // A waypoint and a label linked to it through the API, at crests 208 and 272 px along (both 6 px down).
+  const viaApi = await gm.evaluate(async (rough2) => {
+    const api = game.modules.get('point-crawl-and-zone-maps').api
+    const [wp, label] = await api.add([api.waypoint({ line: rough2, t: 0.208 }), api.label({ text: 'Weir', on: rough2, t: 0.272 })])
+    const get = (id) => canvas.pczm.objects.find(o => o.id === id)
+    return { wp: get(wp)?.point.point ?? null, label: get(label)?.point.point ?? null }
+  }, rough2)
+  p.check(!!viaApi.wp && !!viaApi.label && dist(viaApi.wp, waveAt(...R2, 1, 208)) < 0.5 && dist(viaApi.label, waveAt(...R2, 1, 272)) < 0.5,
+    'a waypoint and a label linked to a straight rough line through the API sit on its wave, as a line end does', { ...viaApi, waves: [waveAt(...R2, 1, 208), waveAt(...R2, 1, 272)] })
+
+  // The waypoint tool, clicked on a drawn crest: 400 px along, where the wave is 6 px down.
+  let before2 = await known()
+  await tool(gm, 'drawWaypoint')
+  await clickAt(gm, { x: 2200, y: 1106 })
+  const cw = await made('waypoint', before2)
+  const cwt = cw?.saved?.sourceT
+  p.check(!!cw?.saved && cw.saved.sourceId === rough2 && Math.abs(cwt - 0.4) < 0.001 && dist(cw.drawn, waveAt(...R2, 1, cwt * dist(...R2))) < 0.5 &&
+    dist(cw.saved.point, cw.drawn) < 0.01,
+    "a waypoint clicked on a straight rough line's drawn crest, 6 px off its centre line, links to it, saved and drawn on the wave", cw)
+
+  // The line tool, let go on its centre line at a crest: 592 px along, where the wave is 6 px down.
+  before2 = await known()
+  await tool(gm, 'drawLine')
+  await dragThrough(gm, [{ x: 2392, y: 1400 }, { x: 2392, y: 1250 }, { x: 2392, y: 1100 }])
+  const ce = await made('line', before2)
+  const cet = ce?.saved?.sourceT
+  p.check(!!ce?.saved && ce.saved.sourceId === rough2 && Math.abs(cet - 0.592) < 0.001 && dist(ce.drawn, waveAt(...R2, 1, cet * dist(...R2))) < 0.5 &&
+    ce.drawn[1] - 1100 > 5,
+    "a line end let go on a straight rough line's centre line at a crest links to it, drawn on the wave there", ce)
+
+  // The text tool, clicked on its centre line at a crest: 784 px along, where the wave is 6 px down.
+  before2 = await known()
+  await writeLabel(gm, { x: 2584, y: 1100 }, 'Ferry')
+  const cl = await made('text', before2)
+  const clt = cl?.saved?.sourceT
+  p.check(!!cl?.saved && cl.saved.sourceId === rough2 && Math.abs(clt - 0.784) < 0.001 && dist(cl.drawn, waveAt(...R2, 1, clt * dist(...R2))) < 0.5 &&
+    dist(cl.saved.point, cl.drawn) < 0.01,
+    "a label written on a straight rough line's centre line at a crest links to it, saved and anchored on the wave there", cl)
   await tool(gm, 'selectObject')
 
   // ] grows a barrier by half a size.
