@@ -54,6 +54,8 @@
             "failed": "The image could not be made.",
             "export": "Export",
             "printTitle": "Map",
+            "fileName": "map",
+            "scaleOption": "{s}×",
             "popupBlocked": "The print window was blocked: allow pop-ups for this site to save a PDF."
         },
         "palette": {

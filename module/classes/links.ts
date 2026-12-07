@@ -245,7 +245,7 @@ export class DocumentLinks {
         if (!uuid) return;
         const doc = await fromUuid(uuid).catch(() => null);
         if (!doc) {
-            ui.notifications.warn(game.i18n.format("pczm.ui.linkNotFound", { uuid }));
+            ui.notifications.warn("pczm.ui.linkNotFound", { format: { uuid } });
             return;
         }
         // The map may have been redrawn from another user's save while the dialog was open.

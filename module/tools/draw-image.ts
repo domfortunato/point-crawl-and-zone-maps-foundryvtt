@@ -30,7 +30,7 @@ export class DrawImageTool extends Tool {
         this.lastPath = path;
         const texture = await foundry.canvas.loadTexture(path);
         if (!texture) {
-            ui.notifications.error(game.i18n.format("pczm.ui.imageNotLoaded", { path }));
+            ui.notifications.error("pczm.ui.imageNotLoaded", { format: { path } });
             return;
         }
         // The Scene changed while the picker was open: the click was on another map.

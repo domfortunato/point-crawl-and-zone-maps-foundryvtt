@@ -58,7 +58,7 @@ export class ExportApp extends singletonApp(api.HandlebarsApplicationMixin(api.A
         const area = this.area;
         const max = canvas.pczm.maxExportSize;
         const c = this.choices;
-        const scales = [1, 2, 4].map(s => ({ value: s, label: `${s}×`, selected: c.scale === s, disabled: Math.max(area.width, area.height) * s > max }));
+        const scales = [1, 2, 4].map(s => ({ value: s, label: game.i18n.format("pczm.export.scaleOption", { s }), selected: c.scale === s, disabled: Math.max(area.width, area.height) * s > max }));
         const scale = scales.find(s => s.selected && !s.disabled) ? c.scale : 1;
         return {
             choices: c,
@@ -100,7 +100,8 @@ export class ExportApp extends singletonApp(api.HandlebarsApplicationMixin(api.A
 
     static async export(event: any, target: any) {
         const c = this.choices;
-        const name = (canvas.scene.name || "map").replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "map";
+        const fallback = game.i18n.localize("pczm.export.fileName");
+        const name = (canvas.scene.name || fallback).replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || fallback;
         try {
             const blob = await canvas.pczm.exportImage({
                 rect: this.area,

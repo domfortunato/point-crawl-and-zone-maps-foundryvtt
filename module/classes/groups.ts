@@ -28,8 +28,13 @@ export function groupOf(obj: ObjectType): string | null {
     return KINDS.get((obj.constructor as any).type)?.group ?? null;
 }
 
-/** The groups this user hides and locks (a client setting). */
+/**
+ * The groups this user hides and locks (a client setting). A client setting is kept per browser, not per
+ * user: a player who logs in where a Gamemaster hid a group was shown the map without it, and has no
+ * Layers window to bring it back. So only a user who edits the map reads it.
+ */
 export function groups(): { hidden: string[], locked: string[] } {
+    if (!game.user?.isGM) return { hidden: [], locked: [] };
     let value: any;
     try { value = game.settings.get(MODULE_ID, "groups"); } catch { value = null; }
     const list = (v: any) => Array.isArray(v) ? v.filter((g: any) => GROUPS.includes(g)) : [];
