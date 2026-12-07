@@ -20,16 +20,8 @@ export class Area extends ObjectType {
 
     points: Vec2[];
     pattern: string;
-    opacity: number | null = null;
     /** Drawn over the lines, still under symbols and labels. */
     over = false;
-
-    /** A fill opacity in steps of 5%, from 5% to 100%; anything unreadable is null (the pattern's own). */
-    static clampOpacity(value: any): number | null {
-        const n = Number(value);
-        if (value == null || value === "" || !Number.isFinite(n)) return null;
-        return Math.min(Math.max(Math.round(n * 20) / 20, 0.05), 1);
-    }
 
     /** A pattern's own fill opacity. */
     static patternOpacity(pattern: string): number {
@@ -39,6 +31,14 @@ export class Area extends ObjectType {
     /** How opaque the fill is drawn: the area's own opacity, or its pattern's. */
     get fillOpacity(): number {
         return this.opacity ?? Area.patternOpacity(this.pattern);
+    }
+
+    /**
+     * How opaque its outline (and a zone's name and tags) is drawn: the fill's opacity against its
+     * pattern's own, so a fainter fill fades the outline with it and a fuller one leaves it as it was.
+     */
+    get alphaShown(): number {
+        return Math.max(0, Math.min(1, this.fillOpacity / (Area.patternOpacity(this.pattern) || 1)));
     }
 
     construct(points: Vec2[], pattern: string) {
@@ -68,7 +68,6 @@ export class Area extends ObjectType {
         return { ...super.serialized, ...{
             points: this.points,
             pattern: this.pattern,
-            opacity: this.opacity,
             over: this.over ? true : null
         }};
     }
@@ -150,7 +149,7 @@ export class Area extends ObjectType {
             const gfx = new PIXI.Graphics()
                 .lineStyle(lineWidth, this._currentColorHex)
                 .drawPolygon(poly);
-            gfx.alpha = this.shownRevealed ? 1.0 : 0.2;
+            this._fadeWhole(gfx, 0.2, layers);
             target?.addChild(gfx);
         }
     }

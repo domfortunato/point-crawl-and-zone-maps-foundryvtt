@@ -41,9 +41,11 @@ export class MapRenderer {
     // The two symbol tints, one pass each over every symbol of that color (made in makeFilters).
     symbolFilter: any;
     selectedSymbolFilter: any;
-    // The halo's color over every revealed symbol's halo, and over hidden ones' at the hidden alpha.
-    haloFilter: any;
-    hiddenHaloFilter: any;
+    // The halo's color over every halo drawn at one alpha (a symbol's opacity, dimmed while hidden),
+    // made on first use and kept for the canvas's life, by the alpha.
+    haloFilters = new Map<number, any>();
+    // One alpha filter per opacity, shared by every line and outline faded as a whole at it.
+    fadeFilters = new Map<number, any[]>();
     // Label sprites and line graphics kept across redraws, by object id. A drag redraws on every
     // mouse move, and rasterising every label and rebuilding every line each time was most of a big
     // map's redraw; now only what the drag moves is rebuilt, when its look (the key) changes.
@@ -91,11 +93,33 @@ export class MapRenderer {
         const tint = this.tintShader = TINT_FRAGMENT;
         this.symbolFilter = new PIXI.Filter(null, tint, { tintColor: this.layer._objectColor });
         this.selectedSymbolFilter = new PIXI.Filter(null, tint, { tintColor: this.layer._selectionColor });
-        // A halo is many copies of a symbol's art, overlapping: painted at full alpha, then made
-        // see-through as a whole, or the overlaps of a hidden symbol's copies would add up.
-        const haloTint = HALO_FRAGMENT;
-        this.haloFilter = new PIXI.Filter(null, haloTint, { tintColor: this.layer._haloColor, alpha: 1.0 });
-        this.hiddenHaloFilter = new PIXI.Filter(null, haloTint, { tintColor: this.layer._haloColor, alpha: 0.4 });
+        this.haloFilters.clear();
+        this.fadeFilters.clear();
+    }
+
+    /**
+     * The halo filter for one alpha. A halo is many copies of a symbol's art, overlapping: painted at
+     * full alpha, then made see-through as a whole, or the overlaps of a faint symbol's copies would add up.
+     */
+    haloFilterAt(alpha: number): any {
+        let filter = this.haloFilters.get(alpha);
+        if (!filter || filter.destroyed) {
+            filter = new PIXI.Filter(null, HALO_FRAGMENT, { tintColor: this.layer._haloColor, alpha });
+            this.haloFilters.set(alpha, filter);
+        }
+        filter.uniforms.tintColor = this.layer._haloColor;
+        return filter;
+    }
+
+    /** The filters that fade a display object as a whole to this alpha: one shared alpha filter. */
+    alphaFilters(alpha: number): any[] {
+        const key = Math.round(alpha * 1000) / 1000;
+        let filters = this.fadeFilters.get(key);
+        if (!filters || filters[0].destroyed) {
+            filters = [new PIXI.AlphaFilter(key)];
+            this.fadeFilters.set(key, filters);
+        }
+        return filters;
     }
 
     /** The canvas is going: the drawn and cached display objects, and the container they were drawn in. */
@@ -113,6 +137,8 @@ export class MapRenderer {
         // Asked for again through the loader on the next draw, which may have freed them meanwhile.
         this.imageTextures.clear();
         this.tintFilters.clear();
+        this.haloFilters.clear();
+        this.fadeFilters.clear();
     }
 
     /** Destroy the previous redraw's display objects. Shared textures (icons, render targets) and cached displays are kept. */
@@ -232,7 +258,7 @@ export class MapRenderer {
 
         // A group this user hides (the Layers window) is not drawn for them.
         const hidden = this.layer.groups.hidden;
-        const { layers, symbols } = this._buildDraw(obj => !hidden.includes(groupOf(obj)));
+        const { layers, symbols } = this._buildDraw(obj => !hidden.includes(groupOf(obj)), !highQuality);
         this._pruneDisplays();
         this.layer.routes.update();
 
@@ -259,14 +285,26 @@ export class MapRenderer {
      * Draw the objects `include` accepts into a fresh set of containers, in drawing order, each painted
      * by its filter: images, areas, areas over lines, lines and the symbols' footprints, and "symbols"
      * (halos, symbols in runs of one color, the selected ones, then labels). The caller renders and
-     * disposes of them.
+     * disposes of them. `lowQuality` (a drag's redraw) fades see-through objects without filters.
      */
-    _buildDraw(include: (obj: ObjectType) => boolean): { layers: any, symbols: any } {
+    _buildDraw(include: (obj: ObjectType) => boolean, lowQuality = false): { layers: any, symbols: any } {
         // Symbols, in drawing order, as runs of one color (null: the map's), each run a container painted
         // by its color's filter: a new run starts at each change of color, so a symbol brought to front
         // is drawn above the others whatever their colors.
         const runs: { color: string | null, container: any }[] = [];
+        // Halos by alpha: one container each, made see-through as a whole by its filter.
+        const halos = new Map<number, any>();
         const layers = {
+            lowQuality,
+            halo: (alpha: number) => {
+                const key = Math.round(alpha * 1000) / 1000;
+                let container = halos.get(key);
+                if (!container) {
+                    container = new PIXI.Container();
+                    halos.set(key, container);
+                }
+                return container;
+            },
             tinted: (color: string | null) => {
                 const last = runs[runs.length - 1];
                 if (last && last.color === color) return last.container;
@@ -279,8 +317,6 @@ export class MapRenderer {
             overAreas: new PIXI.Container(),
             lines: new PIXI.Container(),
             footprints: new PIXI.Container(),
-            halos: new PIXI.Container(),
-            hiddenHalos: new PIXI.Container(),
             symbols: new PIXI.Container(),
             selectedSymbols: new PIXI.Container(),
             labels: new PIXI.Container()
@@ -297,13 +333,14 @@ export class MapRenderer {
         layers.symbols.filters = [this.symbolFilter];
         layers.selectedSymbols.filters = [this.selectedSymbolFilter];
         for (const { color, container } of runs) container.filters = [color ? this.tintFilter(color) : this.symbolFilter];
-        this.haloFilter.uniforms.tintColor = this.layer._haloColor;
-        this.hiddenHaloFilter.uniforms.tintColor = this.layer._haloColor;
-        if (layers.halos.children.length) layers.halos.filters = [this.haloFilter];
-        if (layers.hiddenHalos.children.length) layers.hiddenHalos.filters = [this.hiddenHaloFilter];
+        // The most opaque halos first, as revealed ones were drawn before hidden ones.
+        const haloContainers = [...halos].sort((a, b) => b[0] - a[0]).map(([alpha, container]) => {
+            container.filters = [this.haloFilterAt(alpha)];
+            return container;
+        });
         // What is rendered as "symbols": the halos, both tints, then the labels above them.
         const symbols = new PIXI.Container();
-        symbols.addChild(layers.halos, layers.hiddenHalos, layers.symbols, ...runs.map(r => r.container), layers.selectedSymbols, layers.labels);
+        symbols.addChild(...haloContainers, layers.symbols, ...runs.map(r => r.container), layers.selectedSymbols, layers.labels);
         return { layers, symbols };
     }
 
@@ -337,10 +374,11 @@ export class MapRenderer {
 
     /**
      * A symbol's halo: its art stamped in rings of copies around it, and its footprint, where it has
-     * one, filling its gaps; under every symbol, and painted in the halo color as a whole.
+     * one, filling its gaps; under every symbol, and painted in the halo color as a whole, at `alpha`
+     * (the symbol's own).
      */
-    stampHalo(layers: any, icon: any, footprint: any, x: number, y: number, scale: number, rotation: number, revealed: boolean) {
-        const target = revealed ? layers.halos : layers.hiddenHalos;
+    stampHalo(layers: any, icon: any, footprint: any, x: number, y: number, scale: number, rotation: number, alpha: number) {
+        const target = layers.halo?.(alpha);
         if (!target || !icon) return;
         const L = this.layer.constructor as typeof MapLayer;
         const stamps: [any, Vec2][] = L._haloOffsets(L.haloWidth).map(offset => [icon, offset]);

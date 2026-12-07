@@ -715,8 +715,13 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
     }
 
     /** stampHalo in render/map-renderer.ts. */
-    stampHalo(layers: any, icon: any, footprint: any, x: number, y: number, scale: number, rotation: number, revealed: boolean) {
-        this.renderer.stampHalo(layers, icon, footprint, x, y, scale, rotation, revealed);
+    stampHalo(layers: any, icon: any, footprint: any, x: number, y: number, scale: number, rotation: number, alpha: number) {
+        this.renderer.stampHalo(layers, icon, footprint, x, y, scale, rotation, alpha);
+    }
+
+    /** alphaFilters in render/map-renderer.ts. */
+    alphaFilters(alpha: number): any[] {
+        return this.renderer.alphaFilters(alpha);
     }
 
     /** The offsets of a halo's copies: rings at half and full width, so that thin art is covered between them. */

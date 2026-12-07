@@ -101,6 +101,10 @@ export class Text extends ObjectType {
         return true;
     }
 
+    get opacityable(): boolean {
+        return true;
+    }
+
     /** From the label's own frame to the anchor's: turned in place, put at its offset, along the line. */
     get _transform(): any {
         return new PIXI.Matrix()
@@ -225,7 +229,7 @@ export class Text extends ObjectType {
         // The sprite is the layer's, kept across redraws while the label looks the same: rasterising
         // every label on every mouse move of a drag was most of a big map's redraw.
         const text = Text.cachedText(this.id, this.text, this._pixiOptions);
-        text.alpha = this.shownRevealed ? 1.0 : 0.4;
+        text.alpha = this._alpha(0.4);
 
         const [offset, orientation] = this._transformedProperties;
         text.x = pt[0] + offset[0];

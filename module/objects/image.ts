@@ -37,6 +37,10 @@ export class MapImage extends ObjectType {
         this.rect = rect;
     }
 
+    get opacityable(): boolean {
+        return true;
+    }
+
     deserialize(data: ImageData, objectMap: ObjectIdMapping) {
         super.deserialize(data, objectMap);
         const rect = Array.isArray(data.rect) && data.rect.length === 4 && data.rect.every(Number.isFinite) ? data.rect : [0, 0, 0, 0];
@@ -105,7 +109,7 @@ export class MapImage extends ObjectType {
                 .moveTo(x + w, y).lineTo(x, y + h);
         }
         if (display) {
-            display.alpha = this.shownRevealed ? 1.0 : 0.4;
+            display.alpha = this._alpha(0.4);
             layers.images?.addChild(display);
             this.sprite = display;
         }

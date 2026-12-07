@@ -179,7 +179,7 @@ export class SelectTool extends Tool {
                         this.setRevealed(true, false);
                     }
                 }
-            }, [this._sizeOption(), this._scaleOption(), this._opacityOption(), this._rotationOption()].filter(o => o), lookOption(this.layer, this.layer.selection), colorOption(this.layer, this.layer.selection), this._zoneOption(single));
+            }, [this._sizeOption(), this._scaleOption(), this._objectOpacityOption(), this._opacityOption(), this._rotationOption()].filter(o => o), lookOption(this.layer, this.layer.selection), colorOption(this.layer, this.layer.selection), this._zoneOption(single));
             menu.render({ force: true, position: { left: screenCoords.x, top: screenCoords.y } });
             this.menu = menu;
             this.menuAt = { x: screenCoords.x, y: screenCoords.y };
@@ -269,6 +269,42 @@ export class SelectTool extends Tool {
                 if (!Number.isFinite(f) || f <= 0 || f === factor) return;
                 factor = f;
                 areas.forEach(a => a.scale(f, start.get(a)));
+                dirty = true;
+                this.layer.redraw();
+            },
+            commit: () => {
+                if (!dirty) return;
+                dirty = false;
+                this.layer.registerHistory();
+            }
+        };
+    }
+
+    /**
+     * The menu's opacity slider, for a selection with symbols, waypoints, lines, labels or images: how
+     * opaque each is drawn, full saved as null (a double-click puts them all back to full). Areas keep
+     * their own fill slider. Recorded once, like the size slider.
+     */
+    _objectOpacityOption(): SizeOption | undefined {
+        const objects = this.layer.selection.filter(o => o.opacityable);
+        if (!objects.length) return undefined;
+        let dirty = false;
+        return {
+            name: 'objectOpacity',
+            label: 'pczm.menu.objectOpacity',
+            icon: 'fa-circle-half-stroke',
+            min: 0.05, max: 1, step: 0.05,
+            reset: 1,
+            value: objects[0].opacity ?? 1,
+            input: (value: number) => {
+                const next = ObjectType.opacityOf(value);
+                let changed = false;
+                for (const o of objects) {
+                    if (o.opacity === next) continue;
+                    o.opacity = next;
+                    changed = true;
+                }
+                if (!changed) return;
                 dirty = true;
                 this.layer.redraw();
             },

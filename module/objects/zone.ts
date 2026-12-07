@@ -156,7 +156,8 @@ export class Zone extends Area {
         // Wrapped to the widest line that stays clear of the edges at the name's place, with a floor
         // so a thin zone's name still reads.
         const width = Math.round(Math.max(160, distance * 1.8));
-        const alpha = this.shownRevealed ? 1.0 : 0.4;
+        // Faded with the outline: a fainter fill than the pattern's own fades the name and tags too.
+        const alpha = this._alpha(0.4);
         const name = this.name ? this._text(`${this.id}:name`, this.name, this._textOptions(1, width)) : undefined;
         // A tag's own spaces do not break: the line wraps between tags only.
         const tagLine = this.tags.map(t => t.replace(/ /g, " ")).join(" · ");

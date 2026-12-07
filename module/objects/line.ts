@@ -59,6 +59,10 @@ export class Line extends ObjectType {
         return true;
     }
 
+    get opacityable(): boolean {
+        return true;
+    }
+
     /** How far from the line's middle a click selects it: the style's tolerance, grown with the line. */
     get selectTolerance(): number {
         return (CONFIG.pczm.lineStyles[this.style]?.selectTolerance ?? 5) * this.size;
@@ -119,7 +123,8 @@ export class Line extends ObjectType {
     }
 
     _place(layers: ObjectDrawLayers, gfx: any) {
-        gfx.alpha = this.shownRevealed ? 1.0 : this.hiddenAlpha;
+        // Faded as a whole, so where its strokes cross (a barrier's ticks) it is no darker.
+        this._fadeWhole(gfx, this.hiddenAlpha, layers);
         layers.lines?.addChild(gfx);
     }
 

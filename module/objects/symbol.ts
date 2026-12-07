@@ -54,6 +54,10 @@ export class Symbol extends ObjectType {
         return true;
     }
 
+    get opacityable(): boolean {
+        return true;
+    }
+
     get serialized(): SymbolData {
         return { ...super.serialized, ...{
             point: this.point.serialized,
@@ -114,10 +118,11 @@ export class Symbol extends ObjectType {
             sprite.y = pt[1];
             sprite.rotation = this.orientation;
             sprite.scale = { x: scale, y: scale };
-            sprite.alpha = this.shownRevealed ? 1.0 : 0.4;
+            const alpha = this._alpha(0.4);
+            sprite.alpha = alpha;
 
             if (canvas.pczm.halo) {
-                canvas.pczm.stampHalo(layers, icon, footprint, pt[0], pt[1], scale, this.orientation, this.shownRevealed);
+                canvas.pczm.stampHalo(layers, icon, footprint, pt[0], pt[1], scale, this.orientation, alpha);
             }
 
             // Tinted by the container it goes in: the selection color, its own, or the map's.
@@ -133,6 +138,8 @@ export class Symbol extends ObjectType {
                 sprite.scale = { x: scale, y: scale };
                 sprite.rotation = this.orientation;
                 
+                // A see-through symbol cuts the lines under it only as much: a faint one lets them show.
+                sprite.alpha = this.alphaShown;
                 layers.footprints?.addChild(sprite);
             }
         }

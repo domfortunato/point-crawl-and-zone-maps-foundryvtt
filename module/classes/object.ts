@@ -8,6 +8,11 @@ export interface ObjectData {
     isRevealed: boolean;
     /** A color of its own (#rrggbb); null or absent: the scene's content color. */
     color?: string | null;
+    /**
+     * How opaque it is drawn, 0.05 to 1 in 5% steps; null or absent: fully (symbols, waypoints, lines,
+     * labels and images). An area's is its fill's, and null there is its pattern's own.
+     */
+    opacity?: number | null;
     /** Drawing order, lowest first; set once when the object is made. */
     sort?: number;
 }
@@ -18,9 +23,11 @@ export interface ObjectDrawLayers {
     areas?: any;
     lines?: any;
     footprints?: any;
-    // Halos behind revealed and hidden symbols, each painted in the halo color as a whole.
-    halos?: any;
-    hiddenHalos?: any;
+    /**
+     * The container for halos drawn at this alpha, behind every symbol: painted in the halo color and
+     * made see-through as a whole, so the overlapping copies of one halo never add up.
+     */
+    halo?: (alpha: number) => any;
     // Symbols in the map color and in the selection color: each container is tinted as a whole.
     symbols?: any;
     selectedSymbols?: any;
@@ -29,6 +36,8 @@ export interface ObjectDrawLayers {
     /** The container for the next symbol in drawing order, in its own color or (null) the map's: runs of one color, each tinted as a whole. */
     tinted?: (color: string | null) => any;
     labels?: any;
+    /** A quick redraw (a drag's): see-through objects are drawn with plain alpha, without filters. */
+    lowQuality?: boolean;
 }
 
 export type ObjectIdMapping = Record<string, ObjectType>;
@@ -55,6 +64,8 @@ export class ObjectType {
     sort = 0;
     /** A color of its own (#rrggbb), or null for the scene's content color. */
     color: string | null = null;
+    /** How opaque it is drawn (the right-click menu's Opacity), or null for fully; an area's fill opacity. */
+    opacity: number | null = null;
 
     /** Whether this type takes a color of its own (lines, symbols, waypoints, areas, labels; not images). */
     get colorable(): boolean {
@@ -64,6 +75,56 @@ export class ObjectType {
     /** A saved color, or null when there is none or it is not a #rrggbb color. */
     static colorOf(value: any): string | null {
         return typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value) ? value.toLowerCase() : null;
+    }
+
+    /** Whether the menu's Opacity applies to this type (symbols, waypoints, lines, labels, images; not areas). */
+    get opacityable(): boolean {
+        return false;
+    }
+
+    /** An opacity in steps of 5%, from 5% to 100%; anything unreadable is null. */
+    static clampOpacity(value: any): number | null {
+        const n = Number(value);
+        if (value == null || value === "" || !Number.isFinite(n)) return null;
+        return Math.min(Math.max(Math.round(n * 20) / 20, 0.05), 1);
+    }
+
+    /** An object's saved opacity: clamped, and null when it is full. */
+    static opacityOf(value: any): number | null {
+        const v = ObjectType.clampOpacity(value);
+        return v === 1 ? null : v;
+    }
+
+    /** The least a hidden object is drawn at for the Gamemaster, however faint its opacity. */
+    static HIDDEN_FLOOR = 0.1;
+
+    /** How opaque it is drawn when revealed. */
+    get alphaShown(): number {
+        return this.opacity ?? 1;
+    }
+
+    /**
+     * Its alpha as drawn: its opacity, times `hidden` (how much its kind is dimmed) while hidden, but
+     * never below the hidden floor, so the Gamemaster can still find a faint hidden object.
+     */
+    _alpha(hidden: number): number {
+        const a = this.alphaShown;
+        return this.shownRevealed ? a : Math.max(a * hidden, Math.min(ObjectType.HIDDEN_FLOOR, hidden));
+    }
+
+    /**
+     * Fade a display object of overlapping strokes (a line, an outline) as a whole: the hidden dimming
+     * as its alpha, as before, and its opacity through a shared alpha filter, so where its strokes cross
+     * it is no darker. A quick redraw uses plain alpha. Always assigned: line graphics are kept across
+     * redraws.
+     */
+    _fadeWhole(display: any, hidden: number, layers: ObjectDrawLayers) {
+        const dim = this.shownRevealed ? 1 : hidden;
+        const alpha = this._alpha(hidden);
+        const rest = alpha / dim;
+        const filtered = rest < 0.999 && !layers.lowQuality;
+        display.alpha = filtered ? dim : alpha;
+        display.filters = filtered ? canvas.pczm.alphaFilters(rest) : null;
     }
 
     constructor(id?: string) {
@@ -104,6 +165,7 @@ export class ObjectType {
         this.isRevealed = data.isRevealed;
         this.sort = data.sort ?? this.sort;
         this.color = this.colorable ? ObjectType.colorOf(data.color) : null;
+        if (this.opacityable) this.opacity = ObjectType.opacityOf(data.opacity);
     }
 
     /**
@@ -136,7 +198,9 @@ export class ObjectType {
             isRevealed: this.isRevealed,
             sort: this.sort,
             // Null when it follows the scene's color: a save merges each object into the saved one.
-            ...(this.colorable ? { color: this.color } : {})
+            ...(this.colorable ? { color: this.color } : {}),
+            // Null when full (or an area's pattern's own), for the same reason.
+            opacity: this.opacity
         };
     }
 
