@@ -254,8 +254,10 @@ try {
     await page.mouse.move(bs.x, bs.y + 100, { steps: 6 })
     await page.mouse.up()
     const heldSave = await until(page, () => window.__pczmHeld.length > 0, null, { timeout: 5000 }).catch(() => false)
-    const s0 = await screenAt(page, await at(page, 0.15, 0.75))
-    const s1 = await screenAt(page, await at(page, 0.25, 0.85))
+    // On empty map beside the symbol, where the canvas is on screen: off it, the pointer leaving the
+    // canvas cancels the drag.
+    const s0 = await screenAt(page, { x: D3.x - 250, y: D3.y + 150 })
+    const s1 = await screenAt(page, { x: D3.x - 150, y: D3.y + 210 })
     await page.mouse.move(s0.x, s0.y)
     await page.mouse.down()
     await page.mouse.move((s0.x + s1.x) / 2, (s0.y + s1.y) / 2, { steps: 6 })
