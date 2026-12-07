@@ -69,8 +69,9 @@ const shapeOf = (page, cells) => page.evaluate((cells) => {
   const g = canvas.grid
   const cube = (o) => g.isHexagonal ? g.offsetToCube(o) : { q: o.j, r: o.i }
   const list = cells.map(([i, j]) => cube({ i, j }))
-  const first = list[0]
-  return JSON.stringify(list.map(q => [q.q - first.q, q.r - first.r]).sort((a, b) => a[0] - b[0] || a[1] - b[1]))
+  // From the lowest q and r, which a move cannot change (the first cell in [i, j] order can change on a hex grid).
+  const q0 = Math.min(...list.map(c => c.q)), r0 = Math.min(...list.map(c => c.r))
+  return JSON.stringify(list.map(c => [c.q - q0, c.r - r0]).sort((a, b) => a[0] - b[0] || a[1] - b[1]))
 }, cells)
 const drawnOn = (page, id) => page.evaluate((id) => {
   const o = canvas.pczm.objects.find(o => o.id === id)
