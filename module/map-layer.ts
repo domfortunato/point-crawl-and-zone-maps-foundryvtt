@@ -26,6 +26,8 @@ import { MODULE_ID } from "./constants.js";
 import type { LayerData, MapSettings } from "./map-data.js";
 import { DEFAULT_COLOR, announceChanges, buildObjects, colorOf, compareSort, deletion, flagUpdate, haloColorOf, isLight, isObjectEntry, onPreUpdateScene, readFlag, settingsOf, strayDeletions } from "./map-data.js";
 import { readSnapshot, sameGrid, snapshotOf } from "./helpers/grid-cells.js";
+import { MapAccess } from "./classes/access.js";
+import { MapRelay } from "./classes/relay.js";
 
 const { layers } = foundry.canvas;
 
@@ -147,6 +149,7 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
      * Ctrl+Z takes back the edit before it, and the picture is not part of the next edit.
      */
     async applyTheme(id: string) {
+        if (!game.user.isGM) return;
         const theme = CONFIG.pczm.themes?.[id];
         if (!theme) return;
         // An edit still waiting to be recorded (a slide) is recorded first, apart from the theme.
@@ -287,11 +290,16 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
         // after), less what it has saved since (store._mergeRemote), and those not made by the layer
         // (the API's while the map was not loaded, a macro's).
         Hooks.on("updateScene", (obj, updates, options, userId) => {
-            if (updates.flags?.[MODULE_ID]) MapLayer._announceChanges(obj, updates.flags[MODULE_ID], userId, options);
+            // A player's save, made by a Gamemaster's client (classes/relay.ts): theirs, told from their read.
+            const relay = options?.pczmRelay;
+            if (relay) MapRelay.noteApplied(relay.session, relay.seq);
+            const ownRelay = relay?.session === MapRelay.session;
+            if (ownRelay) MapRelay.echo(relay.seq);
+            if (updates.flags?.[MODULE_ID]) MapLayer._announceChanges(obj, updates.flags[MODULE_ID], relay?.userId ?? userId, options);
             const grid = updates.grid;
             if (grid && ("type" in grid || "size" in grid) && userId === game.user.id) MapLayer._noticeGridChange(obj);
-            const own = userId === game.user.id && options?.pczmGeneration !== undefined;
-            const shown = own && options.pczmGeneration === this.store.generation;
+            const own = ownRelay || (userId === game.user.id && options?.pczmGeneration !== undefined);
+            const shown = own && (ownRelay ? relay.generation : options.pczmGeneration) === this.store.generation;
             if (obj === canvas.scene && updates.flags?.[MODULE_ID] && !shown) this._mergeRemote(updates.flags[MODULE_ID], own);
         });
 
@@ -500,7 +508,8 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
     }
 
     addObject(obj: ObjectType) {
-        obj.isRevealed = this.revealNewObjects;
+        // A player's drawings are always revealed: hiding is the Gamemaster's.
+        obj.isRevealed = game.user.isGM ? this.revealNewObjects : true;
         // Drawn above everything already there; kept for good, so other objects never shift.
         obj.sort = this.objects.reduce((m, o) => Math.max(m, o.sort ?? 0), 0) + 1;
         this.objects.push(obj);
@@ -557,6 +566,8 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
         this._beforeOwnEdit();
         const sort = this.objects.reduce((m, o) => Math.max(m, o.sort ?? 0), 0) + 1;
         const pasted = MapClipboard.place(objects, { ...where, sort });
+        // A player pastes revealed objects, without document links (both the Gamemaster's).
+        if (!game.user.isGM) for (const o of pasted) Object.assign(o, { isRevealed: true }, "link" in o ? { link: null } : {});
         const data = structuredClone(this.serialized);
         data.objects.push(...pasted);
         const ids = new Set(pasted.map(o => o.id));
@@ -695,7 +706,7 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
 
     getSnapPoint(pt: Vec2, types: SnapType[], exclude?: ObjectType[]): SnapPoint {
         let snaps = this.objects
-            .filter(obj => !exclude || !exclude.includes(obj))
+            .filter(obj => (!exclude || !exclude.includes(obj)) && (game.user.isGM || obj.isRevealed))
             .flatMap(obj => obj.getSnapPoints(pt, types));
         if (snaps.find(s => s.type === SnapType.symbol)) {
             snaps = snaps.filter(s => s.type === SnapType.symbol);
@@ -929,7 +940,12 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
     }
 
     static prepareSceneControls(): any {
-        if (game.user.isGM) {
+        // A Gamemaster, or a player picked in the editors setting while a Gamemaster is online (classes/access.ts).
+        if (MapAccess.toolsAvailable()) {
+            const gm = game.user.isGM;
+            const tools = toolControls();
+            // The image tool picks files: only for those who may browse them.
+            if (!gm && !game.user.hasPermission("FILES_BROWSE")) delete tools.drawImage;
             return {
                 name: "pczm",
                 // After core's controls (0 to 8 in v14). Unset, core's sort compared against
@@ -946,13 +962,13 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
                     }
                 },
                 tools: {
-                    ...toolControls(),
+                    ...tools,
                     clearObjects: {
                         order: 10,
                         name: "clearObjects",
                         title: "pczm.tools.trash",
                         icon: "fas fa-trash",
-                        visible: true,
+                        visible: gm,
                         button: true,
                         onChange: async () => {
                             const scene = canvas.scene;
@@ -978,6 +994,7 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
                         name: "newObjectsRevealed",
                         title: "pczm.tools.newObjectsRevealed",
                         icon: "fas fa-eye",
+                        visible: gm,
                         toggle: true,
                         // Live state: the controls are rebuilt on every canvas draw.
                         active: canvas.pczm?.revealNewObjects ?? true,
@@ -1016,7 +1033,7 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
                         name: "pczmExport",
                         title: "pczm.tools.export",
                         icon: "fas fa-file-export",
-                        visible: game.user.isGM,
+                        visible: gm,
                         button: true,
                         onChange: () => {
                             ExportApp.activate();
@@ -1027,7 +1044,7 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
                         name: "pczmSettings",
                         title: "pczm.tools.settings",
                         icon: "fas fa-cog",
-                        visible: true,
+                        visible: gm,
                         button: true,
                         onChange: () => {
                             ScenePropertiesApp.activate();

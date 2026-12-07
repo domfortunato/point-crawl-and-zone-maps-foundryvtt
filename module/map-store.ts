@@ -4,6 +4,7 @@ import { ScenePropertiesApp } from "./apps/scene-properties.js";
 import { FLAG_MAP, FLAG_OBJECTS } from "./constants.js";
 import type { LayerData } from "./map-data.js";
 import { buildObjects, colorOf, flagUpdate, haloColorOf, isOperator, readFlag, settingsOf, strayDeletions } from "./map-data.js";
+import { MapRelay, RelayFailed } from "./classes/relay.js";
 
 /** One object an edit touched: what it was (null: the edit made it) and where it stood. */
 export interface ObjectChange {
@@ -113,8 +114,11 @@ export class MapStore {
 
     /** The objects that differ between two states, each with what it was in the first. */
     _diff(from: LayerData | undefined, to: LayerData): HistoryEntry {
-        const before = new Map((from?.objects ?? []).map((o, index) => [o.id, { o, index }]));
-        const after = new Map(to.objects.map(o => [o.id, o]));
+        // A player's record leaves out what is hidden on either side: hiding and revealing are the
+        // Gamemaster's, and a player's saves may not touch a hidden object.
+        const hidden = new Set(game.user.isGM ? [] : [...(from?.objects ?? []), ...to.objects].filter(o => o.isRevealed !== true).map(o => o.id));
+        const before = new Map((from?.objects ?? []).map((o, index): [string, { o: ObjectData, index: number }] => [o.id, { o, index }]).filter(([id]) => !hidden.has(id)));
+        const after = new Map(to.objects.filter(o => !hidden.has(o.id)).map(o => [o.id, o]));
         const changes: ObjectChange[] = [];
         for (const [id, { o, index }] of before) {
             const now = after.get(id);
@@ -167,6 +171,8 @@ export class MapStore {
         const objects = data.objects.flatMap(o => {
             const change = pending.get(o.id);
             if (!change) return [o];
+            // A player's undo leaves alone what has been hidden since.
+            if (!game.user.isGM && !o.isRevealed) { pending.delete(o.id); return [o]; }
             pending.delete(o.id);
             return change.before ? [change.before] : [];
         });
@@ -239,6 +245,17 @@ export class MapStore {
         this.pendingSaves++;
         const run = async () => {
             try {
+                // A player's save, through a Gamemaster's client: what it refused is put back as the Scene holds it.
+                if (MapRelay.mustRelay(scene)) {
+                    if (!changed) return;
+                    const { refused, echoed } = await MapRelay.send(scene, changed, generation);
+                    if (scene !== canvas.scene) return;
+                    // Not what this client has saved since: that save is answered on its own.
+                    if (refused.length) this._mergeRemote({ objects: Object.fromEntries(refused.map(id => [id, true])) }, false, count);
+                    // A save the Scene does not show yet is not compared with it: it would be taken back.
+                    if (echoed && this.pendingSaves === 1) this._takeSavedVersions(changed);
+                    return;
+                }
                 const update = { ...(changed ?? {}), ...strayDeletions(scene) };
                 if (!Object.keys(update).length) return;
                 // render: false keeps the Scene's open windows (its config, half filled in) as they are;
@@ -248,10 +265,13 @@ export class MapStore {
                 if (this.pendingSaves === 1 && scene === canvas.scene) this._takeSavedVersions(update);
             } catch (err) {
                 // The edit never reached the Scene: show the map as the Scene holds it.
-                if (err instanceof SaveRefused) console.warn(err.message);
-                else console.error(err);
-                // Logged above (a warning when another package refused it): the notice is for the user.
-                ui.notifications.error(game.i18n.localize("pczm.error.saveFailed"), { console: false });
+                if (err instanceof RelayFailed) ui.notifications.warn(err.message, { localize: true });
+                else {
+                    if (err instanceof SaveRefused) console.warn(err.message);
+                    else console.error(err);
+                    // Logged above (a warning when another package refused it): the notice is for the user.
+                    ui.notifications.error(game.i18n.localize("pczm.error.saveFailed"), { console: false });
+                }
                 if (scene === canvas.scene) {
                     this.fetchData();
                     this.layer.redraw();

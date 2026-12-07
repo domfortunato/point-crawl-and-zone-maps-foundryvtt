@@ -5,6 +5,8 @@ import { GuideMenu } from "./apps/guide.js";
 import { MODULE_ID } from "./constants.js";
 import { pczmConfig, registerFonts } from "./config.js";
 import { keybindingSpecs } from "./tools/registry.js";
+import { MapAccess } from "./classes/access.js";
+import { MapRelay, SAVE_QUERY } from "./classes/relay.js";
 
 Hooks.on("init", () => {
     CONFIG.Canvas.layers.pczm = { group: "primary", layerClass: MapLayer };
@@ -35,6 +37,10 @@ Hooks.on("init", () => {
         onChange: () => canvas.pczm?.groupsChanged()
     });
     Hooks.on("preUpdateScene", MapLayer.onPreUpdateScene);
+    // The players who may draw (classes/access.ts), and their saves through a Gamemaster's client (classes/relay.ts).
+    MapAccess.register();
+    CONFIG.queries[SAVE_QUERY] = (data: any, context: any) => MapRelay.handle(data, context);
+    Hooks.on("userConnected", (user: any) => { if (user?.isGM) MapAccess.changed(); });
     // The guide (apps/guide.ts), from Configure Settings as well as the tools' Guide button.
     game.settings.registerMenu(MODULE_ID, "guide", {
         name: "pczm.guide.menuName",

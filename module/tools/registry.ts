@@ -58,9 +58,10 @@ export const NUDGES: [string, string, [number, number]][] = [
 
 /**
  * The module's keybindings as [action, data] pairs, in registration order (which is the order
- * Configure Controls lists them in). Every keybinding is restricted: each is a Gamemaster's action,
- * and players have no Point Crawl and Zone Maps control. A fresh array of fresh data objects on
- * every call, since core keeps and changes each data object it registers.
+ * Configure Controls lists them in). Every keybinding is open to players, since those the Gamemaster
+ * picks may draw (classes/access.ts), except R and H: revealing and hiding are the Gamemaster's. A
+ * fresh array of fresh data objects on every call, since core keeps and changes each data object it
+ * registers.
  */
 export function keybindingSpecs(): [string, any][] {
     const selectTool = (tool: string) => {
@@ -78,8 +79,8 @@ export function keybindingSpecs(): [string, any][] {
     // A binding with one default key. A `held` one takes the key's repeats too, and on this layer
     // consumes them without acting, so a held key acts once. Core gives a binding no repeats unless it
     // asks for them, and passes them on to the next: core's movement, on A, S, W and D.
-    const simple = (action: string, key: string, onDown: () => any, held = false): [string, any] => [action, {
-        restricted: true,
+    const simple = (action: string, key: string, onDown: () => any, held = false, restricted = false): [string, any] => [action, {
+        restricted,
         name: `pczm.keybindings.${action}`,
         editable: [
             { key }
@@ -90,7 +91,7 @@ export function keybindingSpecs(): [string, any][] {
     }];
     return [
         ...TOOLS.map(t => simple(t.action, t.key, () => selectTool(t.name), true)),
-        ...HOTKEYS_BEFORE_FINISH.map(([action, key, hotkey]) => simple(action, key, () => sendHotkey(hotkey), true)),
+        ...HOTKEYS_BEFORE_FINISH.map(([action, key, hotkey]) => simple(action, key, () => sendHotkey(hotkey), true, hotkey === ToolHotkey.reveal || hotkey === ToolHotkey.hide)),
         simple("finishArea", "Enter", () => {
             // Only while an area or a zone is being drawn corner by corner: Enter goes on to everything else otherwise.
             const tool = canvas.pczm?.active && ["drawArea", "drawZone"].includes(game.activeTool) ? canvas.pczm.tools[game.activeTool] : null;
@@ -108,7 +109,7 @@ export function keybindingSpecs(): [string, any][] {
             return true;
         }),
         ["undo", {
-            restricted: true,
+            restricted: false,
             name: "KEYBINDINGS.Undo",
             uneditable: [
                 { key: "KeyZ", modifiers: ["Control"] }
@@ -122,7 +123,7 @@ export function keybindingSpecs(): [string, any][] {
             precedence: CONST.KEYBINDING_PRECEDENCE.PRIORITY
         }],
         ...NUDGES.map(([action, key, [dx, dy]]): [string, any] => [action, {
-            restricted: true,
+            restricted: false,
             name: `pczm.keybindings.${action}`,
             editable: [{ key }, { key, modifiers: ["Shift"] }],
             repeat: true,
@@ -135,7 +136,7 @@ export function keybindingSpecs(): [string, any][] {
         }]),
         // Core has no redo. Ctrl+Y and Ctrl+Shift+Z, as most editors (Control is Cmd on a Mac).
         ["redo", {
-            restricted: true,
+            restricted: false,
             name: "pczm.keybindings.redo",
             uneditable: [
                 { key: "KeyY", modifiers: ["Control"] },

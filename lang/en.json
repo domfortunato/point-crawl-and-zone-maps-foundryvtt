@@ -50,6 +50,7 @@
             "pixels": "{width} × {height} pixels",
             "tooBig": "That is bigger than this computer's graphics card can draw: choose a smaller size or area.",
             "notDrawn": "The map is not drawn yet: wait for the Scene to load, then export again.",
+            "hiddenGM": "Only a Gamemaster can export hidden objects.",
             "nothing": "There is nothing to export: the area has no width or no height.",
             "failed": "The image could not be made.",
             "export": "Export",
@@ -139,6 +140,14 @@
             "mismatchOne": "A grid area or zone on this scene is still on the grid it was painted on. To put it on the new grid, select it and choose Fit to the scene's grid in its right-click menu.",
             "otherGrid": "This one is on another grid than the scene's. Choose Fit to the scene's grid in its right-click menu first.",
             "tooMany": "A grid area or zone holds at most {max} cells."
+        },
+        "access": {
+            "setting": "Players who may draw",
+            "settingHint": "These players get the map tools while a Gamemaster is online. They draw revealed objects and can change or delete what players can see. Hiding, revealing, document links, the scene settings, export and Delete all stay yours.",
+            "granted": "You can now draw on the map: its tools are in the scene controls.",
+            "lost": "The Gamemaster has taken away your map tools.",
+            "noGamemaster": "The map tools need a Gamemaster online to save your drawings. They come back when one joins.",
+            "notSaved": "Your last map change was not saved: the Gamemaster's client did not answer. The map now shows what the scene holds."
         },
         "error": {
             "cyclicConstraint": "Attempted to make a cyclic link. The point was not linked.",
