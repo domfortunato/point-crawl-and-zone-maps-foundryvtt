@@ -4,6 +4,7 @@
             <a class="pczm-style-select {{#if (eq styleName ../activeStyle)}}active{{/if}}" data-action="set-line-style" data-line-style="{{styleName}}" aria-label="{{#if style.label}}{{localize style.label}}{{else}}{{styleName}}{{/if}}" data-tooltip="{{#if style.label}}{{style.label}}{{else}}{{styleName}}{{/if}}"><img src="{{style.icon}}" alt="" /></a>
         {{/each}}
         <div class="spacer"></div>
+        <a class="pczm-style-select pczm-toggle {{#if grid}}active{{/if}} {{#unless gridAvailable}}disabled{{/unless}}" data-action="toggle-grid" aria-pressed="{{#if grid}}true{{else}}false{{/if}}" aria-disabled="{{#if gridAvailable}}false{{else}}true{{/if}}" aria-label="{{localize "pczm.ui.lineGrid"}}" data-tooltip="{{#if gridAvailable}}pczm.ui.lineGrid{{else}}pczm.ui.gridModeNone{{/if}}"><i class="fas fa-border-all" aria-hidden="true"></i></a>
         <a class="pczm-style-select pczm-freehand {{#if freehand}}active{{/if}}" data-action="toggle-freehand" aria-pressed="{{#if freehand}}true{{else}}false{{/if}}" aria-label="{{localize "pczm.ui.freehand"}}" data-tooltip="pczm.ui.freehand"><i class="fas fa-signature" aria-hidden="true"></i></a>
     </div>
 </div>

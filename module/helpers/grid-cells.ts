@@ -413,3 +413,67 @@ function signedArea(pts: Vec2[]): number {
     }
     return s / 2;
 }
+
+/** The quarter-cell lattice every corner of grid s lies on: a point's lattice coordinates, as a key. */
+export function latticeKey(s: GridSnapshot): (pt: Vec2) => string {
+    const g = gridFor(s);
+    const qx = g.sizeX / 4, qy = g.sizeY / 4;
+    return ([x, y]) => `${Math.round(x / qx)},${Math.round(y / qy)}`;
+}
+
+/** The corner of grid s nearest a point: one of the corners of the cell it is in. */
+export function nearestVertex(s: GridSnapshot, pt: Vec2): Vec2 {
+    const g = gridFor(s);
+    let best: Vec2 = [pt[0], pt[1]], d = Infinity;
+    for (const v of g.getVertices(g.getOffset({ x: pt[0], y: pt[1] }))) {
+        const dd = (v.x - pt[0]) ** 2 + (v.y - pt[1]) ** 2;
+        if (dd < d) { d = dd; best = [v.x, v.y]; }
+    }
+    return best;
+}
+
+/**
+ * The corners one edge from a corner of grid s: four on a square grid, three on a hex grid. Found from the
+ * cells around it (looked up a little way off it, between the edges' directions), each cell's corners
+ * either side of it.
+ */
+export function vertexNeighbours(s: GridSnapshot, v: Vec2): Vec2[] {
+    const g = gridFor(s), key = latticeKey(s), vk = key(v);
+    const eps = Math.min(g.sizeX, g.sizeY) / 8;
+    const cells = new Set<string>(), out = new Map<string, Vec2>();
+    for (let a = 0; a < 12; a++) {
+        const angle = (a + 0.5) * Math.PI / 6;
+        const o = g.getOffset({ x: v[0] + eps * Math.cos(angle), y: v[1] + eps * Math.sin(angle) });
+        const ck = cellKey(o.i, o.j);
+        if (cells.has(ck)) continue;
+        cells.add(ck);
+        const ring: Vec2[] = g.getVertices(o).map((p: any) => [p.x, p.y]);
+        const k = ring.findIndex(p => key(p) === vk);
+        if (k < 0) continue;
+        for (const n of [ring[(k + ring.length - 1) % ring.length], ring[(k + 1) % ring.length]]) out.set(key(n), n);
+    }
+    return [...out.values()];
+}
+
+/**
+ * The corners from one corner of grid s to another along its edges, the first left out: each step to the
+ * neighbour nearest the goal (on a square or a hex grid one is always nearer, until the goal). At most
+ * `max` steps.
+ */
+export function walkVertices(s: GridSnapshot, from: Vec2, to: Vec2, max = 256): Vec2[] {
+    const key = latticeKey(s), goal = key(to);
+    const d2 = (p: Vec2) => (p[0] - to[0]) ** 2 + (p[1] - to[1]) ** 2;
+    const out: Vec2[] = [];
+    let at = from;
+    for (let n = 0; n < max && key(at) !== goal; n++) {
+        let next: Vec2 | null = null, best = d2(at) - 1e-6;
+        for (const nb of vertexNeighbours(s, at)) {
+            const d = d2(nb);
+            if (d < best) { best = d; next = nb; }
+        }
+        if (!next) break;
+        out.push(next);
+        at = next;
+    }
+    return out;
+}
