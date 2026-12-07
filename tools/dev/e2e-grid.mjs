@@ -13,7 +13,8 @@
 //   toggle changes the selected object (one undo step) and the objects drawn next.
 // - A zone's name sits inside its cells (inside an L, in the larger of two parts); a click in a ring's
 //   hole does not pick it. The select tool moves it by whole cells (drag, arrow keys, on hex too, the
-//   shape kept); it has no scale slider, ] leaves it, the adjust tool shows no handles. Duplicate and
+//   shape kept); it has no scale slider, ] leaves it, the adjust tool shows no corner handles (a named
+//   zone's name has its own, dev:zonename). Duplicate and
 //   paste land on whole cells. It survives a reload, a player sees it, a hidden one is not drawn for them.
 // - The API builds both (cells, or points turned into cells) and refuses bad cells; tags work on a grid
 //   zone. A build that does not know the types keeps them byte-for-byte.
@@ -375,9 +376,13 @@ try {
   await select(gm, hallId)
   await gm.evaluate(() => canvas.pczm.tools.adjustObject?.updateIndicators?.())
   await gm.waitForTimeout(scaled(300))
-  const handles = await gm.evaluate(() => canvas.pczm.preview.children.length)
-  p.check(scaleSlider === 0 && outlineOption === 1 && key(afterGrow?.cells) === key(nudged?.cells) && handles === 0,
-    "a grid zone's menu has the outline choice and no scale slider; ] leaves its cells; the adjust tool shows no handles", { scaleSlider, outlineOption, afterGrow: afterGrow?.cells?.length, handles })
+  // Every handle the adjust tool shows on a grid object is a zone's name (index -1): none is a corner.
+  const handles = await gm.evaluate(() => {
+    const pts = (canvas.pczm.tools.adjustObject?.adjustmentPoints ?? []).filter(pt => pt.object?.isGrid)
+    return { corners: pts.filter(pt => pt.index !== -1).length, names: pts.filter(pt => pt.index === -1).length }
+  })
+  p.check(scaleSlider === 0 && outlineOption === 1 && key(afterGrow?.cells) === key(nudged?.cells) && handles.corners === 0,
+    "a grid zone's menu has the outline choice and no scale slider; ] leaves its cells; the adjust tool shows no corner handles", { scaleSlider, outlineOption, afterGrow: afterGrow?.cells?.length, handles })
 
   // G8: duplicate and paste land on whole cells.
   const dupBefore = await count(gm, 'gridZone')

@@ -161,7 +161,8 @@ try {
     return { copy: all.find(o => o.type === 'zone' && !ids.has(o.id)) ?? null, orig: all.find(o => o.id === id) ?? null }
   }, hall)
   const copyD = dup.copy && dup.orig ? sub(dup.copy.points[0], dup.orig.points[0]) : null
-  p.check(!!copyD && (copyD[0] || copyD[1]) && !!dup.copy?.namePoint && near(sub(dup.copy.namePoint, dup.orig.namePoint), copyD, 0.01),
+  // A paste rounds every point it moves to a whole pixel (MapClipboard.place), the name's too: within half a pixel.
+  p.check(!!copyD && (copyD[0] || copyD[1]) && !!dup.copy?.namePoint && near(sub(dup.copy.namePoint, dup.orig.namePoint), copyD, 0.5),
     "a duplicated zone's placed name moves with the copy", { copyD, copy: dup.copy?.namePoint, orig: dup.orig?.namePoint })
   if (dup.copy) await gm.evaluate(async ({ api, id }) => { await eval(api).delete(id) }, { api: API, id: dup.copy.id })
 
