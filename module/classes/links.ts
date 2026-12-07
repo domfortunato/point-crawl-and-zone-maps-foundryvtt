@@ -75,7 +75,7 @@ export class DocumentLinks {
     }
 
     static isZone(o: any): boolean {
-        return (o?.constructor as any)?.type === "zone";
+        return ["zone", "gridZone"].includes((o?.constructor as any)?.type);
     }
 
     /**

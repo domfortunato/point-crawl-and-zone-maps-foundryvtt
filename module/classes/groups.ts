@@ -5,6 +5,7 @@ import { LayersApp } from "../apps/layers.js";
 import { MapImage } from "../objects/image.js";
 import { Area } from "../objects/area.js";
 import { Zone } from "../objects/zone.js";
+import { GridArea, GridZone } from "../objects/grid-shape.js";
 import { Line } from "../objects/line.js";
 import { Symbol } from "../objects/symbol.js";
 import { Waypoint } from "../objects/waypoint.js";
@@ -17,7 +18,7 @@ import { Text } from "../objects/text.js";
 export const GROUPS = ["images", "areas", "zones", "lines", "symbols", "labels"];
 
 /** The map's own kinds by type string. */
-const KINDS = new Map<string, typeof ObjectType>([MapImage, Area, Zone, Line, Symbol, Waypoint, Text].map(C => [C.type, C]));
+const KINDS = new Map<string, typeof ObjectType>([MapImage, Area, Zone, GridArea, GridZone, Line, Symbol, Waypoint, Text].map(C => [C.type, C]));
 
 /**
  * An object's group: waypoints go with symbols; an unknown object has none. Found by the object's

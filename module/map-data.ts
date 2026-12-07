@@ -2,6 +2,7 @@ import { ObjectType } from "./classes/object.js";
 import type { ObjectData } from "./classes/object.js";
 import type { Vec2 } from "./dto.js";
 import { FLAG_MAP, FLAG_OBJECTS, MODULE_ID } from "./constants.js";
+import { readSnapshot, sameGrid, snapshotOf } from "./helpers/grid-cells.js";
 
 /*
  * The save format: a map as a Scene holds it, read, compared and turned into updates. Needs no
@@ -101,8 +102,13 @@ export function onPreUpdateScene(scene: any, changed: any, options: any) {
     if (![sx, sy, ox, oy].every(Number.isFinite) || (sx === 1 && sy === 1 && ox === 0 && oy === 0)) return;
 
     const move = ([x, y]: Vec2): Vec2 => [x * sx + ox, y * sy + oy];
+    const unmap = ([x, y]: Vec2): Vec2 => [(x - ox) / sx, (y - oy) / sy];
+    // Grid areas and zones: moved by whole cells when the Scene only moved on its grid; otherwise put
+    // on the Scene's new grid, covering the ground they covered.
+    const grid = snapshotOf(updated.grid);
     const objects = data.objects.map(o => {
         const cls = CONFIG.pczm.objectTypes[o?.type];
+        if (cls?.resampleData && grid && !(sx === 1 && sy === 1 && sameGrid(readSnapshot((o as any).grid), grid))) return cls.resampleData(o, grid, move, unmap);
         return cls ? cls.moveData(o, move) : o;
     });
     // Only the points move, and every object's keys stay the same, so a plain merge is exact.

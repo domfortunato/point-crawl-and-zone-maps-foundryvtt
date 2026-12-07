@@ -109,7 +109,7 @@ export function resizeObjects(layer: MapLayer, objects: ObjectType[], next: (siz
  * (shrinking by the inverse, so [ takes back ]), as one edit.
  */
 export function stepSizes(layer: MapLayer, delta: number) {
-    const areas = layer.selection.filter(o => o instanceof Area) as Area[];
+    const areas = layer.selection.filter(o => o instanceof Area && !o.isGrid) as Area[];
     areas.forEach(a => a.scale(delta > 0 ? 1.25 : 0.8));
     if (layer.resizeObjects(layer.selection, size => size + delta) || areas.length) {
         layer.registerHistory();

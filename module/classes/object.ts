@@ -257,6 +257,19 @@ export class ObjectType {
     getAdjustmentPoints(): AdjustmentPoint[] {
         return [];
     }
+
+    /**
+     * The points a move of it with the select tool takes: its adjustment points, or, for an object
+     * moved whole (a grid area or zone, by whole cells), one point standing for it.
+     */
+    getMovePoints(): AdjustmentPoint[] {
+        return this.getAdjustmentPoints();
+    }
+
+    /** Whether it is made of grid cells (a grid area or zone). */
+    get isGrid(): boolean {
+        return false;
+    }
     setAdjustmentPoint(index: number, point: ConstrainedPoint, isFinal: boolean): boolean {
         return true;
     }

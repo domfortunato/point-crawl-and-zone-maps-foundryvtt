@@ -2,6 +2,7 @@ import { Line } from "./objects/line.js";
 import { Symbol } from "./objects/symbol.js";
 import { Area } from "./objects/area.js";
 import { Zone } from "./objects/zone.js";
+import { GridArea, GridZone } from "./objects/grid-shape.js";
 import { Text } from "./objects/text.js";
 import { SolidLine } from "./objects/line-styles/solid-line.js";
 import { DashLine } from "./objects/line-styles/dash-line.js";
@@ -69,6 +70,8 @@ export function pczmConfig() {
             waypoint: Waypoint,
             area: Area,
             zone: Zone,
+            gridArea: GridArea,
+            gridZone: GridZone,
             text: Text,
             image: MapImage
         },

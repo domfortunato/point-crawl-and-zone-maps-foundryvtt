@@ -271,7 +271,7 @@ export class SelectTool extends Tool {
      * Recorded once, like the size slider.
      */
     _scaleOption(): SizeOption | undefined {
-        const areas = this.layer.selection.filter(o => o instanceof Area) as Area[];
+        const areas = this.layer.selection.filter(o => o instanceof Area && !o.isGrid) as Area[];
         if (!areas.length) return undefined;
         const live = this._live(areas);
         const start = new Map(areas.map(a => [a.id, a.points.map(pt => [...pt] as Vec2)]));

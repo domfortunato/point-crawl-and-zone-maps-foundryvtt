@@ -150,7 +150,7 @@ export class Zone extends Area {
         this.nameSprite = undefined;
         this.tagsSprite = undefined;
         super.draw(layers);
-        if (!this.isVisible || !this.points?.length || (!this.name && !this.tags.length)) return;
+        if (!this.isVisible || !this.hasShape || (!this.name && !this.tags.length)) return;
 
         const { point, distance } = this.pole;
         // Wrapped to the widest line that stays clear of the edges at the name's place, with a floor

@@ -25,6 +25,7 @@ import { MapClipboard } from "./classes/clipboard.js";
 import { MODULE_ID } from "./constants.js";
 import type { LayerData, MapSettings } from "./map-data.js";
 import { DEFAULT_COLOR, announceChanges, buildObjects, colorOf, compareSort, deletion, flagUpdate, haloColorOf, isLight, isObjectEntry, onPreUpdateScene, readFlag, settingsOf, strayDeletions } from "./map-data.js";
+import { readSnapshot, sameGrid, snapshotOf } from "./helpers/grid-cells.js";
 
 const { layers } = foundry.canvas;
 
@@ -287,6 +288,7 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
         // (the API's while the map was not loaded, a macro's).
         Hooks.on("updateScene", (obj, updates, options, userId) => {
             if (updates.flags?.[MODULE_ID]) MapLayer._announceChanges(obj, updates.flags[MODULE_ID], userId, options);
+            if ("grid" in updates && userId === game.user.id) MapLayer._noticeGridChange(obj);
             const own = userId === game.user.id && options?.pczmGeneration !== undefined;
             const shown = own && options.pczmGeneration === this.store.generation;
             if (obj === canvas.scene && updates.flags?.[MODULE_ID] && !shown) this._mergeRemote(updates.flags[MODULE_ID], own);
@@ -305,6 +307,16 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
             }
             ScenePropertiesApp.refresh();
         });
+    }
+
+    /**
+     * After a Scene's grid changed: when grid areas or zones on it are left on the grid they were painted
+     * on, tell the Gamemaster, and where to put them on the new one.
+     */
+    static _noticeGridChange(scene: any) {
+        const grid = snapshotOf(scene?.grid);
+        const off = (MapLayer.readFlag(scene)?.objects ?? []).filter(o => (o as any).grid && !sameGrid(readSnapshot((o as any).grid), grid));
+        if (off.length) ui.notifications.warn("pczm.grid.mismatch", { localize: true, format: { count: String(off.length) } });
     }
 
     /** onPreUpdateScene in map-data.ts. */

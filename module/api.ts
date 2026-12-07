@@ -5,6 +5,7 @@ import { MapLayer } from "./map-layer.js";
 import { findRoute } from "./classes/routes.js";
 import { Area } from "./objects/area.js";
 import { Zone } from "./objects/zone.js";
+import { MAX_CELLS, cellAt, normalizeCells, readSnapshot, snapshotOf } from "./helpers/grid-cells.js";
 
 /** Where an edit or a read applies: a Scene document or its id. The viewed Scene when left out. */
 interface SceneOption {
@@ -41,6 +42,9 @@ interface Common {
  * Only a user who may update the Scene (a Gamemaster) can edit it; anything else is refused before
  * anything is saved.
  */
+/** The types that are zones: a name and tags. */
+const ZONE_TYPES = ["zone", "gridZone"];
+
 export class MapApi {
     // ---- reading
 
@@ -155,7 +159,7 @@ export class MapApi {
         let changed = false;
         await this._edit(options, (objects) => objects.map(o => {
             if (o.id !== id) return o;
-            if ((o as any).type !== "zone") throw new Error(`Point Crawl and Zone Maps: there is no zone ${id}`);
+            if (!ZONE_TYPES.includes((o as any).type)) throw new Error(`Point Crawl and Zone Maps: there is no zone ${id}`);
             const before = Zone.cleanTags((o as any).tags);
             const tags = change(before);
             changed = tags.length !== before.length;
@@ -270,6 +274,40 @@ export class MapApi {
     }
 
     /**
+     * An area painted on a Scene's grid (the viewed Scene's, or `scene`'s; a gridless Scene is refused):
+     * `cells` as [i, j] grid offsets (row, column), or `points` turned into the cells they lie in.
+     * `outline` "cells" draws a line around every cell; the outer border only by default. The grid is
+     * kept with it, so it stays on its cells when the Scene's grid changes.
+     */
+    gridArea({ cells, points, outline, pattern, color, opacity, over, revealed, id, scene }: { cells?: [number, number][], points?: Vec2[], outline?: "cells" | null, pattern?: string, color?: string, opacity?: number, over?: boolean, scene?: any } & Common): ObjectData {
+        const grid = snapshotOf(this._scene({ scene }).grid);
+        if (!grid) throw new Error("Point Crawl and Zone Maps: a grid area or zone needs a Scene with a grid");
+        const list: any = cells ?? points?.map(pt => cellAt(grid, [pt[0], pt[1]]));
+        return {
+            ...this._common("gridArea", revealed, id),
+            cells: normalizeCells(list) ?? list,
+            grid,
+            outline: outline ?? null,
+            pattern: pattern ?? Object.keys(CONFIG.pczm.patterns)[0],
+            color: color ?? null,
+            opacity: Area.clampOpacity(opacity),
+            over: over ? true : null
+        } as ObjectData;
+    }
+
+    /** A zone painted on a Scene's grid: a grid area with a `name`, `tags` and a `link`, solid by default. */
+    gridZone({ cells, points, name, tags, outline, pattern, color, opacity, over, link, revealed, id, scene }: { cells?: [number, number][], points?: Vec2[], name?: string, tags?: string[], outline?: "cells" | null, pattern?: string, color?: string, opacity?: number, over?: boolean, link?: string, scene?: any } & Common): ObjectData {
+        if (tags != null && !Array.isArray(tags)) throw new Error("Point Crawl and Zone Maps: a zone's tags are a list of words");
+        return {
+            ...this.gridArea({ cells, points, outline, pattern: pattern ?? (CONFIG.pczm.patterns.solid ? "solid" : undefined), color, opacity, over, revealed, id, scene }),
+            type: "gridZone",
+            name: Zone.cleanName(name),
+            tags: Zone.cleanTags(tags),
+            link: link ?? null
+        } as ObjectData;
+    }
+
+    /**
      * The viewed scene's map, or a rectangle of it, as an image Blob: `rect` ({ x, y, width, height },
      * the scene by default), `scale` 1, 2 or 4, `background` "transparent", "white" or "scene", `hidden`
      * (include hidden objects), `type` "image/png" or "image/webp".
@@ -299,7 +337,7 @@ export class MapApi {
     /** A zone's saved data, by id; refused when there is no such zone. */
     _zoneData(id: string, options: SceneOption): any {
         const data: any = this.get(id, options);
-        if (data?.type !== "zone") throw new Error(`Point Crawl and Zone Maps: there is no zone ${id}`);
+        if (!ZONE_TYPES.includes(data?.type)) throw new Error(`Point Crawl and Zone Maps: there is no zone ${id}`);
         return data;
     }
 
@@ -455,7 +493,15 @@ export class MapApi {
         }
         if (type === "text" && !isPoint(data.offset)) throw new Error("Point Crawl and Zone Maps: a label's offset is two numbers, [x, y]");
         if (data.sort != null && !Number.isFinite(data.sort)) throw new Error("Point Crawl and Zone Maps: an object's sort is a number");
-        if (type === "zone" && data.tags != null && !Array.isArray(data.tags)) throw new Error("Point Crawl and Zone Maps: a zone's tags are a list of words");
+        if (ZONE_TYPES.includes(type) && data.tags != null && !Array.isArray(data.tags)) throw new Error("Point Crawl and Zone Maps: a zone's tags are a list of words");
+        if (type === "gridArea" || type === "gridZone") {
+            const cells = data.cells;
+            if (!Array.isArray(cells) || !cells.length || cells.length > MAX_CELLS || !normalizeCells(cells)) {
+                throw new Error(`Point Crawl and Zone Maps: a grid area or zone needs 1 to ${MAX_CELLS} cells, each [i, j], two whole numbers`);
+            }
+            if (!readSnapshot(data.grid)) throw new Error("Point Crawl and Zone Maps: a grid area or zone needs the grid it is painted on: { type: 1 to 5, size }");
+            if (data.outline != null && data.outline !== "cells") throw new Error('Point Crawl and Zone Maps: a grid area\'s outline is "cells" or null');
+        }
         if (type === "line" && cps.length < 2) throw new Error("Point Crawl and Zone Maps: a line needs two points");
         if ((type === "area" || type === "zone") && !(Array.isArray(data.points) && data.points.length >= 3 && data.points.every(isPoint))) {
             throw new Error(`Point Crawl and Zone Maps: a${type === "area" ? "n" : ""} ${type} needs three or more points`);

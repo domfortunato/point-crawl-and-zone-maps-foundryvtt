@@ -42,7 +42,8 @@ export class Area extends ObjectType {
     }
 
     construct(points: Vec2[], pattern: string) {
-        this.points = [...points];
+        // A grid area or zone has cells, not points.
+        this.points = [...(points ?? [])];
         this.pattern = pattern;
     }
 
@@ -91,6 +92,47 @@ export class Area extends ObjectType {
         this.points = from.map(([x, y]) => [round(cx + (x - cx) * factor), round(cy + (y - cy) * factor)] as Vec2);
     }
 
+    /** Whether it has anything to draw: its points (a grid area's cells). */
+    get hasShape(): boolean {
+        return !!this.points?.length;
+    }
+
+    /**
+     * The shader that fills an area with its pattern, tinted: a custom shader ignores a mesh's alpha, so
+     * the fill's opacity (and a hidden area's dimming) goes in as a uniform, as does the tint.
+     */
+    static fillShader(texture: any, tintColor: [number, number, number] = [1, 1, 1], fillAlpha = 1): any {
+        return PIXI.Shader.from(`
+            precision highp float;
+            attribute vec2 aVertexPosition;
+            attribute vec2 aTextureCoord;
+
+            uniform mat3 projectionMatrix;
+            uniform mat3 translationMatrix;
+
+            varying vec2 vTextureCoord;
+
+            void main(void){
+                gl_Position = vec4((projectionMatrix * translationMatrix * vec3(aVertexPosition, 1.0)).xy, 0.0, 1.0);
+                vTextureCoord = aTextureCoord;
+            }
+        `, `
+            precision mediump float;
+            varying vec2 vTextureCoord;
+
+            uniform sampler2D uSampler;
+            uniform vec3 tintColor;
+            uniform float fillAlpha;
+
+            void main(void){
+                vec4 s = texture2D(uSampler, vTextureCoord);
+                float a = s.a * fillAlpha;
+                gl_FragColor.a = a;
+                gl_FragColor.rgb = tintColor * a;
+            }
+        `, { uSampler: texture, tintColor, fillAlpha });
+    }
+
     get _polygon(): any {
         const poly = new PIXI.Polygon(...this.points.flatMap(pt => pt));
         poly.closeStroke = true;
@@ -98,62 +140,33 @@ export class Area extends ObjectType {
     }
 
     draw(layers: ObjectDrawLayers) {
-        if (this.isVisible && this.points) {
-            const target = this.over ? (layers.overAreas ?? layers.areas) : layers.areas;
-            const poly = this._polygon;
-            const texture = canvas.pczm.patternTextures[this.pattern]?.icon;
-            if (texture) {
-                const points = poly.points;
-                const uvs = points.map(pt => pt / texture.width);
-                const indices = PIXI.utils.earcut(points);
-    
-                const tintColor = this._currentColor;
-                // A custom shader ignores the mesh's alpha: the fill's opacity (and a hidden area's
-                // dimming) goes in as a uniform.
-                const fillAlpha = (this.shownRevealed ? 1.0 : 0.2) * this.fillOpacity;
-                const shader = PIXI.Shader.from(`
-                    precision highp float;
-                    attribute vec2 aVertexPosition;
-                    attribute vec2 aTextureCoord;
-    
-                    uniform mat3 projectionMatrix;
-    
-                    varying vec2 vTextureCoord;
-    
-                    void main(void){
-                        gl_Position = vec4((projectionMatrix * vec3(aVertexPosition, 1.0)).xy, 0.0, 1.0);
-                        vTextureCoord = aTextureCoord;
-                    }
-                `, `
-                    precision mediump float;
-                    varying vec2 vTextureCoord;
-    
-                    uniform sampler2D uSampler;
-                    uniform vec3 tintColor;
-                    uniform float fillAlpha;
-    
-                    void main(void){
-                        vec4 s = texture2D(uSampler, vTextureCoord);
-                        float a = s.a * fillAlpha;
-                        gl_FragColor.a = a;
-                        gl_FragColor.rgb = tintColor * a;
-                    }            
-                `, { uSampler: texture, tintColor, fillAlpha })
-                const geometry = new PIXI.Geometry();
-                geometry.addAttribute('aVertexPosition', points, 2);
-                geometry.addAttribute('aTextureCoord', uvs, 2);
-                geometry.addIndex(indices);
-                const mesh = new PIXI.Mesh(geometry, shader, undefined, PIXI.DRAW_MODES.TRIANGLES);
-                target?.addChild(mesh);
-            }
+        if (this.isVisible && this.hasShape) this.drawShape(layers);
+    }
 
-            const lineWidth = CONFIG.pczm.patterns[this.pattern]?.lineWidth ?? 4;
-            const gfx = new PIXI.Graphics()
-                .lineStyle(lineWidth, this._currentColorHex)
-                .drawPolygon(poly);
-            this._fadeWhole(gfx, 0.2, layers);
-            target?.addChild(gfx);
+    /** Its fill (a mesh with the pattern, tinted) and its outline, on the areas layer or over the lines. */
+    drawShape(layers: ObjectDrawLayers) {
+        const target = this.over ? (layers.overAreas ?? layers.areas) : layers.areas;
+        const poly = this._polygon;
+        const texture = canvas.pczm.patternTextures[this.pattern]?.icon;
+        if (texture) {
+            const points = poly.points;
+            const uvs = points.map(pt => pt / texture.width);
+            const indices = PIXI.utils.earcut(points);
+            const fillAlpha = (this.shownRevealed ? 1.0 : 0.2) * this.fillOpacity;
+            const geometry = new PIXI.Geometry();
+            geometry.addAttribute('aVertexPosition', points, 2);
+            geometry.addAttribute('aTextureCoord', uvs, 2);
+            geometry.addIndex(indices);
+            const mesh = new PIXI.Mesh(geometry, Area.fillShader(texture, this._currentColor, fillAlpha), undefined, PIXI.DRAW_MODES.TRIANGLES);
+            target?.addChild(mesh);
         }
+
+        const lineWidth = CONFIG.pczm.patterns[this.pattern]?.lineWidth ?? 4;
+        const gfx = new PIXI.Graphics()
+            .lineStyle(lineWidth, this._currentColorHex)
+            .drawPolygon(poly);
+        this._fadeWhole(gfx, 0.2, layers);
+        target?.addChild(gfx);
     }
 
     testSelection(pt1: Vec2, pt2?: Vec2): boolean {
