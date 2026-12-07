@@ -116,7 +116,7 @@ try {
     ['drawImage', 'pczm.tools.drawImage', 'fas fa-image', 'tool'], ['clearObjects', 'pczm.tools.trash', 'fas fa-trash', 'button'],
     ['newObjectsRevealed', 'pczm.tools.newObjectsRevealed', 'fas fa-eye', 'toggle'], ['adjustLinked', 'pczm.tools.adjustLinked', 'fas fa-arrows-left-right', 'toggle'],
     ['pczmLayers', 'pczm.tools.layers', 'fas fa-layer-group', 'button'], ['pczmExport', 'pczm.tools.export', 'fas fa-file-export', 'button'],
-    ['pczmSettings', 'pczm.tools.settings', 'fas fa-cog', 'button']
+    ['pczmSettings', 'pczm.tools.settings', 'fas fa-cog', 'button'], ['pczmGuide', 'pczm.tools.guide', 'fas fa-circle-question', 'button']
   ].map(([name, title, icon, kind], i) => ({ key: name, name, order: i + 1, title, icon, kind, visible: kind === 'toggle' ? null : true, named: true }))
   const control = await gm.evaluate(() => {
     const c = ui.controls.controls.pczm
@@ -130,7 +130,7 @@ try {
   })
   p.check(JSON.stringify(control.control) === JSON.stringify({ name: 'pczm', order: 9, title: 'pczm.tools.control', layer: 'pczm', icon: 'fas fa-route', activeTool: 'selectObject', visible: true }),
     'the control is named, placed and titled as before, with the select tool first', control.control)
-  p.check(JSON.stringify(control.tools) === JSON.stringify(TOOLS), 'its 15 tools come in order 1 to 15, each with its name, title, icon and kind',
+  p.check(JSON.stringify(control.tools) === JSON.stringify(TOOLS), 'its 16 tools come in order 1 to 16, each with its name, title, icon and kind (the Guide button last)',
     control.tools.map((t, i) => JSON.stringify(t) === JSON.stringify(TOOLS[i]) ? t.key : { got: t, want: TOOLS[i] ?? null }))
   const unnamed = {}
   for (const t of ['drawLine', 'drawSymbol', 'drawWaypoint', 'drawArea']) {
