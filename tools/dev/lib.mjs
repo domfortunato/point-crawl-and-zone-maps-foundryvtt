@@ -211,9 +211,13 @@ export function armCompatibility (folder) {
   const timer = setInterval(() => { if (arm() && globalThis.game?.ready) clearInterval(timer) }, 5)
 }
 
-/** Warnings that name this module (a deprecation's stack names the file that called it). */
+/**
+ * Warnings that name this module, by its id or by pczm: in the message, in the stack Chromium prints for
+ * a logged Error (a deprecation's names the module file that called it, served under modules/<id>/), or
+ * in the location of the console call, which watchPage adds in brackets.
+ */
 export const moduleWarnings = (warnings, since = 0) =>
-  warnings.slice(since).filter(w => /pczm/i.test(w) && /deprecat|since v?\d+|until v?\d+/i.test(w))
+  warnings.slice(since).filter(w => new RegExp(`pczm|${MODULE_ID}`, 'i').test(w) && /deprecat|since v?\d+|until v?\d+/i.test(w))
 
 /**
  * Join as the Gamemaster (the role-4 user), or as the user named, whichever join form this build

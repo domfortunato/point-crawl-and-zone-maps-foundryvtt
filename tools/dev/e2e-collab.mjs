@@ -47,7 +47,7 @@ try {
   await tool(gm, 'selectObject')
   await gm.evaluate(() => document.activeElement?.blur?.())
   await gm.keyboard.press('Control+z')
-  await gm.waitForTimeout(1500)
+  await gm.waitForTimeout(scaled(1500))
   const after = { gm: await ids(gm), gm2: await ids(gm2), saved: await gm.evaluate(() => (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).map(o => o.id)) }
   p.check(!after.gm.includes(mine) && after.saved.length === 1 && !after.saved.includes(mine), "the first Gamemaster's undo takes back their own symbol", after)
   p.check(after.gm.includes(theirs) && after.gm2.includes(theirs) && after.saved.includes(theirs), "and leaves the second Gamemaster's symbol", after)
@@ -55,7 +55,7 @@ try {
 
   // Both save at once: neither has seen the other's edit when it sends its own.
   const [c, d] = await Promise.all([addSymbol(gm, 0.3, 0.7), addSymbol(gm2, 0.7, 0.7)])
-  await gm.waitForTimeout(2500)
+  await gm.waitForTimeout(scaled(2500))
   const both = {
     gm: await ids(gm),
     gm2: await ids(gm2),

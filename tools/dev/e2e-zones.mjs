@@ -129,7 +129,7 @@ try {
   const alley = await newZone(gm, n)
   p.check(!!alley && JSON.stringify(round(alley.points)) === JSON.stringify(pentagon) && alley.name === 'The Alley',
     'a zone drawn corner by corner is saved with exactly those corners and its name', alley && { points: round(alley.points), name: alley.name })
-  const undoSteps = await gm.evaluate(() => canvas.pczm.history?.length ?? null)
+  const undoSteps = await gm.evaluate(() => canvas.pczm.undoHistory?.length ?? null)
 
   // 3. The name is drawn inside the zone, an L-shaped one included.
   const bend = await gm.evaluate(async (api) => {
