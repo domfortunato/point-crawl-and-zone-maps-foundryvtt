@@ -4,6 +4,7 @@
 //   times as thick, saved as 3 (null at 1), and is clicked on three times as far from its middle.
 // - Every style scales as a whole: a curved rough line's waves, a dotted line's dots, a barrier.
 // - The waypoint and the label on a thickened line stay where they were, linked.
+// - A label dragged onto a line by its anchor gets the gap from it the text tool gives, halo or not.
 // - ] grows a selected line by half a size; one undo takes a change back; it survives a reload.
 import { clickAt, dragThrough, moduleWarnings, probe, probeScene, reload, scaled, sweep, tool, until, viewScene, writeLabel } from './lib.mjs'
 
@@ -213,6 +214,42 @@ try {
   p.check(!!l0?.saved && Math.abs(lt - 0.72) < 0.001 && dist(l0.saved.point, waveAt(...R0, 1, lt * dist(...R0))) < 0.5 && dist(l0.anchor, chordAt(...R0, lt)) < 0.01 &&
     l0.offset[0] === 0 && l0.offset[1] < -15 && Math.abs(l0.offset[1] + 15 + lh / 2) < 0.01 && !!l0.sprite && Math.abs(l0.sprite[1] - (600 + l0.offset[1])) < 0.5,
     'a label written on a crest links there, saved on the wave, anchored on the centre line 15 px and half its height above it', { ...l0, offsetY: l0 && -(15 + lh / 2) })
+
+  // The same label written free, 200 px above the line, then dragged by its anchor onto the centre line
+  // with the adjust tool, while the halo is on: the halo's stroke makes the drawn label taller, but the
+  // gap is the one the text tool gives, from the label's height without the halo.
+  await writeLabel(gm, { x: 2300, y: 400 }, 'Ford')
+  await until(gm, (linked) => (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).some(o => o.type === 'text' && o.text === 'Ford' && o.id !== linked && !o.point?.sourceId), l0?.id)
+  await tool(gm, 'adjustObject')
+  await gm.evaluate(async () => { const L = canvas.pczm; L.halo = true; L.redraw(); await L.dataChanged() })
+  await until(gm, () => canvas.scene.flags?.['point-crawl-and-zone-maps']?.map?.halo === true)
+  const free = await gm.evaluate((linked) => {
+    const o = canvas.pczm.objects.find(o => o.constructor.type === 'text' && o.text === 'Ford' && o.id !== linked && !o.point.sourceObject)
+    return o ? { id: o.id, anchor: o.point.point, offset: o.offset, drawn: o.sprite?.height ?? null } : null
+  }, l0?.id)
+  let dragged = null
+  if (free) {
+    await dragThrough(gm, [{ x: free.anchor[0], y: free.anchor[1] }, { x: 2350, y: 500 }, { x: 2400, y: 600 }])
+    await until(gm, ({ id, rough }) => (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).find(o => o.id === id)?.point?.sourceId === rough, { id: free.id, rough })
+    dragged = await gm.evaluate((id) => {
+      const o = canvas.pczm.objects.find(o => o.id === id)
+      const s = (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).find(x => x.id === id)
+      return o ? { source: o.point.sourceObject?.id ?? null, offset: o.offset, saved: s?.offset ?? null } : null
+    }, free.id)
+  }
+  p.check(!!l0 && !!free && free.drawn > lh + 1 && JSON.stringify(free.offset) === '[0,0]' && !!dragged && dragged.source === rough &&
+    dragged.offset[0] === 0 && Math.abs(dragged.offset[1] - l0.offset[1]) < 0.01 && JSON.stringify(dragged.saved) === JSON.stringify(dragged.offset),
+    'with the halo on, the same label written free and dragged by its anchor onto the line links there with the offset the text tool gave it: 15 px and half its height without the halo above it',
+    { free, dragged, textTool: l0?.offset, lh })
+  // Taken away again, and the halo off, so what follows finds the map as it was.
+  await gm.evaluate(async (id) => {
+    const L = canvas.pczm
+    L.halo = false
+    if (id) L.deleteObjects(...L.objects.filter(o => o.id === id))
+    await L.dataChanged()
+  }, free?.id ?? null)
+  await until(gm, (id) => canvas.scene.flags?.['point-crawl-and-zone-maps']?.map?.halo == null &&
+    !(canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).some(o => o.id === id), free?.id ?? null)
 
   // The rough line's end moved, through the API: the line end goes to the new wave at the same t (5.7 px
   // below the slanted centre line now), the waypoint and the label to the new centre line; their saved
