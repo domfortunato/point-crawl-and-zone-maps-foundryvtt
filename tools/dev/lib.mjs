@@ -326,13 +326,13 @@ export async function sweep (page) {
  * Make this probe's own Scene (gridless, 3000 x 2000, no padding, players may observe it), view it,
  * and delete it when the probe ends. Never activated: a world's active Scene is not a probe's.
  */
-export async function probeScene (p, page, name) {
-  const id = await page.evaluate(async ({ name }) => {
+export async function probeScene (p, page, name, { grid = { type: 0 } } = {}) {
+  const id = await page.evaluate(async ({ name, grid }) => {
     const scene = await foundry.documents.Scene.create({
-      name, width: 3000, height: 2000, padding: 0, grid: { type: 0 }, navigation: false, ownership: { default: 2 }
+      name, width: 3000, height: 2000, padding: 0, grid, navigation: false, ownership: { default: 2 }
     })
     return scene.id
-  }, { name: `${PROBE_TAG} ${name}` })
+  }, { name: `${PROBE_TAG} ${name}`, grid })
   p.cleanup(() => page.evaluate(async (id) => {
     const scene = game.scenes.get(id)
     if (!scene) return

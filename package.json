@@ -49,7 +49,8 @@
         "dev:races": "node tools/dev/e2e-races.mjs",
         "dev:opacity": "node tools/dev/e2e-opacity.mjs",
         "dev:guide": "node tools/dev/e2e-guide.mjs",
-        "dev:review2": "node tools/dev/e2e-review2.mjs"
+        "dev:review2": "node tools/dev/e2e-review2.mjs",
+        "dev:grid": "node tools/dev/e2e-grid.mjs"
     },
     "private": true,
     "devDependencies": {
