@@ -1,7 +1,7 @@
 import { ObjectData, ObjectDrawLayers, ObjectIdMapping, ObjectType, PointMover } from "../classes/object.js";
 import { ConstrainedPoint, ConstrainedPointData } from "../classes/constrained-point.js";
 import { Vec2, SnapPoint, SnapType, AdjustmentPoint, PointType } from "../dto.js";
-import { add2, catmullRom, distanceToLine, dotProduct, length2, lengthAndUnitVector, lineIntersectsBox, mult2, nearestOnPath, pointAlongPath, sub2 } from "../helpers/utils.js";
+import { add2, catmullRom, distanceToLine, dotProduct, length2, lengthAndUnitVector, lineIntersectsBox, mult2, nearestOnPath, pathLength, pointAlongPath, sub2 } from "../helpers/utils.js";
 
 export interface LineData extends ObjectData {
     points: ConstrainedPointData[];
@@ -22,7 +22,8 @@ export class Line extends ObjectType {
     /**
      * A freehand line holds any number of points and is drawn as a Catmull–Rom curve through them;
      * only its two ends snap and link. A straight line has two points, and keeps the geometry it
-     * always had (none of the path code below runs for it).
+     * always had (none of the path code below runs for it), or more (one drawn on the grid's edges):
+     * straight from corner to corner, with the path code.
      */
     smooth = false;
     /** Thickness: every measure of the style's drawing is multiplied by it (the size slider, ] and [). */
@@ -53,6 +54,25 @@ export class Line extends ObjectType {
 
     get sizeRange(): [number, number] {
         return [1, 4];
+    }
+
+    /** Whether it runs through more than its two ends: smooth, or straight with corners. */
+    get isPath(): boolean {
+        return this.smooth || (this.points?.length ?? 0) > 2;
+    }
+
+    /** Where a straight line's corners are, as fractions of its length (none on a smooth line or a two-point one). */
+    get cornerTs(): number[] {
+        const path = this.points?.map(pt => pt.point) ?? [];
+        if (this.smooth || path.length <= 2) return [];
+        const total = pathLength(path) || 1;
+        const ts: number[] = [];
+        let run = 0;
+        for (let i = 1; i < path.length - 1; i++) {
+            run += length2(sub2(path[i], path[i - 1]));
+            ts.push(run / total);
+        }
+        return ts;
     }
 
     get colorable(): boolean {
@@ -141,7 +161,7 @@ export class Line extends ObjectType {
     }
 
     getSnapPoints(pt: Vec2, types: SnapType[]) {
-        if (this.smooth) return this._pathSnapPoints(pt, types);
+        if (this.isPath) return this._pathSnapPoints(pt, types);
         const result: SnapPoint[] = [];
         const config = CONFIG.pczm.snap;
 
@@ -173,7 +193,7 @@ export class Line extends ObjectType {
         return result;
     }
 
-    /** A smooth line's snap points: its two ends, else the nearest point of its curve. */
+    /** A smooth line's snap points, or one with corners: its two ends, else the nearest point of its path. */
     _pathSnapPoints(pt: Vec2, types: SnapType[]): SnapPoint[] {
         const config = CONFIG.pczm.snap;
         const ends: [Vec2, number][] = [[this.points[0].point, 0], [this.points.at(-1).point, 1]];
@@ -189,7 +209,7 @@ export class Line extends ObjectType {
     }
 
     testSelection(pt1: Vec2, pt2?: Vec2): boolean {
-        if (this.smooth) {
+        if (this.isPath) {
             const path = this.centerline;
             if (pt2) return path.slice(1).some((p, i) => lineIntersectsBox([path[i], p], [pt1, pt2]));
             return nearestOnPath(path, pt1).dist <= this.selectTolerance;
@@ -212,15 +232,15 @@ export class Line extends ObjectType {
     }
 
     getParametricPoint(t: number, type: PointType): Vec2 {
-        // A smooth line's t is a fraction of the curve's length (a straight line's, of its one segment).
-        if (this.smooth) return pointAlongPath(this.centerline, t).pt;
+        // A path's t is a fraction of its length, curve or corners (a straight line's, of its one segment).
+        if (this.isPath) return pointAlongPath(this.centerline, t).pt;
         const pt0 = this.points[0].point;
         const pt1 = this.points[1].point;
         const [l, u] = lengthAndUnitVector(sub2(pt1, pt0));
         return add2(pt0, mult2(u, l*t));
     }
     getParametricOrientation(t: number): number {
-        if (this.smooth) {
+        if (this.isPath) {
             const { dir } = pointAlongPath(this.centerline, t);
             return Math.atan2(dir[1], dir[0]);
         }

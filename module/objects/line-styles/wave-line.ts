@@ -17,7 +17,8 @@ function pathPoints(gfx: any): Vec2[] {
 
 export class WaveLine extends Line {
     get path(): Vec2[] {
-        if (this.smooth) return this._curvedPath();
+        // A path, curve or corners, waves on along it with no break at a corner.
+        if (this.isPath) return this._curvedPath();
         const gfx = new PIXI.Graphics();
         for (let i = 0; i < this.points.length - 1; i++) {
             const pt1 = this.points[i].point;
@@ -46,8 +47,8 @@ export class WaveLine extends Line {
     }
 
     /**
-     * The waves along a smooth line's curve: a crest every 32 px of its length, as a straight line has,
-     * each bent to the curve's direction between them.
+     * The waves along a path (a smooth line's curve, or a straight line's corners): a crest every 32 px
+     * of its length, as a straight line has, each bent to the path's direction between them.
      */
     _curvedPath(): Vec2[] {
         const base = this.centerline;
@@ -99,8 +100,8 @@ export class WaveLine extends Line {
     }
 
     getSnapPoints(pt: Vec2, types: SnapType[]) {
-        // A smooth line snaps to its curve's centre (Line); its crests are 6 px (times its size) either side of it.
-        if (this.smooth) return super.getSnapPoints(pt, types);
+        // A path snaps to its centre (Line); its crests are 6 px (times its size) either side of it.
+        if (this.isPath) return super.getSnapPoints(pt, types);
         const result: SnapPoint[] = [];
         const config = CONFIG.pczm.snap;
 
@@ -133,7 +134,7 @@ export class WaveLine extends Line {
 
     /** A straight line's point at t, on its waves for whatever is linked there: a line's end, a waypoint, a label. */
     getParametricPoint(t: number, type: PointType): Vec2 {
-        if (!this.smooth) {
+        if (!this.isPath) {
             const pt0 = this.points[0].point;
             const pt1 = this.points[1].point;
             const [l, u] = lengthAndUnitVector(sub2(pt1, pt0));

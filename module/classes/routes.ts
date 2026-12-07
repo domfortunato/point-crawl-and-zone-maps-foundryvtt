@@ -141,9 +141,13 @@ export function findRoute(objects: ObjectType[], from: ObjectType, to: ObjectTyp
     }
     const points: Vec2[] = [];
     for (const { line, t0, t1 } of segments) {
+        // A curve in small steps; a straight line through the corners it passes.
         const steps = line.smooth ? Math.max(2, Math.ceil(Math.abs(t1 - t0) * 40)) : 1;
-        for (let i = points.length ? 1 : 0; i <= steps; i++) {
-            const pt = line.getParametricPoint(t0 + (t1 - t0) * i / steps, line.pointType);
+        const ts = [...Array(steps + 1).keys()].map(i => t0 + (t1 - t0) * i / steps);
+        const corners = line.cornerTs.filter(t => t > Math.min(t0, t1) && t < Math.max(t0, t1));
+        if (corners.length) ts.splice(1, 0, ...(t1 > t0 ? corners : corners.reverse()));
+        for (let i = points.length ? 1 : 0; i < ts.length; i++) {
+            const pt = line.getParametricPoint(ts[i], line.pointType);
             if (pt) points.push([pt[0], pt[1]]);
         }
     }
