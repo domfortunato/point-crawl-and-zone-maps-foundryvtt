@@ -4,7 +4,12 @@
 //   with Shift, by ten.
 // - A burst of presses is saved once, as one edit that one undo takes back.
 // - With nothing selected, the arrow keys still pan the canvas, as core does.
-import { clickAt, moduleWarnings, probe, probeScene, scaled, sweep, tool, until } from './lib.mjs'
+// - An edit made at once after a nudge (a scene settings save, H, a drag) is an undo step of its own,
+//   and the nudge is one too.
+// - A move cut short by a tool change leaves the arrow keys nudging.
+// - A drag begun at once on the spot of a click is a drag, not a double click: it is saved as an undo
+//   step, and the arrow keys nudge after it.
+import { clickAt, dragThrough, moduleWarnings, probe, probeScene, scaled, screenAt, sweep, tool, until } from './lib.mjs'
 
 const p = probe('dev:nudge', { watchdogMs: 240000 })
 
@@ -80,6 +85,120 @@ try {
   await gm.waitForTimeout(scaled(600))
   const p1 = await gm.evaluate(() => [canvas.stage.pivot.x, canvas.stage.pivot.y])
   p.check(p1[0] !== p0[0] && JSON.stringify((await live(gm, ids)).a) === JSON.stringify(a0), 'with nothing selected, → pans the canvas and moves nothing', { p0, p1 })
+
+  // An edit straight after a nudge, inside the 400 ms a burst of presses is given. The nudge and the
+  // edit are made in one evaluate, through the keys' own bindings, so both land inside the 400 ms.
+  const recordCount = (page) => page.evaluate(() => canvas.pczm.undoHistory.length)
+  const select = (page, id) => page.evaluate((id) => canvas.pczm.setSelection(canvas.pczm.objects.find(o => o.id === id)), id)
+  /** Wait until the symbol is saved where the canvas has it (a burst's record is made 400 ms after it). */
+  const settled = (page, id) => until(page, (id) => {
+    const L = canvas.pczm
+    const saved = (L.constructor.readFlag(canvas.scene)?.objects ?? []).find(o => o.id === id)?.point.point
+    return JSON.stringify(saved) === JSON.stringify(L.objects.find(o => o.id === id)?.serialized.point.point)
+  }, id)
+  const key = (name) => `point-crawl-and-zone-maps.${name}`
+
+  // The scene settings saved at once after a nudge (as the settings window saves a change).
+  await select(gm, ids.a)
+  await settled(gm, ids.a)
+  let a1 = (await live(gm, ids)).a
+  let r0 = await recordCount(gm)
+  const nudged = await gm.evaluate(async (key) => {
+    const L = canvas.pczm
+    const moved = game.keybindings.actions.get(key).onDown({ isShift: false })
+    L.color = L.color === '#336699' ? '#993366' : '#336699'
+    L.redraw()
+    await L.dataChanged()
+    return moved
+  }, key('nudgeRight'))
+  await gm.waitForTimeout(scaled(1000))
+  let r1 = await recordCount(gm)
+  await gm.evaluate(() => document.activeElement?.blur?.())
+  await press(gm, 'Control+z')
+  await gm.waitForTimeout(scaled(500))
+  now = await live(gm, ids)
+  p.check(r1 === r0 + 1 && now.a?.[0] === a1[0] && now.a?.[1] === a1[1],
+    'a nudge followed at once by a scene settings save is still an undo step: one undo takes the nudge back', { nudged, r0, r1, before: a1, now: now.a })
+
+  // H at once after a nudge.
+  await select(gm, ids.a)
+  await settled(gm, ids.a)
+  r0 = await recordCount(gm)
+  const pressed = await gm.evaluate(({ nudge, hide }) => {
+    const context = { key: 'KeyH', isShift: false, isControl: false, isAlt: false, hasModifier: false, modifiers: [], up: false, repeat: false }
+    return [game.keybindings.actions.get(nudge).onDown({ isShift: false }), game.keybindings.actions.get(hide).onDown(context)]
+  }, { nudge: key('nudgeRight'), hide: key('hideObjects') })
+  await gm.waitForTimeout(scaled(1000))
+  r1 = await recordCount(gm)
+  p.check(r1 === r0 + 2, 'a nudge and then at once H are two undo steps, not one', { pressed, r0, r1 })
+  // The symbol shown again and back where it was, for what follows.
+  await gm.evaluate(async () => { await canvas.pczm.undo(); await canvas.pczm.undo() })
+
+  // A drag before the nudge's record is made: the record is held pending (as if the press came inside
+  // the 400 ms), and the drag's press must record it apart.
+  await select(gm, ids.a)
+  await settled(gm, ids.a)
+  r0 = await recordCount(gm)
+  await gm.evaluate((key) => {
+    game.keybindings.actions.get(key).onDown({ isShift: false })
+    canvas.pczm.recordSoon(60000)
+  }, key('nudgeRight'))
+  a1 = (await live(gm, ids)).a
+  await dragThrough(gm, [{ x: a1[0], y: a1[1] }, { x: a1[0], y: a1[1] + 60 }, { x: a1[0], y: a1[1] + 120 }])
+  await settled(gm, ids.a)
+  r1 = await recordCount(gm)
+  p.check(r1 === r0 + 2, 'a nudge and then a drag begun before its record was made are two undo steps', { r0, r1 })
+
+  // A move cut short by a tool change: no drag is left behind, so → nudges again at once.
+  await settled(gm, ids.a)
+  await tool(gm, 'selectObject')
+  const a2 = (await live(gm, ids)).a
+  await clickAt(gm, { x: a2[0], y: a2[1] })
+  const m = await screenAt(gm, { x: a2[0], y: a2[1] })
+  await gm.mouse.move(m.x, m.y)
+  await gm.mouse.down()
+  await gm.mouse.move(m.x + 40, m.y + 20, { steps: 6 })
+  await gm.mouse.move(m.x + 80, m.y + 40, { steps: 6 })
+  await tool(gm, 'drawLine')
+  await gm.mouse.up()
+  await tool(gm, 'selectObject')
+  await clickAt(gm, { x: a2[0], y: a2[1] })
+  const q0 = await gm.evaluate(() => [canvas.stage.pivot.x, canvas.stage.pivot.y])
+  await press(gm, 'ArrowRight')
+  now = await live(gm, ids)
+  const q1 = await gm.evaluate(() => [canvas.stage.pivot.x, canvas.stage.pivot.y])
+  p.check(now.a?.[0] === a2[0] + 1 && now.a?.[1] === a2[1] && q1[0] === q0[0] && q1[1] === q0[1],
+    'after a move cut short by a tool change, → nudges the selected symbol again, and does not pan', { before: a2, now: now.a, q0, q1 })
+
+  // A drag begun at once on the spot of a click (inside 3 px and 250 ms). The click's double-click
+  // window is held open: once it has closed, the click's press is put back as the last click, just
+  // before the drag begins, as if the drag had come at once.
+  await settled(gm, ids.a)
+  const a3 = (await live(gm, ids)).a
+  await gm.evaluate(() => {
+    canvas.stage.once('mouseup', () => { window.__pczmClick = canvas.pczm.pointer.lastInteractionData })
+  })
+  await clickAt(gm, { x: a3[0], y: a3[1] })
+  const closed = await until(gm, () => !!window.__pczmClick && !canvas.pczm.pointer.lastInteractionData, null, { timeout: 5000 })
+  const r3 = await recordCount(gm)
+  const k = await gm.evaluate((pt) => canvas.clientCoordinatesFromCanvas(pt), { x: a3[0], y: a3[1] })
+  await gm.mouse.move(k.x, k.y)
+  await gm.evaluate(() => { canvas.pczm.pointer.lastInteractionData = window.__pczmClick })
+  await gm.mouse.down()
+  await gm.mouse.move(k.x, k.y + 60, { steps: 6 })
+  await gm.mouse.move(k.x, k.y + 120, { steps: 6 })
+  await gm.mouse.up()
+  const dropped = await until(gm, ({ id, y }) => {
+    const pt = (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).find(o => o.id === id)?.point.point
+    return !!pt && Math.abs(pt[1] - y) <= 2
+  }, { id: ids.a, y: a3[1] + 120 }, { timeout: 5000 })
+  const r4 = await recordCount(gm)
+  p.check(!!closed && !!dropped && r4 === r3 + 1,
+    'a drag begun at once on the spot of a click is a drag, not a double click: the move is saved, as one undo step', { closed, before: a3, saved: await savedA(gm, ids.a), r3, r4 })
+  const a4 = (await live(gm, ids)).a
+  await press(gm, 'ArrowRight')
+  now = await live(gm, ids)
+  p.check(now.a?.[0] === a4[0] + 1 && now.a?.[1] === a4[1], 'and → still nudges the symbol after that drag', { before: a4, now: now.a })
 
   p.check(moduleWarnings(p.warnings).length === 0, 'no deprecation warning from this module in the whole probe', moduleWarnings(p.warnings))
 } catch (err) {

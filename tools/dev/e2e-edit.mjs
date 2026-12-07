@@ -5,7 +5,10 @@
 // - Undo: one Ctrl+Z takes back one label; two edits made in quick succession take two undos, one each.
 // - Links: a line drawn from a symbol follows it when the symbol moves. Deleting the symbol leaves
 //   the line's end where it was drawn last, in the layer, in the saved flag and after a reload.
-import { at, clickAt, dragThrough, probe, probeScene, reload, sweep, tool, until, viewScene, writeLabel } from './lib.mjs'
+// - Edits during a drag: an edit through the API waits for the drop, so the move and the edit are both
+//   saved, as two undo steps; Ctrl+Z cancels the drag and then takes back the edit before it. The
+//   drag's half-way positions are never saved.
+import { at, clickAt, dragThrough, probe, probeScene, reload, scaled, screenAt, sweep, tool, until, viewScene, writeLabel } from './lib.mjs'
 
 const p = probe('dev:edit', { watchdogMs: 300000 })
 const near = (a, b, tol = 2) => !!a && !!b && Math.abs(a[0] - b[0]) <= tol && Math.abs(a[1] - b[1]) <= tol
@@ -128,6 +131,78 @@ try {
   await viewScene(page, sceneId)
   const reloaded = await until(page, () => canvas.pczm.objects.find(o => o.constructor.type === 'line')?.points[0].point ?? null)
   p.check(near(reloaded, [P2.x, P2.y], 3), "after a reload the line's end is still where it was", { end: reloaded, expected: [P2.x, P2.y] })
+
+  // Edits during a drag.
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+  const pointOf = (id) => page.evaluate((id) => ({
+    canvas: canvas.pczm.objects.find(o => o.id === id)?.serialized?.point?.point ?? null,
+    saved: (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).find(o => o.id === id)?.point?.point ?? null
+  }), id)
+  const addSymbol = (pt) => page.evaluate(async (pt) => {
+    const api = game.modules.get('point-crawl-and-zone-maps').api
+    return (await api.add(api.symbol({ x: pt.x, y: pt.y })))[0]
+  }, pt)
+  const isSaved = (id) => until(page, (id) => (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).some(o => o.id === id), id)
+  await tool(page, 'selectObject')
+  const D = await at(page, 0.7, 0.3)
+  const dragged = await addSymbol(D)
+  await isSaved(dragged)
+  await clickAt(page, D)
+  const d0 = await pointOf(dragged)
+  const n0 = await page.evaluate(() => canvas.pczm.objects.length)
+  const r0 = await page.evaluate(() => canvas.pczm.undoHistory.length)
+  await page.evaluate(() => document.activeElement?.blur?.())
+  const ds = await screenAt(page, D)
+  await page.mouse.move(ds.x, ds.y)
+  await page.mouse.down()
+  await page.mouse.move(ds.x + 50, ds.y, { steps: 6 })
+  await page.mouse.move(ds.x + 100, ds.y, { steps: 6 })
+  // An API edit while the symbol is held half-way.
+  const E = await at(page, 0.85, 0.15)
+  await page.evaluate((E) => {
+    const api = game.modules.get('point-crawl-and-zone-maps').api
+    window.__pczmAdded = api.add(api.symbol({ x: E.x, y: E.y })).catch(err => String(err?.message ?? err))
+  }, E)
+  await page.waitForTimeout(scaled(500))
+  const during = { point: await pointOf(dragged), count: await page.evaluate(() => canvas.pczm.objects.length) }
+  await page.mouse.move(ds.x + 150, ds.y, { steps: 6 })
+  await page.mouse.up()
+  const added = await page.evaluate(() => window.__pczmAdded)
+  const addedId = Array.isArray(added) ? added[0] : null
+  if (addedId) await isSaved(addedId)
+  await page.waitForTimeout(scaled(500))
+  const after = { point: await pointOf(dragged), added: addedId ? await pointOf(addedId) : null, records: await page.evaluate(() => canvas.pczm.undoHistory.length) }
+  p.check(same(during.point.saved, d0.saved) && during.count === n0,
+    'while a symbol is dragged, an edit through the API waits: nothing is saved and nothing added yet', { d0, during })
+  p.check(near(after.point.canvas, [D.x + 150, D.y], 3) && near(after.point.saved, [D.x + 150, D.y], 3) && !!after.added?.saved && after.records === r0 + 2,
+    'after the drop the move is saved where it was dropped, and the API edit after it, as two undo steps', { after, r0, added })
+
+  // Ctrl+Z while a symbol is held half-way, with an edit to take back first.
+  const undoMe = await addSymbol(await at(page, 0.85, 0.45))
+  await isSaved(undoMe)
+  const D1 = { x: after.point.canvas?.[0] ?? D.x, y: after.point.canvas?.[1] ?? D.y }
+  await clickAt(page, D1)
+  const u0 = await pointOf(dragged)
+  await page.evaluate(() => document.activeElement?.blur?.())
+  const us = await screenAt(page, D1)
+  await page.mouse.move(us.x, us.y)
+  await page.mouse.down()
+  await page.mouse.move(us.x, us.y + 50, { steps: 6 })
+  await page.mouse.move(us.x, us.y + 100, { steps: 6 })
+  await page.keyboard.press('Control+z')
+  await page.waitForTimeout(scaled(500))
+  await page.mouse.move(us.x, us.y + 150, { steps: 6 })
+  await page.mouse.up()
+  await page.waitForTimeout(scaled(800))
+  const undone = {
+    point: await pointOf(dragged),
+    gone: await page.evaluate((id) => ({
+      canvas: !canvas.pczm.objects.some(o => o.id === id),
+      saved: !(canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).some(o => o.id === id)
+    }), undoMe)
+  }
+  p.check(same(undone.point.canvas, u0.canvas) && same(undone.point.saved, u0.saved) && undone.gone.canvas && undone.gone.saved,
+    'Ctrl+Z during a drag cancels the drag, the symbol back where it was saved, and takes back the edit before it', { u0, undone })
 } catch (err) {
   await p.threw(err)
 }

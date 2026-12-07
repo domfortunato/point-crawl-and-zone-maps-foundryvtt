@@ -13,6 +13,8 @@
 //   Scene's settings into the second.
 // - Hide and Reveal in the menu change only the selected objects that need it, and record an edit only
 //   when something changes; H and R with nothing to change record nothing and keep what can be redone.
+// - Leaving the layer in the middle of a move cancels it: the symbol goes back where the Scene has it,
+//   and a save another Gamemaster made during the move is taken in then.
 import { PROBE_TAG, at, clickAt, probe, probeScene, screenAt, scaled, sweep, tool, until, viewScene, writeLabel } from './lib.mjs'
 
 const GM2 = `${PROBE_TAG} GM2`
@@ -309,6 +311,41 @@ try {
   const k5 = await shownState(gm)
   p.check(same(k5.live, [true, true, true]) && k5.records === k4.records + 1 && same(k5.last, [...trio].sort()),
     'R on all three shows them, as one edit naming all three', k5)
+
+  // 9. The layer left in the middle of a move (a macro, another module or a canvas redraw can do it
+  // while the button is held). Another Gamemaster's save comes in during the move: it is written to
+  // the Scene here and handed to the layer as the updateScene hook hands one over (the hook leaves
+  // this client's own saves alone).
+  await tool(gm, 'selectObject')
+  await pick(shown2)
+  const s0 = await where(gm, shown2)
+  await gm.evaluate(() => document.activeElement?.blur?.())
+  const ms = await screenAt(gm, { x: 1100, y: 600 })
+  await gm.mouse.move(ms.x, ms.y)
+  await gm.mouse.down()
+  await gm.mouse.move(ms.x + 40, ms.y + 30, { steps: 6 })
+  await gm.mouse.move(ms.x + 80, ms.y + 60, { steps: 6 })
+  const remote = await gm.evaluate(async () => {
+    const api = game.modules.get('point-crawl-and-zone-maps').api
+    const data = { ...api.symbol({ x: 2400, y: 1500 }), sort: 1000 }
+    await canvas.scene.update({ [`flags.point-crawl-and-zone-maps.objects.${data.id}`]: data }, { diff: false, render: false })
+    canvas.pczm._mergeRemote({ objects: { [data.id]: data } })
+    return { id: data.id, dragging: !!canvas.pczm.interactionData?.isDragging, shown: canvas.pczm.objects.some(o => o.id === data.id) }
+  })
+  const moving = await where(gm, shown2)
+  await gm.evaluate(() => ui.controls.activate({ control: 'tokens' }))
+  await gm.waitForTimeout(scaled(400))
+  await gm.mouse.up()
+  await gm.waitForTimeout(scaled(400))
+  const left = {
+    symbol: await where(gm, shown2),
+    remote: await gm.evaluate((id) => canvas.pczm.objects.some(o => o.id === id), remote.id)
+  }
+  p.check(remote.dragging && !same(moving.canvas, s0.canvas) && same(left.symbol.canvas, s0.canvas) && same(left.symbol.saved, s0.saved),
+    'leaving the layer in the middle of a move puts the symbol back where the Scene has it', { s0, moving, left: left.symbol, remote })
+  p.check(remote.dragging && !remote.shown && left.remote,
+    'and a save another Gamemaster made during the move is on the canvas once the layer is left', { remote, left })
+  await tool(gm, 'selectObject')
 } catch (err) {
   await p.threw(err)
 }
