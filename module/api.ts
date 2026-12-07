@@ -6,6 +6,7 @@ import { findRoute } from "./classes/routes.js";
 import { Area } from "./objects/area.js";
 import { Zone } from "./objects/zone.js";
 import { MAX_CELLS, cellAt, normalizeCells, readSnapshot, snapshotOf } from "./helpers/grid-cells.js";
+import { ZONE_TYPES, checkObject, linksBack, validId } from "./map-data.js";
 
 /** Where an edit or a read applies: a Scene document or its id. The viewed Scene when left out. */
 interface SceneOption {
@@ -42,9 +43,6 @@ interface Common {
  * Only a user who may update the Scene (a Gamemaster) can edit it; anything else is refused before
  * anything is saved.
  */
-/** The types that are zones: a name and tags. */
-const ZONE_TYPES = ["zone", "gridZone"];
-
 export class MapApi {
     // ---- reading
 
@@ -73,9 +71,9 @@ export class MapApi {
         return route ? { waypoints: route.waypoints, lines: route.lines, length: route.length } : null;
     }
 
-    /** Whether an id may key an object in the save: letters and digits, not only digits. */
+    /** Whether an id may key an object in the save: letters and digits, not only digits (map-data.ts). */
     static validId(id: unknown): boolean {
-        return typeof id === "string" && /^[A-Za-z0-9]{1,64}$/.test(id) && !/^\d+$/.test(id);
+        return validId(id);
     }
 
     // ---- editing
@@ -456,59 +454,13 @@ export class MapApi {
         }
     }
 
-    /**
-     * Whether an object's links lead back to it: a point linked to the object itself, or to an object
-     * whose own links reach it. Such a point is placed by asking itself where it is, without end.
-     */
+    /** Whether an object's links lead back to it (map-data.ts). */
     static _linksBack(o: ObjectType): boolean {
-        const seen = new Set<ObjectType>();
-        const next = (obj: ObjectType) => obj.constrainedPoints.map(cp => cp?.sourceObject).filter(Boolean) as ObjectType[];
-        const stack = next(o);
-        while (stack.length) {
-            const source = stack.pop()!;
-            if (source === o) return true;
-            if (seen.has(source)) continue;
-            seen.add(source);
-            stack.push(...next(source));
-        }
-        return false;
+        return linksBack(o);
     }
 
-    /** Refuse an object this build cannot draw: an unknown type, or one missing what it is drawn from. */
+    /** Refuse an object this build cannot draw (map-data.ts). */
     static _check(o: ObjectType, data: any) {
-        const type = data?.type;
-        if (!CONFIG.pczm.objectTypes[type]) throw new Error(`Point Crawl and Zone Maps: unknown object type "${type}"`);
-        const isPoint = (pt: any) => Array.isArray(pt) && pt.length === 2 && pt.every((v: any) => Number.isFinite(v));
-        const cps = o.constrainedPoints;
-        if (MapApi._linksBack(o)) {
-            throw new Error(`Point Crawl and Zone Maps: a ${type} cannot be linked to itself, or to an object linked to it`);
-        }
-        for (const cp of cps) {
-            if (cp?.sourceObject && cp.sourceT !== undefined && !Number.isFinite(cp.sourceT)) {
-                throw new Error(`Point Crawl and Zone Maps: a link's position along an object (sourceT) is a number`);
-            }
-            // A link to an object that gives no point of its own (another build's) needs a point beside it.
-            if (!cp || !isPoint(cp.point)) {
-                throw new Error(`Point Crawl and Zone Maps: a ${type} needs a point, or the id of an object on the map to link to`);
-            }
-        }
-        if (type === "text" && !isPoint(data.offset)) throw new Error("Point Crawl and Zone Maps: a label's offset is two numbers, [x, y]");
-        if (data.sort != null && !Number.isFinite(data.sort)) throw new Error("Point Crawl and Zone Maps: an object's sort is a number");
-        if (ZONE_TYPES.includes(type) && data.tags != null && !Array.isArray(data.tags)) throw new Error("Point Crawl and Zone Maps: a zone's tags are a list of words");
-        if (type === "gridArea" || type === "gridZone") {
-            const cells = data.cells;
-            if (!Array.isArray(cells) || !cells.length || cells.length > MAX_CELLS || !normalizeCells(cells)) {
-                throw new Error(`Point Crawl and Zone Maps: a grid area or zone needs 1 to ${MAX_CELLS} cells, each [i, j], two whole numbers`);
-            }
-            if (!readSnapshot(data.grid)) throw new Error("Point Crawl and Zone Maps: a grid area or zone needs the grid it is painted on: { type: 1 to 5, size }");
-            if (data.outline != null && data.outline !== "cells") throw new Error('Point Crawl and Zone Maps: a grid area\'s outline is "cells" or null');
-        }
-        if (type === "line" && cps.length < 2) throw new Error("Point Crawl and Zone Maps: a line needs two points");
-        if ((type === "area" || type === "zone") && !(Array.isArray(data.points) && data.points.length >= 3 && data.points.every(isPoint))) {
-            throw new Error(`Point Crawl and Zone Maps: a${type === "area" ? "n" : ""} ${type} needs three or more points`);
-        }
-        if (type === "image" && !(typeof data.src === "string" && data.src && Array.isArray(data.rect) && data.rect.length === 4 && data.rect.every((v: any) => Number.isFinite(v)))) {
-            throw new Error("Point Crawl and Zone Maps: an image needs a src and a rect [x, y, width, height]");
-        }
+        checkObject(o, data);
     }
 }
