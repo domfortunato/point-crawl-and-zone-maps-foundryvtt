@@ -6,6 +6,9 @@
 //   settings saved then, or an API edit then, must not delete the saved objects.
 // - An export with hidden objects asked for draws them as if revealed. A save made while the export is
 //   still running (an edit through the API, another window) must save them still hidden.
+// - This client's own saves answered only after the same Scene, drawn again, was read: the layer's
+//   saves made before the redraw, and an API edit made while the map was not loaded (saved straight
+//   to the Scene), are each taken in by the canvas once answered.
 import { dragThrough, moduleWarnings, probe, probeScene, scaled, sweep, tool, until } from './lib.mjs'
 
 const p = probe('dev:races', { watchdogMs: 300000 })
@@ -121,6 +124,88 @@ try {
   p.check(hiddenNow?.isRevealed === false && raced.whileExporting === false,
     'a save during an export with hidden objects leaves the hidden symbol hidden', { raced, saved: hiddenNow?.isRevealed })
   p.check(raced.drawnRevealed === false, 'after the export the hidden symbol is still hidden on the canvas', raced)
+
+  // 4. This client's own saves, answered only after the same Scene drawn again was read. Two saves of
+  // the layer's made before the redraw (a symbol hidden, then the map's color), and an API edit made
+  // while the redraw is held after the tear-down (the map is not loaded, so the API saves it straight
+  // to the Scene). The saves sent are held until the redraw has read the Scene, then let go in the
+  // order sent; the layer's second save waits in its queue behind the first.
+  const late = await gm.evaluate(async ({ api }) => {
+    const a = eval(api)
+    const layer = canvas.pczm
+    const L = layer.constructor
+    const scene = canvas.scene
+    const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms))
+    const sr = canvas.dimensions.sceneRect
+    const [first, second] = await a.add([
+      a.symbol({ x: sr.x + 2000, y: sr.y + 1700, symbol: 'major-settlement' }),
+      a.symbol({ x: sr.x + 2400, y: sr.y + 1700, symbol: 'major-settlement' })
+    ])
+    const color = layer.color === '#3060c0' ? '#c06030' : '#3060c0'
+    const out = { first, second, color }
+    const held = []
+    const update = scene.update
+    scene.update = function (data, options) {
+      if (!Object.keys(data ?? {}).some(k => k.startsWith('flags.point-crawl-and-zone-maps'))) return update.call(this, data, options)
+      return new Promise((resolve, reject) => { held.push(() => update.call(this, data, options).then(resolve, reject)) })
+    }
+    let releaseDraw = null
+    let apiDone = null
+    try {
+      layer.objects.find(o => o.id === first).isRevealed = false
+      layer.redraw()
+      layer.registerHistory()
+      layer.color = color
+      layer.redraw()
+      layer.dataChanged()
+      const loaded = layer._texturesLoaded.bind(layer)
+      layer._texturesLoaded = async () => {
+        await new Promise(resolve => { releaseDraw = resolve })
+        delete layer._texturesLoaded
+        return loaded()
+      }
+      const drawing = canvas.draw(scene)
+      const t0 = Date.now()
+      while (!releaseDraw && Date.now() - t0 < 20000) await sleep(50)
+      out.loadedInGate = layer.loaded
+      apiDone = a.update([{ id: second, isRevealed: false }]).then(() => null, e => String(e?.message ?? e))
+      const t1 = Date.now()
+      while (held.length < 2 && Date.now() - t1 < 10000) await sleep(50)
+      out.held = held.length
+      releaseDraw()
+      await drawing
+      out.read = { first: layer.objects.find(o => o.id === first)?.isRevealed, color: layer.color }
+    } finally {
+      delete scene.update
+      if (releaseDraw) releaseDraw()
+      else delete layer._texturesLoaded
+      for (const go of held.splice(0)) go()
+    }
+    out.apiErr = await apiDone
+    // When the Scene holds a save, the updateScene hooks for it have already run.
+    const savedNow = () => {
+      const f = L.readFlag(scene)
+      const o = (id) => f?.objects?.find(x => x.id === id)?.isRevealed
+      return { first: o(first), second: o(second), color: L.colorOf(f) }
+    }
+    const t2 = Date.now()
+    out.saved = savedNow()
+    while (!(out.saved.first === false && out.saved.second === false && out.saved.color === color) && Date.now() - t2 < 15000) {
+      await sleep(50)
+      out.saved = savedNow()
+    }
+    const o = (id) => layer.objects.find(x => x.id === id)?.isRevealed
+    out.shown = { first: o(first), second: o(second), color: layer.color }
+    return out
+  }, { api: API })
+  p.check(late.held === 2 && late.loadedInGate === false && late.read?.first === true && late.read?.color !== late.color,
+    'the redraw read the Scene while the saves were still unanswered (the symbol still shown, the old color)', late)
+  p.check(late.saved.first === false && late.shown.first === false,
+    "a layer save answered after the same Scene was read again is taken in: the symbol it hid is hidden on the canvas", late)
+  p.check(late.saved.color === late.color && late.shown.color === late.color,
+    'a color saved before the redraw and answered after it is the color on the canvas', late)
+  p.check(late.apiErr === null && late.saved.second === false && late.shown.second === false,
+    'an API edit made while the map was not loaded, answered after the redraw read the Scene, is taken in: the symbol is hidden on the canvas', late)
 
   p.check(moduleWarnings(p.warnings).length === 0, 'no deprecation warning from this module in the whole probe', moduleWarnings(p.warnings))
 } catch (err) {

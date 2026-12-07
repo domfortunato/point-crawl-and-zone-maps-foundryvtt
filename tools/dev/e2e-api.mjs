@@ -9,6 +9,8 @@
 //   made to it at the same moment are made one after the other, so none undoes another.
 // - Hooks: `pczmReady` when the layer has drawn a Scene's map, `pczmObjectsChanged` when a map's
 //   objects change, by this API, by the tools, or by another user.
+// - A Scene update made outside the layer (a macro) that removes the map's objects whole, or its whole
+//   flag, is announced with every object deleted, and every canvas viewing the Scene lets them go.
 // - A player cannot edit through the API, and data the module does not know is refused, unsaved; so is an
 //   id that is not letters and digits (a dot, a "-=", only digits), which the save would split.
 // - Wrong kinds of data are refused rather than quietly dropped: a zone's tags that are not a list (as
@@ -196,6 +198,33 @@ try {
   await clickAt(gm, { x: 1800, y: 1300 })
   const byTool = await until(gm, (n) => window.__lm.changed.length > n && window.__lm.changed.slice(n).some(c => c.changed?.length), before)
   p.check(!!byTool, 'an edit with the tools is announced by pczmObjectsChanged', await gm.evaluate((n) => window.__lm.changed.slice(n), before))
+
+  // The map's objects removed whole by a Scene update made outside the layer, as a macro would: the
+  // hooks for it have run by the time the update resolves. The player's canvas views the Scene too.
+  const wiped = await gm.evaluate(async () => {
+    const scene = canvas.scene
+    const ids = (canvas.pczm.constructor.readFlag(scene)?.objects ?? []).map(o => o.id)
+    const n = window.__lm.changed.length
+    await scene.update({ 'flags.point-crawl-and-zone-maps.objects': new foundry.data.operators.ForcedDeletion() })
+    return { ids, heard: window.__lm.changed.slice(n).filter(c => c.scene === scene.id), shown: canvas.pczm.objects.map(o => o.id) }
+  })
+  p.check(wiped.ids.length > 0 && wiped.heard.some(c => wiped.ids.every(id => c.deleted?.includes(id))),
+    "pczmObjectsChanged names every object deleted when a Scene update removes the map's objects whole", wiped)
+  const plWiped = await until(pl, () => canvas.pczm.objects.length === 0, null, { timeout: 10000 })
+  p.check(!!plWiped, "and the player's canvas lets every object go", await pl.evaluate(() => canvas.pczm.objects.map(o => o.id)))
+  p.check(wiped.shown.length === 0, 'and so does the canvas of the Gamemaster who made that update', wiped.shown)
+  // Then a symbol added, and the map's whole flag removed.
+  const flagGone = await gm.evaluate(async () => {
+    const api = game.modules.get('point-crawl-and-zone-maps').api
+    const scene = canvas.scene
+    await api.add(api.symbol({ x: 700, y: 300 }))
+    const ids = (canvas.pczm.constructor.readFlag(scene)?.objects ?? []).map(o => o.id)
+    const n = window.__lm.changed.length
+    await scene.update({ 'flags.point-crawl-and-zone-maps': new foundry.data.operators.ForcedDeletion() })
+    return { ids, heard: window.__lm.changed.slice(n).filter(c => c.scene === scene.id) }
+  })
+  p.check(flagGone.ids.length > 0 && flagGone.heard.some(c => flagGone.ids.every(id => c.deleted?.includes(id))),
+    "pczmObjectsChanged names every object deleted when a Scene update removes the map's whole flag", flagGone)
 
   // Another Scene: read and edited without viewing it.
   const otherId = await gm.evaluate(async (name) => {
