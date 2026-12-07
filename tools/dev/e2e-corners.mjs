@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 // dev:corners: an area drawn corner by corner. With the area tool, a click on empty map places the
 // first corner and each click the next, with a preview to the pointer; a double-click, Enter or a click
-// on the first corner finishes (3 corners at least); Backspace takes back a corner; Escape cancels.
+// on the first corner finishes (3 corners at least), even a double-click whose second press slips a
+// few pixels; Backspace takes back a corner; Escape cancels.
 // A drag still draws a rectangle, and an existing area's corners are edited as before.
-import { clickAt, dragThrough, moduleWarnings, probe, probeScene, reload, scaled, sweep, tool, until, viewScene } from './lib.mjs'
+import { clickAt, dragThrough, moduleWarnings, probe, probeScene, reload, scaled, screenAt, sweep, tool, until, viewScene } from './lib.mjs'
 
 const p = probe('dev:corners', { watchdogMs: 360000 })
 
@@ -116,6 +117,26 @@ try {
   await until(gm, (n) => canvas.pczm.objects.filter(o => o.constructor.type === 'area').length === n, n)
   const kept = await gm.evaluate((id) => canvas.pczm.objects.find(o => o.id === id)?.points?.map(pt => pt.map(Math.round)), trap?.id)
   p.check(JSON.stringify(kept) === JSON.stringify(trapezoid), 'the trapezoid is the same after a reload', kept)
+
+  // A double-click on the last corner whose second press slips 6 px before it is let go: still the
+  // double-click that finishes the shape, with no extra corner.
+  await gm.addStyleTag({ content: '#pause { display: none !important; }' })
+  await tool(gm, 'drawArea')
+  await gm.waitForTimeout(scaled(300))
+  await gm.evaluate(() => canvas.pczm.setSelection())
+  n = (await areas(gm)).length
+  const square = [[2450, 1050], [2850, 1050], [2850, 1450], [2450, 1450]]
+  await clicks(gm, square.slice(0, 3).map(([x, y]) => ({ x, y })))
+  const ws = await screenAt(gm, { x: square[3][0], y: square[3][1] })
+  await gm.mouse.move(ws.x, ws.y)
+  await gm.mouse.down()
+  await gm.mouse.up()
+  await gm.mouse.down()
+  await gm.mouse.move(ws.x + 6, ws.y + 2, { steps: 3 })
+  await gm.mouse.up()
+  const slipped = await newArea(gm, n)
+  p.check(!!slipped && JSON.stringify(round(slipped.points)) === JSON.stringify(square),
+    'a double-click whose second press slips 6 px before it is let go still finishes the shape, with no corner added', slipped && round(slipped.points))
 
   p.check(moduleWarnings(p.warnings).length === 0, 'no deprecation warning from this module in the whole probe', moduleWarnings(p.warnings))
 } catch (err) {

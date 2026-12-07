@@ -6,8 +6,11 @@
 // - Links: a line drawn from a symbol follows it when the symbol moves. Deleting the symbol leaves
 //   the line's end where it was drawn last, in the layer, in the saved flag and after a reload.
 // - Edits during a drag: an edit through the API waits for the drop, so the move and the edit are both
-//   saved, as two undo steps; Ctrl+Z cancels the drag and then takes back the edit before it. The
-//   drag's half-way positions are never saved.
+//   saved, as two undo steps; Ctrl+Z cancels the drag and then takes back the edit before it, and so
+//   does ] before it grows the symbol. The drag's half-way positions are never saved.
+// - A box selection begun while the save of the move before it is still unanswered moves nothing.
+// - After a drag cut short (Delete), the line tool draws no stroke on to the pointer and the adjust
+//   tool shows every point again.
 import { at, clickAt, dragThrough, probe, probeScene, reload, scaled, screenAt, sweep, tool, until, viewScene, writeLabel } from './lib.mjs'
 
 const p = probe('dev:edit', { watchdogMs: 300000 })
@@ -203,6 +206,111 @@ try {
   }
   p.check(same(undone.point.canvas, u0.canvas) && same(undone.point.saved, u0.saved) && undone.gone.canvas && undone.gone.saved,
     'Ctrl+Z during a drag cancels the drag, the symbol back where it was saved, and takes back the edit before it', { u0, undone })
+
+  // ] while the symbol is held half-way: the drag is cancelled first, as for Ctrl+Z, and ] grows the
+  // symbol where it was saved, as one undo step.
+  const sizeOf = (id) => page.evaluate((id) => (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).find(o => o.id === id)?.size ?? null, id)
+  const records = () => page.evaluate(() => canvas.pczm.undoHistory.length)
+  const D2 = { x: undone.point.canvas?.[0] ?? D1.x, y: undone.point.canvas?.[1] ?? D1.y }
+  await clickAt(page, D2)
+  const g0 = { point: await pointOf(dragged), size: await sizeOf(dragged), records: await records() }
+  await page.evaluate(() => document.activeElement?.blur?.())
+  const gs = await screenAt(page, D2)
+  await page.mouse.move(gs.x, gs.y)
+  await page.mouse.down()
+  await page.mouse.move(gs.x - 50, gs.y, { steps: 6 })
+  await page.mouse.move(gs.x - 100, gs.y, { steps: 6 })
+  await page.keyboard.press('BracketRight')
+  await page.waitForTimeout(scaled(500))
+  await page.mouse.move(gs.x - 150, gs.y, { steps: 6 })
+  await page.mouse.up()
+  await until(page, ({ id, size }) => ((canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).find(o => o.id === id)?.size ?? null) !== size, { id: dragged, size: g0.size }, { timeout: 5000 }).catch(() => null)
+  await page.waitForTimeout(scaled(800))
+  const g1 = { point: await pointOf(dragged), size: await sizeOf(dragged), records: await records() }
+  p.check(same(g1.point.canvas, g0.point.canvas) && same(g1.point.saved, g0.point.saved) && g1.size !== g0.size && g1.records === g0.records + 1,
+    '] during a drag cancels the drag, the symbol back where it was saved, and grows it there, as one undo step', { g0, g1 })
+
+  // A move, its save held unanswered; a box selection begun on empty map meanwhile, the move's save
+  // answered in the middle of it. The box selects, and moves nothing.
+  const D3 = { x: g1.point.canvas?.[0] ?? D2.x, y: g1.point.canvas?.[1] ?? D2.y }
+  await clickAt(page, D3)
+  const b0 = await pointOf(dragged)
+  await page.evaluate(() => {
+    const scene = canvas.scene
+    const update = scene.update
+    window.__pczmHeld = []
+    scene.update = function (data, options) {
+      return new Promise((resolve, reject) => window.__pczmHeld.push(() => update.call(this, data, options).then(resolve, reject)))
+    }
+    window.__pczmRelease = () => { delete scene.update; for (const go of window.__pczmHeld.splice(0)) go() }
+  })
+  let box = null
+  try {
+    await page.evaluate(() => document.activeElement?.blur?.())
+    const bs = await screenAt(page, D3)
+    await page.mouse.move(bs.x, bs.y)
+    await page.mouse.down()
+    await page.mouse.move(bs.x, bs.y + 50, { steps: 6 })
+    await page.mouse.move(bs.x, bs.y + 100, { steps: 6 })
+    await page.mouse.up()
+    const heldSave = await until(page, () => window.__pczmHeld.length > 0, null, { timeout: 5000 }).catch(() => false)
+    const s0 = await screenAt(page, await at(page, 0.15, 0.75))
+    const s1 = await screenAt(page, await at(page, 0.25, 0.85))
+    await page.mouse.move(s0.x, s0.y)
+    await page.mouse.down()
+    await page.mouse.move((s0.x + s1.x) / 2, (s0.y + s1.y) / 2, { steps: 6 })
+    await page.evaluate(() => window.__pczmRelease())
+    const answered = await until(page, ({ id, y }) => {
+      const pt = (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).find(o => o.id === id)?.point?.point
+      return !!pt && Math.abs(pt[1] - y) <= 3
+    }, { id: dragged, y: D3.y + 100 }, { timeout: 5000 }).catch(() => false)
+    await page.waitForTimeout(scaled(300))
+    await page.mouse.move(s1.x, s1.y, { steps: 6 })
+    await page.mouse.up()
+    box = { heldSave, answered }
+  } finally {
+    await page.evaluate(() => window.__pczmRelease?.())
+  }
+  await page.waitForTimeout(scaled(800))
+  const b1 = await pointOf(dragged)
+  p.check(!!box?.heldSave && !!box?.answered && near(b1.canvas, [D3.x, D3.y + 100], 3) && near(b1.saved, [D3.x, D3.y + 100], 3),
+    'a box selection begun before the save of a move is answered moves nothing: the symbol stays where it was dropped', { D3, b0, b1, box })
+
+  // The line tool, a stroke cut short by Delete half-way: no stroke is left to draw on to the pointer.
+  await tool(page, 'drawLine')
+  const l0 = await screenAt(page, await at(page, 0.15, 0.7))
+  await page.evaluate(() => document.activeElement?.blur?.())
+  await page.mouse.move(l0.x, l0.y)
+  await page.mouse.down()
+  await page.mouse.move(l0.x + 60, l0.y + 20, { steps: 6 })
+  await page.mouse.move(l0.x + 120, l0.y + 40, { steps: 6 })
+  await page.keyboard.press('Delete')
+  await page.waitForTimeout(scaled(300))
+  await page.mouse.up()
+  await page.mouse.move(l0.x + 200, l0.y + 150, { steps: 6 })
+  await page.waitForTimeout(scaled(300))
+  const lineCut = await page.evaluate(() => ({ stroke: canvas.pczm.tools.drawLine.stroke ?? null, preview: canvas.pczm.preview?.children?.length ?? 0 }))
+  p.check(lineCut.stroke === null && lineCut.preview === 0, 'after a stroke cut short by Delete, the line tool draws nothing on to the pointer', lineCut)
+
+  // The adjust tool, a point's move cut short by Delete half-way: the move's state goes with it.
+  const D4 = { x: b1.canvas?.[0] ?? D3.x, y: b1.canvas?.[1] ?? D3.y }
+  await tool(page, 'adjustObject')
+  await clickAt(page, D4)
+  const a0 = await screenAt(page, D4)
+  await page.evaluate(() => document.activeElement?.blur?.())
+  await page.mouse.move(a0.x, a0.y)
+  await page.mouse.down()
+  await page.mouse.move(a0.x + 40, a0.y, { steps: 6 })
+  await page.mouse.move(a0.x + 80, a0.y, { steps: 6 })
+  const adjustMoving = await page.evaluate(() => canvas.pczm.tools.adjustObject.dragOperation ?? null)
+  await page.keyboard.press('Delete')
+  await page.waitForTimeout(scaled(300))
+  await page.mouse.up()
+  await page.waitForTimeout(scaled(300))
+  const adjustCut = await page.evaluate(() => ({ dragOperation: canvas.pczm.tools.adjustObject.dragOperation ?? null, snapPoint: !!canvas.pczm.tools.adjustObject.snapPoint }))
+  p.check(adjustMoving !== null && adjustCut.dragOperation === null && !adjustCut.snapPoint,
+    "after a point's move cut short by Delete, the adjust tool holds no move and no snap", { adjustMoving, adjustCut })
+  await tool(page, 'selectObject')
 } catch (err) {
   await p.threw(err)
 }

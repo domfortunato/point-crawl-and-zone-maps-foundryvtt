@@ -8,7 +8,8 @@
 //   still running (an edit through the API, another window) must save them still hidden.
 // - This client's own saves answered only after the same Scene, drawn again, was read: the layer's
 //   saves made before the redraw, and an API edit made while the map was not loaded (saved straight
-//   to the Scene), are each taken in by the canvas once answered.
+//   to the Scene), are each taken in by the canvas once answered. But not over a newer save of the
+//   same object made since: the canvas keeps the newer one, as the Scene does.
 import { dragThrough, moduleWarnings, probe, probeScene, scaled, sweep, tool, until } from './lib.mjs'
 
 const p = probe('dev:races', { watchdogMs: 300000 })
@@ -206,6 +207,78 @@ try {
     'a color saved before the redraw and answered after it is the color on the canvas', late)
   p.check(late.apiErr === null && late.saved.second === false && late.shown.second === false,
     'an API edit made while the map was not loaded, answered after the redraw read the Scene, is taken in: the symbol is hidden on the canvas', late)
+
+  // 5. A save of this client's made before such a redraw (a symbol hidden), answered only after a newer
+  // save of the same symbol made since the read (it grown), with one more save queued behind that (a
+  // second symbol grown). The Scene ends with the newer symbol, and the canvas must too.
+  const newer = await gm.evaluate(async ({ api }) => {
+    const a = eval(api)
+    const layer = canvas.pczm
+    const L = layer.constructor
+    const scene = canvas.scene
+    const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms))
+    const sr = canvas.dimensions.sceneRect
+    const [x, y] = await a.add([
+      a.symbol({ x: sr.x + 1200, y: sr.y + 1700, symbol: 'major-settlement' }),
+      a.symbol({ x: sr.x + 1600, y: sr.y + 1700, symbol: 'major-settlement' })
+    ])
+    const out = { x, y }
+    const held = []
+    const update = scene.update
+    scene.update = function (data, options) {
+      if (!Object.keys(data ?? {}).some(k => k.startsWith('flags.point-crawl-and-zone-maps'))) return update.call(this, data, options)
+      return new Promise((resolve, reject) => { held.push(() => update.call(this, data, options).then(resolve, reject)) })
+    }
+    let releaseDraw = null
+    try {
+      layer.objects.find(o => o.id === x).isRevealed = false
+      layer.redraw()
+      layer.registerHistory()
+      const loaded = layer._texturesLoaded.bind(layer)
+      layer._texturesLoaded = async () => {
+        await new Promise(resolve => { releaseDraw = resolve })
+        delete layer._texturesLoaded
+        return loaded()
+      }
+      const drawing = canvas.draw(scene)
+      const t0 = Date.now()
+      while ((!releaseDraw || held.length < 1) && Date.now() - t0 < 20000) await sleep(50)
+      out.held = held.length
+      if (releaseDraw) releaseDraw()
+      await drawing
+      out.read = layer.objects.find(o => o.id === x)?.isRevealed
+      layer.objects.find(o => o.id === x).size = 2
+      layer.redraw()
+      layer.registerHistory()
+      layer.objects.find(o => o.id === y).size = 2
+      layer.redraw()
+      layer.registerHistory()
+    } finally {
+      delete scene.update
+      if (releaseDraw) releaseDraw()
+      else delete layer._texturesLoaded
+      for (const go of held.splice(0)) go()
+    }
+    const savedNow = () => {
+      const f = L.readFlag(scene)
+      const o = f?.objects?.find(v => v.id === x)
+      const q = f?.objects?.find(v => v.id === y)
+      return { x: o ? { shown: o.isRevealed, size: o.size } : null, y: q ? { size: q.size } : null }
+    }
+    const t2 = Date.now()
+    out.saved = savedNow()
+    while (!(out.saved.x?.size === 2 && out.saved.y?.size === 2) && Date.now() - t2 < 15000) {
+      await sleep(50)
+      out.saved = savedNow()
+    }
+    await sleep(500)
+    const o = layer.objects.find(v => v.id === x)
+    out.shown = o ? { shown: o.isRevealed, size: o.size } : null
+    return out
+  }, { api: API })
+  p.check(newer.held === 1 && newer.read === true, 'the redraw read the Scene while the older save was still unanswered (the symbol still shown)', newer)
+  p.check(newer.saved.x?.shown === true && newer.saved.x?.size === 2 && newer.shown?.shown === true && newer.shown?.size === 2,
+    'an older save of a symbol, answered after a newer save of it was sent, leaves the canvas showing the newer symbol, as the Scene does', newer)
 
   p.check(moduleWarnings(p.warnings).length === 0, 'no deprecation warning from this module in the whole probe', moduleWarnings(p.warnings))
 } catch (err) {
