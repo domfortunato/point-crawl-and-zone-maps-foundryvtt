@@ -478,10 +478,13 @@ try {
       for (let i = 3; i < d.length; i += 4) max = Math.max(max, d[i])
       let n = 0
       for (let i = 3; i < d.length; i += 4) if (d[i] > 0.15 * max && d[i] < 0.85 * max) n++
-      return { max, n }
+      const profile = []
+      for (let i = 3; i < d.length; i += 4) profile.push(d[i])
+      return { max, n, profile: profile.join(' ') }
     }
     return { faded: edges(900), opaque: edges(1700) }
   })
+  console.log()
   p.check(half(sharp.faded.max) && sharp.opaque.max >= 240 && sharp.faded.n <= sharp.opaque.n + 1,
     'in a 2x export a line at 50% is as sharp as an opaque one: its edges no wider', sharp)
 
