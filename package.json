@@ -46,7 +46,8 @@
         "dev:palette": "node tools/dev/e2e-palette.mjs",
         "dev:v15": "node tools/dev/e2e-v15.mjs",
         "dev:zones": "node tools/dev/e2e-zones.mjs",
-        "dev:races": "node tools/dev/e2e-races.mjs"
+        "dev:races": "node tools/dev/e2e-races.mjs",
+        "dev:opacity": "node tools/dev/e2e-opacity.mjs"
     },
     "private": true,
     "devDependencies": {

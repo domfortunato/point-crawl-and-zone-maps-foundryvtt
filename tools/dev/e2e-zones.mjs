@@ -10,6 +10,8 @@
 //   (in any case) is refused with a warning, the text left in the field.
 // - A player sees names and tags, and a tag added in play without reloading; a hidden zone is not drawn
 //   for them and is dimmed for the GM.
+// - A zone's name and tags fade with its fill, by the fill's share of the pattern's own (a solid zone at
+//   15%: 15/35), and are dimmed on top of that when hidden; at the pattern's own fill they are opaque.
 // - Hovering a zone from the token layer shows its name and tags; a linked document opens on a
 //   double-click. The API builds zones and adds and removes tags. Export draws names and tags.
 // - The select tool picks a label or line inside a zone before the zone, and the topmost of overlapping zones.
@@ -46,7 +48,8 @@ const drawn = (page, id) => page.evaluate((id) => {
     nameInside: !!n && poly.contains(n.x, n.y),
     tagsInside: !t || poly.contains(t.x, t.y),
     tagsBelow: !t || !n || t.y > n.y,
-    alpha: z.nameSprite && !z.nameSprite.destroyed ? z.nameSprite.alpha : null
+    alpha: z.nameSprite && !z.nameSprite.destroyed ? z.nameSprite.alpha : null,
+    tagsAlpha: z.tagsSprite && !z.tagsSprite.destroyed ? z.tagsSprite.alpha : null
   }
 }, id)
 const outlines = (page) => page.evaluate(() => (canvas.pczm.drawn?.[0]?.children ?? []).filter(c => c instanceof PIXI.Graphics).length)
@@ -203,6 +206,31 @@ try {
   const gmHidden = await drawn(gm, alley.id)
   p.check(plHidden?.name === null && plOutlinesHidden === plOutlines - 1, 'a hidden zone is not drawn for the player, name nor outline', { plHidden, plOutlines, plOutlinesHidden })
   p.check(gmHidden?.name === 'The Alley' && gmHidden.alpha < 1, 'a hidden zone is dimmed for the GM', gmHidden)
+
+  // 6b. A zone's name and tags fade with its fill, by the fill's share of the pattern's own (a solid zone
+  // at 15%: 15/35), dimmed on top of that when hidden; at the pattern's own fill they are opaque. Made
+  // where nothing else is, and deleted after: the reload below counts the zones.
+  const fading = await gm.evaluate(async (api) => {
+    const a = eval(api)
+    const [faint, plain] = await a.add([
+      a.zone({ points: [[2500, 100], [2950, 100], [2950, 480], [2500, 480]], name: 'Mist', tags: ['damp'], opacity: 0.15 }),
+      a.zone({ points: [[2500, 540], [2950, 540], [2950, 950], [2500, 950]], name: 'Clearing', tags: ['open'] })
+    ])
+    return { faint, plain }
+  }, API)
+  await until(gm, (ids) => [ids.faint, ids.plain].every(id => !!canvas.pczm.objects.find(o => o.id === id)?.tagsSprite), fading)
+  const share = 0.15 / 0.35
+  const dFaint = await drawn(gm, fading.faint)
+  const dPlain = await drawn(gm, fading.plain)
+  p.check(Math.abs(dFaint?.alpha - share) <= 0.03 && Math.abs(dFaint?.tagsAlpha - share) <= 0.03,
+    "a solid zone at a 15% fill draws its name and tags at 15/35", dFaint)
+  await gm.evaluate(async ({ api, id }) => { await eval(api).hide(id) }, { api: API, id: fading.faint })
+  await until(gm, (id) => canvas.pczm.objects.find(o => o.id === id)?.isRevealed === false, fading.faint)
+  const dFaintHidden = await drawn(gm, fading.faint)
+  p.check(Math.abs(dFaintHidden?.alpha - share * 0.4) <= 0.03, 'hidden, its name is dimmed on top of that for the GM', dFaintHidden)
+  p.check(dPlain?.alpha === 1 && dPlain?.tagsAlpha === 1, "a zone at its pattern's own fill draws its name and tags opaque", dPlain)
+  await gm.evaluate(async ({ api, ids }) => { await eval(api).delete(ids) }, { api: API, ids: [fading.faint, fading.plain] })
+  await until(gm, (ids) => !canvas.pczm.objects.some(o => ids.includes(o.id)), [fading.faint, fading.plain])
 
   // 7. Hover from the token layer, and a linked document.
   await gm.evaluate(async ({ api, id, uuid }) => { await eval(api).update({ id, link: uuid }) }, { api: API, id: market.id, uuid: docs.page })

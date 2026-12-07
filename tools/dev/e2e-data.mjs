@@ -5,7 +5,7 @@
 // - On a Scene with levels, the map is drawn above the background of the level being viewed, on a
 //   raised level as on the ground one.
 // - A big map (hundreds of objects) redraws fast enough to drag on: one low-quality redraw, the
-//   kind every mouse move of a drag makes, within a frame.
+//   kind every mouse move of a drag makes, within a frame; still so with every object at 50% opacity.
 // - A saved map holding an object type, a symbol or a line style that this build does not know
 //   still loads and draws the rest, raises no error, and keeps the unknown entry when it is saved.
 import { at, clickAt, dragThrough, probe, probeScene, reload, sweep, tool, until, viewScene } from './lib.mjs'
@@ -125,12 +125,20 @@ try {
       time(false, 2)
       part[name] = time(false, 7)
     }
+    // The same map with every object at 50% opacity: a faded line is drawn with a plain alpha in a
+    // drag's redraw and through a filter of its own in a full one.
+    L.applyData({ ...keep, objects: objects.map(o => ({ ...o, opacity: 0.5 })) })
+    time(false, 2)
+    const fadedLow = time(false, 15)
+    const fadedHigh = time(true, 5)
     L.applyData(keep)
     L.redraw()
-    return { count, lowMs: low, highMs: high, part }
+    return { count, lowMs: low, highMs: high, part, fadedLowMs: fadedLow, fadedHighMs: fadedHigh }
   })
   console.log(`  note  low-quality redraw by kind (median ms): ${JSON.stringify(timing.part)}`)
   p.check(timing.count >= 250 && timing.lowMs <= 16, `a map of ${timing.count} objects redraws for a drag within a frame (median ${timing.lowMs} ms; full quality ${timing.highMs} ms)`, timing)
+  console.log(`  note  full-quality redraw with every object at 50% opacity (median ms): ${timing.fadedHighMs} (all opaque: ${timing.highMs})`)
+  p.check(timing.fadedLowMs <= 16, `with every object at 50% opacity it still redraws for a drag within a frame (median ${timing.fadedLowMs} ms)`, timing)
 
   // Unknown entries, written straight into the flag as an older or newer build might have left them.
   const e0 = p.errors.length
