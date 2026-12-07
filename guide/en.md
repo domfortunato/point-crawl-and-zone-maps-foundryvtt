@@ -88,6 +88,8 @@ gridless scene the Grid buttons are greyed out.
 - **Outline:** a grid zone or area is outlined along its outer border, or around every cell with
   **Outline** on (the button beside Grid). The button changes the selected one and those painted
   next; the right-click menu has the same choice.
+- The **Outline** and **Eraser** buttons work only with **Grid** on, and are greyed out while it is
+  off; turning Grid off turns the Eraser off.
 - **Undo:** each stroke is one edit. A zone or area holds up to 10,000 cells.
 - **Moving:** the select tool moves a grid zone or area by whole cells: drag it, or press an arrow
   key to move it one cell. It has no corners to adjust and no size, so ] and [ leave it.
@@ -121,10 +123,13 @@ Zone Maps. While a Gamemaster is online, those players get the map button on the
 tools with it.
 
 - **What they can do:** draw (always revealed); select, move, restyle, resize and delete what players
-  can see; rename zones and change their tags; copy and paste; undo and redo their own edits.
+  can see; rename zones and change their tags; copy and paste (their copies lose any document link);
+  hide or lock groups in the Layers window, for themselves; undo and redo their own edits.
 - **What stays yours:** hiding and revealing, document links, **Created objects are revealed**, the
   scene settings, export and **Delete all objects**. The image tool comes only to players who may
   use the file browser (Foundry's **Use File Browser** permission).
+- **Foundry's Query Users permission:** players need it (it is on for players by default), since
+  their edits are sent to a Gamemaster's browser as a query.
 - **Hidden objects:** players cannot select, move, snap to or link to them, and their travel routes
   run along revealed lines only.
 - **A Gamemaster online:** a player's edits are saved by a Gamemaster's browser, so their tools go
@@ -297,7 +302,8 @@ Some waypoints are directional. You can flip their direction by selecting the wa
 ## Keys
 
 Each key acts only while the Point Crawl and Zone Maps layer is active, and each can be changed in Configure
-Controls. Players you let draw have every key but R and H.
+Controls. Players you let draw have every key but R and H; other players have none of them, so their
+keys work as they would without this module.
 
 - **V, A, L, S, W, P, Z, T, G:** the select, adjust, line, symbol, waypoint, area, zone, text and image tools
 - **R and H:** reveal and hide the selected objects (select tool)
