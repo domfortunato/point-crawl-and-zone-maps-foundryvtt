@@ -128,14 +128,15 @@
             "freehand": "Freehand: draw a curve as you drag",
             "zoneNameTitle": "Zone name",
             "zoneNameButton": "Name the zone",
-            "gridMode": "Grid: paint cells of the Scene's grid (drag to paint, click to pick an area or paint a cell, Shift-drag for a box)",
-            "gridModeNone": "Grid: this Scene has no grid",
+            "gridMode": "Grid: paint cells of the scene's grid (drag to paint, click to pick one to paint into or to paint a cell, Shift-drag for a box)",
+            "gridModeNone": "Grid: this scene has no grid",
             "lineGrid": "Grid: drag along the grid's lines, from corner to corner (hold Shift at the start for an ordinary line)",
             "gridOutline": "Outline: a line around every cell (off: the outer border only)",
             "gridEraser": "Eraser: strokes erase cells (or hold Alt)"
         },
         "grid": {
             "mismatch": "{count} grid areas or zones on this scene are still on the grid they were painted on. To put one on the new grid, select it and choose Fit to the scene's grid in its right-click menu.",
+            "mismatchOne": "A grid area or zone on this scene is still on the grid it was painted on. To put it on the new grid, select it and choose Fit to the scene's grid in its right-click menu.",
             "otherGrid": "This one is on another grid than the scene's. Choose Fit to the scene's grid in its right-click menu first.",
             "tooMany": "A grid area or zone holds at most {max} cells."
         },

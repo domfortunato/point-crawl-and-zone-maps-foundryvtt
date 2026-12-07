@@ -74,8 +74,8 @@ style.
 
 ## Grid mode
 
-On a Scene with a square or hex grid, zones, areas and lines can be drawn on the grid itself. On a
-gridless Scene the Grid buttons are greyed out.
+On a scene with a square or hex grid, zones, areas and lines can be drawn on the grid itself. On a
+gridless scene the Grid buttons are greyed out.
 
 - **Painting cells:** with the zone tool (Z) or the area tool (P), turn on **Grid** (the grid button
   in the options bar) and drag: every cell the drag crosses is painted. The first stroke makes a new
@@ -91,10 +91,11 @@ gridless Scene the Grid buttons are greyed out.
 - **Undo:** each stroke is one edit. A zone or area holds up to 10,000 cells.
 - **Moving:** the select tool moves a grid zone or area by whole cells: drag it, or press an arrow
   key to move it one cell. It has no corners to adjust and no size, so ] and [ leave it.
-- **When the Scene's grid changes:** grid zones and areas keep the grid they were painted on.
-  Resizing the Scene with its contents moves them with it. After you change the grid's size or type,
+- **When the scene's grid changes:** grid zones and areas keep the grid they were painted on.
+  Resizing the scene with its contents moves them with it. After you change the grid's size or type,
   a notice says how many are still on the old grid; **Fit to the scene's grid** in their right-click
-  menu puts them on the new one, covering the same ground.
+  menu puts them on the new one, covering the same ground. One that would need more than 10,000 cells
+  of the new grid stays on its own.
 - **Lines on the grid:** turn on **Grid** in the line tool's options bar and drag. The line runs
   along the grid's lines from corner to corner and turns where you turn; going back over the way it
   came takes it back. Dragged from or to a symbol or a line, it is linked there as any line is. Hold

@@ -5,7 +5,7 @@ below and publishes it as the release's notes, so write it before releasing.
 
 ## Unreleased
 
-- **Grid mode.** On a Scene with a square or hex grid, the zone and area tools paint cells: drag to
+- **Grid mode.** On a scene with a square or hex grid, the zone and area tools paint cells: drag to
   paint, Alt or the Eraser to erase, outlined around every cell or only along the border. Grid zones
   and areas move by whole cells, and a menu choice fits them to a changed grid. The line tool draws
   along the grid's edges, corner to corner. The scripting API adds `gridArea` and `gridZone`.
