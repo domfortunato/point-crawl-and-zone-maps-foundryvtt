@@ -277,7 +277,10 @@ export class Text extends ObjectType {
                 if (!point.sourceObject) {
                     this.offset = [0, 0];
                 } else if (length2(this.offset) === 0) {
-                    this.offset = [0, -(point.sourceObject.textAscent + (this.sprite?.height ?? 0) / 2)];
+                    // The text tool's gap (its height without the halo), scaled by the size as a
+                    // linked label's gap is when it is resized. The drawn sprite's height counted the
+                    // halo's stroke, so a dragged label sat further off than a written one.
+                    this.offset = [0, -(point.sourceObject.textAscent + Text.calculateHeight(this.text) * this.size / 2)];
                 }
             }
             this.point.setFrom(point, this);
