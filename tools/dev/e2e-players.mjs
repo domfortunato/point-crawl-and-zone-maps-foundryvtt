@@ -1,0 +1,203 @@
+#!/usr/bin/env node
+// dev:players: the Gamemaster picks the players who may draw on the map.
+// - A world setting, editors, lists them (a multi-select of the players in Configure Settings), empty by
+//   default: no player has the Point Crawl and Zone Maps control, and a player's own Scene update is refused.
+// - Picked, a player gets the control at once, without the Gamemaster's buttons (delete all, new objects
+//   revealed, export, scene settings) and without the image tool unless they may browse files.
+// - Their drawings are saved revealed, through a Gamemaster's client (a query: a player may not update the
+//   Scene), and the Gamemaster sees them. They may move and delete revealed objects.
+// - Hidden objects are kept from them: not picked, not snapped to; H does not hide; a crafted query that
+//   changes, deletes or makes a hidden object is refused, and the hidden object is left as it was.
+// - Their undo and redo work. A drawing of theirs and one of the Gamemaster's made at once are both kept.
+// - Taken off the list while on the layer, a player loses the control at once, with no error. With no
+//   Gamemaster online the control goes, and comes back when one joins.
+import { PROBE_TAG, clickAt, dragThrough, moduleWarnings, probe, probeScene, scaled, sweep, tool, until, viewScene } from './lib.mjs'
+
+const p = probe('dev:players', { watchdogMs: 540000 })
+const PLAYER = `${PROBE_TAG} Drawing Player`
+const MODULE_ID = 'point-crawl-and-zone-maps'
+const API = `game.modules.get('${MODULE_ID}').api`
+const QUERY = `${MODULE_ID}.save`
+
+const saved = (page) => page.evaluate(() => canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? [])
+const near = (o, x, y, d = 4) => !!o?.point?.point && Math.abs(o.point.point[0] - x) <= d && Math.abs(o.point.point[1] - y) <= d
+/** The symbol saved near a point, waited for. */
+const symbolNear = (page, x, y, timeout = 10000) => until(page, ({ x, y }) => (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? [])
+  .find(o => o.type === 'symbol' && o.point?.point && Math.abs(o.point.point[0] - x) <= 4 && Math.abs(o.point.point[1] - y) <= 4) ?? null,
+{ x, y }, { timeout }).catch(() => null)
+/** The player's Point Crawl and Zone Maps control: its tools, or null when it has none. */
+const controlOf = (page) => page.evaluate(() => {
+  const c = ui.controls.controls?.pczm
+  return c ? Object.keys(c.tools ?? {}) : null
+})
+const setEditors = (page, ids) => page.evaluate(async ({ id, ids }) => { await game.settings.set(id, 'editors', ids) }, { id: MODULE_ID, ids })
+  .then(() => null).catch(err => String(err?.message ?? err))
+
+try {
+  const gm = await p.gmPage()
+  let gmNow = gm
+  await sweep(gm)
+  await gm.addStyleTag({ content: '#pause { display: none !important; }' })
+  const sceneId = await probeScene(p, gm, 'players')
+  p.cleanup(() => gmNow.evaluate(async (id) => { await game.scenes.get(id)?.delete() }, sceneId).catch(() => {}))
+
+  const playerId = await gm.evaluate(async (name) => (await foundry.documents.User.create({ name, role: 1 })).id, PLAYER)
+  p.cleanup(() => gmNow.evaluate(async (name) => { await game.users.getName(name)?.delete() }, PLAYER))
+  p.cleanup(() => setEditors(gmNow, []))
+  const pl = await p.pageAs(PLAYER)
+  await pl.addStyleTag({ content: '#pause { display: none !important; }' })
+  await viewScene(pl, sceneId)
+
+  // P1: off by default.
+  const setting = await gm.evaluate((id) => {
+    const s = game.settings.settings.get(`${id}.editors`)
+    let value = null
+    try { value = [...(game.settings.get(id, 'editors') ?? [])] } catch (err) { value = String(err?.message ?? err) }
+    return s ? { scope: s.scope, config: s.config, value } : null
+  }, MODULE_ID)
+  const offControl = await controlOf(pl)
+  const direct = await pl.evaluate(async (id) => {
+    try {
+      const r = await canvas.scene.update({ [`flags.${id}.objects.direct00000001`]: { id: 'direct00000001', type: 'symbol', isRevealed: true } })
+      return r ? 'saved' : 'refused'
+    } catch (err) { return 'refused' }
+  }, MODULE_ID)
+  p.check(setting?.scope === 'world' && setting.config === true && Array.isArray(setting.value) && setting.value.length === 0 && offControl === null && direct === 'refused',
+    "the editors setting is a world setting, empty by default: a player has no map control, and their own Scene update is refused", { setting, offControl, direct })
+
+  const listed = await gm.evaluate(async ({ id, name }) => {
+    const app = new foundry.applications.settings.SettingsConfig()
+    await app.render({ force: true })
+    await new Promise(r => setTimeout(r, 500))
+    const el = app.element?.querySelector(`[name="${id}.editors"]`)
+    const options = el ? [...el.querySelectorAll('option')].map(o => o.textContent.trim()) : null
+    await app.close()
+    return { found: !!el, tag: el?.tagName?.toLowerCase() ?? null, options }
+  }, { id: MODULE_ID, name: PLAYER }).catch(err => ({ error: String(err?.message ?? err) }))
+  p.check(listed.found && !!listed.options?.includes(PLAYER) && !listed.options.includes('Gamemaster'),
+    'Configure Settings lists the players to pick from, and no Gamemaster', listed)
+
+  // P2: picked, the control comes at once, without the Gamemaster's buttons.
+  const granted = await setEditors(gm, [playerId])
+  const tools = await until(pl, () => ui.controls.controls?.pczm ? Object.keys(ui.controls.controls.pczm.tools) : null, null, { timeout: 10000 }).catch(() => null)
+  const gmOnly = ['clearObjects', 'newObjectsRevealed', 'pczmExport', 'pczmSettings', 'drawImage']
+  p.check(!granted && !!tools && ['selectObject', 'drawSymbol', 'drawLine', 'drawZone'].every(t => tools.includes(t)) && gmOnly.every(t => !tools.includes(t)),
+    "a player picked gets the map control at once, without the Gamemaster's buttons or the image tool", { granted, tools })
+
+  // P3: a player's drawing is saved revealed, and the Gamemaster sees it.
+  await tool(pl, 'drawSymbol')
+  await clickAt(pl, { x: 600, y: 600 })
+  const drawn = await symbolNear(gm, 600, 600)
+  const onPlayer = drawn && await until(pl, (id) => !!canvas.pczm.objects.find(o => o.id === id), drawn.id, { timeout: 5000 }).catch(() => false)
+  p.check(!!drawn && drawn.isRevealed === true && !!onPlayer, "a player's symbol is saved revealed, and the Gamemaster sees it", { drawn, onPlayer })
+
+  // P4: moving and deleting revealed objects.
+  const fixtures = await gm.evaluate(async (api) => {
+    const a = eval(api)
+    const [moveMe, deleteMe, hidden] = await a.add([a.symbol({ x: 900, y: 600 }), a.symbol({ x: 1100, y: 600 }), a.symbol({ x: 1300, y: 600, revealed: false })])
+    await new Promise(r => setTimeout(r, 800))
+    return { moveMe, deleteMe, hidden }
+  }, API)
+  await until(pl, (id) => !!canvas.pczm.objects.find(o => o.id === id), fixtures.deleteMe, { timeout: 10000 }).catch(() => {})
+  await tool(pl, 'selectObject')
+  await pl.evaluate(() => canvas.pczm.setSelection())
+  await dragThrough(pl, [{ x: 900, y: 600 }, { x: 900, y: 800 }])
+  const moved = await until(gm, (id) => {
+    const o = (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).find(o => o.id === id)
+    return o && Math.abs(o.point.point[1] - 800) <= 4 ? o : null
+  }, fixtures.moveMe, { timeout: 10000 }).catch(() => null)
+  await clickAt(pl, { x: 1100, y: 600 })
+  await pl.keyboard.press('Delete')
+  const deleted = await until(gm, (id) => !(canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).some(o => o.id === id), fixtures.deleteMe, { timeout: 10000 }).catch(() => false)
+  p.check(!!moved && !!deleted, "a player moves one of the Gamemaster's revealed symbols and deletes another", { moved: moved?.point?.point, deleted })
+
+  // P5: hidden objects are not picked or snapped to.
+  await pl.evaluate(() => canvas.pczm.setSelection())
+  await clickAt(pl, { x: 1300, y: 600 })
+  const pickedHidden = await pl.evaluate(() => canvas.pczm.selection.map(o => o.id))
+  await tool(pl, 'drawLine')
+  let before = (await saved(gm)).filter(o => o.type === 'line').length
+  await dragThrough(pl, [{ x: 1300, y: 600 }, { x: 1300, y: 900 }])
+  const line = await until(gm, (before) => {
+    const list = (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).filter(o => o.type === 'line')
+    return list.length > before ? list.at(-1) : null
+  }, before, { timeout: 10000 }).catch(() => null)
+  p.check(pickedHidden.length === 0 && !!line && line.points?.[0]?.sourceId !== fixtures.hidden && line.isRevealed === true,
+    'a hidden symbol is not picked by a player, and a line they draw from it is not linked to it', { pickedHidden, line: line && { from: line.points?.[0], revealed: line.isRevealed } })
+
+  // P6: H does not hide.
+  await tool(pl, 'selectObject')
+  await clickAt(pl, { x: 600, y: 600 })
+  const selectedOwn = await pl.evaluate(() => canvas.pczm.selection.map(o => o.id))
+  await pl.keyboard.press('h')
+  await pl.waitForTimeout(scaled(1200))
+  const afterH = drawn && (await saved(gm)).find(o => o.id === drawn.id)
+  p.check(!!drawn && selectedOwn.includes(drawn.id) && afterH?.isRevealed === true, 'H does not hide a player\'s selection', { selectedOwn, revealed: afterH?.isRevealed })
+
+  // P7: crafted queries about hidden objects are refused.
+  const crafted = await pl.evaluate(async ({ q, sceneId, hidden }) => {
+    const gmUser = game.users.activeGM
+    const data = (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).find(o => o.id === hidden) ?? null
+    const ask = async (objects, seq) => {
+      try { return await gmUser.query(q, { v: 1, sceneId, objects, session: 'craftedSession01', seq, generation: 1 }, { timeout: 10000 }) } catch (err) { return { error: String(err?.message ?? err) } }
+    }
+    const fake = { id: hidden, type: 'symbol', point: { point: [1300, 1500] }, symbol: 'minor-site', isRevealed: true, sort: 1 }
+    return {
+      seen: !!data,
+      unhide: await ask({ [hidden]: fake }, 1),
+      remove: await ask({ [hidden]: null }, 2),
+      makeHidden: await ask({ craftedHidden01: { ...fake, id: 'craftedHidden01', isRevealed: false } }, 3)
+    }
+  }, { q: QUERY, sceneId, hidden: fixtures.hidden })
+  const hiddenAfter = (await saved(gm)).find(o => o.id === fixtures.hidden)
+  const noCrafted = !(await saved(gm)).some(o => o.id === 'craftedHidden01')
+  p.check(!crafted.seen && ['unhide', 'remove', 'makeHidden'].every(k => crafted[k]?.refused?.length === 1 && !crafted[k]?.applied?.length) &&
+    hiddenAfter?.isRevealed === false && near(hiddenAfter, 1300, 600) && noCrafted,
+    "a player's crafted save that unhides, deletes or makes a hidden object is refused, and the hidden object stays as it was", { crafted, hiddenAfter: hiddenAfter && { revealed: hiddenAfter.isRevealed, at: hiddenAfter.point?.point }, noCrafted })
+
+  // P8: undo and redo.
+  await tool(pl, 'drawSymbol')
+  await clickAt(pl, { x: 600, y: 1000 })
+  const undoMe = await symbolNear(gm, 600, 1000)
+  await pl.mouse.move(700, 400)
+  await pl.keyboard.press('Control+z')
+  const undone = undoMe && await until(gm, (id) => !(canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).some(o => o.id === id), undoMe.id, { timeout: 10000 }).catch(() => false)
+  await pl.keyboard.press('Control+y')
+  const redone = undoMe && await until(gm, (id) => (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).some(o => o.id === id), undoMe.id, { timeout: 10000 }).catch(() => false)
+  p.check(!!undoMe && !!undone && !!redone, "a player's Ctrl+Z takes their symbol back, and Ctrl+Y puts it back", { drawn: !!undoMe, undone, redone })
+
+  // P9: a player's drawing and the Gamemaster's at the same moment are both kept.
+  await Promise.all([
+    clickAt(pl, { x: 1600, y: 1000 }),
+    gm.evaluate(async (api) => { const a = eval(api); await new Promise(r => setTimeout(r, 400)); await a.add(a.symbol({ x: 1800, y: 1000 })) }, API)
+  ])
+  const both = await until(gm, () => {
+    const list = (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).filter(o => o.type === 'symbol' && o.point?.point && Math.abs(o.point.point[1] - 1000) <= 4)
+    return list.some(o => Math.abs(o.point.point[0] - 1600) <= 4) && list.some(o => Math.abs(o.point.point[0] - 1800) <= 4)
+  }, null, { timeout: 10000 }).catch(() => false)
+  const bothOnPlayer = both && await until(pl, () => {
+    const list = canvas.pczm.objects.filter(o => o.point?.point && Math.abs(o.point.point[1] - 1000) <= 4)
+    return list.some(o => Math.abs(o.point.point[0] - 1600) <= 4) && list.some(o => Math.abs(o.point.point[0] - 1800) <= 4)
+  }, null, { timeout: 10000 }).catch(() => false)
+  p.check(!!both && !!bothOnPlayer, "a player's symbol and the Gamemaster's made at the same moment are both kept, on both screens", { both, bothOnPlayer })
+
+  // P10: taken off the list while on the layer.
+  await tool(pl, 'selectObject')
+  await setEditors(gm, [])
+  const revoked = await until(pl, () => !ui.controls.controls?.pczm && !canvas.pczm.active && ui.controls.control?.name !== 'pczm', null, { timeout: 10000 }).catch(() => false)
+  p.check(!!tools && !!revoked, 'a player taken off the list while on the map layer loses the control at once', { revoked })
+
+  // P11: no Gamemaster online, no control; it comes back when one joins.
+  await setEditors(gm, [playerId])
+  const regranted = await until(pl, () => !!ui.controls.controls?.pczm, null, { timeout: 10000 }).catch(() => false)
+  await gm.context().close().catch(() => {})
+  const goneWithGm = await until(pl, () => !ui.controls.controls?.pczm, null, { timeout: 20000 }).catch(() => false)
+  gmNow = await p.gmPage()
+  const backWithGm = await until(pl, () => !!ui.controls.controls?.pczm, null, { timeout: 30000 }).catch(() => false)
+  p.check(!!tools && !!regranted && !!goneWithGm && !!backWithGm, 'with no Gamemaster online a player has no map control, and it comes back when one joins', { regranted, goneWithGm, backWithGm })
+
+  p.check(moduleWarnings(p.warnings).length === 0, 'no deprecation warning from this module', moduleWarnings(p.warnings))
+} catch (err) {
+  await p.threw(err)
+}
+await p.finish()

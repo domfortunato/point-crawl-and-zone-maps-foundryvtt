@@ -51,7 +51,8 @@
         "dev:guide": "node tools/dev/e2e-guide.mjs",
         "dev:review2": "node tools/dev/e2e-review2.mjs",
         "dev:grid": "node tools/dev/e2e-grid.mjs",
-        "dev:gridlines": "node tools/dev/e2e-gridlines.mjs"
+        "dev:gridlines": "node tools/dev/e2e-gridlines.mjs",
+        "dev:players": "node tools/dev/e2e-players.mjs"
     },
     "private": true,
     "devDependencies": {

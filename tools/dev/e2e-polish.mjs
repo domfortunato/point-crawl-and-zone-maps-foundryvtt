@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // dev:polish: the smaller findings of review #2.
-// - Every Point Crawl and Zone Maps key is a Gamemaster's (restricted), so players' Configure Controls do not list
-//   actions that can never work for them.
+// - Players the Gamemaster picks may draw (dev:players), so every Point Crawl and Zone Maps key is open to players
+//   (not restricted) except R and H, which reveal and hide, a Gamemaster's alone.
 // - Every key (its id, name, keys, order and how core treats it) and every tool of the control (its order,
 //   name, title, icon and kind) is as it is registered today.
 // - A tool key or hotkey held down on this layer keeps its repeats from core: A, S, W and D are core's
@@ -27,7 +27,9 @@ try {
   // Foundry names an action <namespace>.<action>, and the namespace is the module id.
   const keys = await gm.evaluate((id) => [...game.keybindings.actions.entries()]
     .filter(([k]) => k.startsWith(`${id}.`)).map(([k, a]) => ({ k, restricted: !!a.restricted })), MODULE_ID)
-  p.check(keys.length >= 15 && keys.every(k => k.restricted), "every Point Crawl and Zone Maps key is restricted to Gamemasters", { count: keys.length, unrestricted: keys.filter(k => !k.restricted).map(k => k.k) })
+  const gmKeys = [`${MODULE_ID}.revealObjects`, `${MODULE_ID}.hideObjects`]
+  p.check(keys.length >= 15 && keys.every(k => k.restricted === gmKeys.includes(k.k)), "every Point Crawl and Zone Maps key is open to players except R and H, restricted to Gamemasters",
+    { count: keys.length, wrong: keys.filter(k => k.restricted !== gmKeys.includes(k.k)).map(k => k.k) })
 
   // An empty Scene.
   const emptyId = await probeScene(p, gm, 'polish empty')
@@ -79,10 +81,10 @@ try {
   }, MODULE_ID)
   p.check(JSON.stringify(registered.list) === JSON.stringify(KEYS), 'the 24 keys are registered in order, each with its id, name and keys',
     registered.list.map((k, i) => JSON.stringify(k) === JSON.stringify(KEYS[i]) ? k.id : { got: k, want: KEYS[i] ?? null }))
-  const oddKeys = registered.how.filter((k, i) => !(k.namespace === MODULE_ID && k.restricted === true && k.priority && k.reserved === 0 &&
+  const oddKeys = registered.how.filter((k, i) => !(k.namespace === MODULE_ID && k.restricted === [`${MODULE_ID}.revealObjects`, `${MODULE_ID}.hideObjects`].includes(k.id) && k.priority && k.reserved === 0 &&
     k.onDown === 'function' && k.onUp === 'undefined' && k.named && k.order === registered.how[0].order + i))
   p.check(registered.how.length === 24 && oddKeys.length === 0,
-    "each is a Gamemaster's, at priority, with an onDown and no onUp, a translated name, registered one after another", oddKeys)
+    "each is at priority (R and H a Gamemaster's), with an onDown and no onUp, a translated name, registered one after another", oddKeys)
   // Held keys. A key held down repeats its keydown (KeyboardEvent.repeat set), and Playwright sends every
   // keyboard.down after the first, before the up, as such a repeat. On this layer a held tool key or
   // hotkey acts on its first keydown, and its repeats stay with this module: core's movement (A, S, W
