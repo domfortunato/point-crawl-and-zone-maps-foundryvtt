@@ -393,8 +393,10 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
     }
 
     hotkeyPressed(key: ToolHotkey) {
-        // An edit still waiting to be recorded (a nudge) is recorded apart from the key's.
-        this.recordNow();
+        // A drag under way is cancelled first, as for the other keys' edits: the key's record saved the
+        // half-way positions, and the drop only the rest. An edit still waiting to be recorded (a nudge)
+        // is recorded apart from the key's.
+        this._beforeOwnEdit();
         this.activeTool?.hotkeyPressed(key);
     }
 
