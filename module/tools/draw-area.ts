@@ -303,7 +303,7 @@ export class DrawAreaTool extends Tool {
     }
 
     onDragLeftMove(event: any) {
-        if (this.brush.stroke) return this.brush.onDragLeftMove(event);
+        if (this.gridActive) return this.brush.onDragLeftMove(event);
         const pt1: Vec2 = [event.interactionData.origin.x, event.interactionData.origin.y];
         const pt2: Vec2 = [event.interactionData.destination.x, event.interactionData.destination.y];
         const d = sub2(pt2, pt1);
@@ -333,7 +333,7 @@ export class DrawAreaTool extends Tool {
     }
 
     async onDragLeftDrop(event: any) {
-        if (this.brush.stroke) return this.brush.onDragLeftDrop(event);
+        if (this.gridActive) return this.brush.onDragLeftDrop(event);
         const pt1: Vec2 = [event.interactionData.origin.x, event.interactionData.origin.y];
         const pt2: Vec2 = [event.interactionData.destination.x, event.interactionData.destination.y];
         const d = sub2(pt2, pt1);
