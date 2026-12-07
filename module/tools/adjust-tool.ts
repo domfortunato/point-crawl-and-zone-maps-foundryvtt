@@ -141,6 +141,12 @@ export class AdjustTool extends Tool {
         }
     }
 
+    /** A move cut short (MapLayer.cancelDrag): every point's handle shows again, and no snap. */
+    onDragLeftCancel(): void {
+        this.dragOperation = undefined;
+        this.snapPoint = undefined;
+    }
+
     async onDragLeftDrop(event: any) {
         const pt1: Vec2 = [event.interactionData.origin.x, event.interactionData.origin.y];
         const pt2e: Vec2 = [event.interactionData.destination.x, event.interactionData.destination.y];

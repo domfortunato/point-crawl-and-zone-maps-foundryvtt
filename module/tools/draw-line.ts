@@ -125,6 +125,13 @@ export class DrawLineTool extends Tool {
         this._updatePreview();
     }
 
+    /** A stroke cut short (MapLayer.cancelDrag): nothing is left to draw on to the pointer. */
+    onDragLeftCancel(): void {
+        this.stroke = undefined;
+        this.trace = undefined;
+        this.snapPoint = undefined;
+    }
+
     async onDragLeftDrop(event) {
         if (pathLength(this.stroke.map(pt => pt.point)) > 10) {
             this._submitStroke();
