@@ -97,12 +97,12 @@ try {
   const nLinked = await page.evaluate(() => ({ value: canvas.pczm.adjustLinked, button: ui.controls.tools?.adjustLinked?.active }))
   p.check(nLinked.value === false && nLinked.button === false, 'N on the Point Crawl and Zone Maps layer turns it off, and the button shows it', nLinked)
   await page.keyboard.press('n')
-  await page.waitForTimeout(300)
+  await page.waitForTimeout(scaled(300))
 
   // A double-click on empty canvas.
   const e0 = p.errors.length
   await clickAt(page, await at(page, 0.8, 0.2), { clicks: 2 })
-  await page.waitForTimeout(500)
+  await page.waitForTimeout(scaled(500))
   p.check(p.errors.length === e0, 'a double-click on empty canvas raises no error', p.errors.slice(e0))
 
   // The area tool's first activation in a session, while its option bar's template still loads. Once

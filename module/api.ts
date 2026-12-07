@@ -361,7 +361,7 @@ export class MapApi {
         // A drag under way on the viewed map holds the objects it moves, and its drop saves them:
         // the edit waits until the drag is dropped or cancelled, then reads the map as it was left.
         // Taken at once, it saved the half-way positions, and the drop was lost.
-        while (this._viewed(scene) && canvas.pczm.interactionData?.isDragging) await canvas.pczm.store.dragEnd();
+        while (this._viewed(scene) && canvas.pczm.interactionData?.isDragging) await canvas.pczm.dragEnd();
         const current = this._current(scene);
         let objects = current.objects;
         if (gone?.size) {

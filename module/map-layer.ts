@@ -880,9 +880,14 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
         this.store._mergeRemote(changes);
     }
 
-    /** _flushMerges in map-store.ts: take in the saves that came in during a drag. */
+    /** _flushMerges in map-store.ts: take in the saves that came in during a drag; then the edits that waited for it go on. */
     _flushMerges() {
         this.store._flushMerges();
+    }
+
+    /** dragEnd in map-store.ts: settles once the drag under way is dropped or cancelled. */
+    dragEnd(): Promise<void> {
+        return this.store.dragEnd();
     }
 
     /** buildObjects in map-data.ts. */

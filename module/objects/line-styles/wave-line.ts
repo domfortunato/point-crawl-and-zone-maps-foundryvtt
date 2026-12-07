@@ -99,7 +99,7 @@ export class WaveLine extends Line {
     }
 
     getSnapPoints(pt: Vec2, types: SnapType[]) {
-        // A smooth line snaps to its curve's centre (Line); the waves are 8 px (times its size) either side of it.
+        // A smooth line snaps to its curve's centre (Line); its crests are 6 px (times its size) either side of it.
         if (this.smooth) return super.getSnapPoints(pt, types);
         const result: SnapPoint[] = [];
         const config = CONFIG.pczm.snap;

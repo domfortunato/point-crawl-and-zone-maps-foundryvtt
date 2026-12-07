@@ -313,9 +313,9 @@ try {
     'R on all three shows them, as one edit naming all three', k5)
 
   // 9. The layer left in the middle of a move (a macro, another module or a canvas redraw can do it
-  // while the button is held). Another Gamemaster's save comes in during the move: it is written to
-  // the Scene here and handed to the layer as the updateScene hook hands one over (the hook leaves
-  // this client's own saves alone).
+  // while the button is held). A save from outside the layer comes in during the move: written to the
+  // Scene here, by this client but not through the layer's saves, it reaches the layer through the
+  // updateScene hook as another Gamemaster's save does, and is held until the move ends.
   await tool(gm, 'selectObject')
   await pick(shown2)
   const s0 = await where(gm, shown2)
@@ -329,7 +329,6 @@ try {
     const api = game.modules.get('point-crawl-and-zone-maps').api
     const data = { ...api.symbol({ x: 2400, y: 1500 }), sort: 1000 }
     await canvas.scene.update({ [`flags.point-crawl-and-zone-maps.objects.${data.id}`]: data }, { diff: false, render: false })
-    canvas.pczm._mergeRemote({ objects: { [data.id]: data } })
     return { id: data.id, dragging: !!canvas.pczm.interactionData?.isDragging, shown: canvas.pczm.objects.some(o => o.id === data.id) }
   })
   const moving = await where(gm, shown2)
