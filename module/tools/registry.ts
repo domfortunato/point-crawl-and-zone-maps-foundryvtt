@@ -115,7 +115,7 @@ export function keybindingSpecs(): [string, any][] {
             ],
             onDown: (event: any) => {
                 if (canvas.pczm?.active) {
-                    canvas.pczm.undo();
+                    canvas.pczm.undo().catch((err: any) => console.error(err));
                     return true;
                 }
             },
@@ -143,7 +143,7 @@ export function keybindingSpecs(): [string, any][] {
             ],
             onDown: (event: any) => {
                 if (canvas.pczm?.active) {
-                    canvas.pczm.redo();
+                    canvas.pczm.redo().catch((err: any) => console.error(err));
                     return true;
                 }
             },

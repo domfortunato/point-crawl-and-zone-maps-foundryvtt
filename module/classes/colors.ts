@@ -20,7 +20,7 @@ export function colorOption(layer: MapLayer, selection: ObjectType[]): ColorOpti
             { key: "custom", color: "", label: "pczm.menu.color.custom", icon: "fa-palette", active: !!one && !palette.includes(one) }
         ],
         pick: (key: string) => {
-            if (key === "custom") promptColor(layer, colorable, one ?? null);
+            if (key === "custom") promptColor(layer, colorable, one ?? null).catch((err: any) => console.error(err));
             else setColor(layer, colorable, key === "default" ? null : key);
         }
     };
