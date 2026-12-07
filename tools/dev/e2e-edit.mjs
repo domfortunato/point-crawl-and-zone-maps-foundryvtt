@@ -255,9 +255,10 @@ try {
     await page.mouse.up()
     const heldSave = await until(page, () => window.__pczmHeld.length > 0, null, { timeout: 5000 }).catch(() => false)
     // On empty map beside the symbol, where the canvas is on screen: off it, the pointer leaving the
-    // canvas cancels the drag.
+    // canvas cancels the drag. screenAt pans the view to its point, so the far corner is counted from
+    // the first in screen pixels (at scale 1).
     const s0 = await screenAt(page, { x: D3.x - 250, y: D3.y + 150 })
-    const s1 = await screenAt(page, { x: D3.x - 150, y: D3.y + 210 })
+    const s1 = { x: s0.x + 100, y: s0.y + 60 }
     await page.mouse.move(s0.x, s0.y)
     await page.mouse.down()
     await page.mouse.move((s0.x + s1.x) / 2, (s0.y + s1.y) / 2, { steps: 6 })
