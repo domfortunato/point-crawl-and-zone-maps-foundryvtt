@@ -37,10 +37,11 @@ The different object types available are:
 - **Lines (hotkey L):** Various line types to indicate paths, rivers or other routes
 - **Symbols (hotkey S):** Symbols to indicate towns, sites, dangers, curiosities and other point features
 - **Waypoints (hotkey W):** Symbols that can only be attached to lines, to mark days of travel, portals and elevation changes
-- **Areas (hotkey P):** Larger geographic areas like lakes
 - **Text (hotkey T):** Labels to help you remember
 - **Images (hotkey G):** Pictures drawn inside the map, under its lines, symbols and labels
-- **Zones (hotkey Z):** Named places of a zone map, each with a few short tags (see [Zone maps](#zone-maps))
+- **Zones (hotkey Z):** Shapes filled with a pattern: named places of a zone map, each with a few short
+  tags (see [Zone maps](#zone-maps)), or, left unnamed, lakes, forests and other regions (see
+  [Shapes and patterns](#shapes-and-patterns))
 
 ## Zone maps
 
@@ -50,15 +51,18 @@ carries a few short tags that say what it is like right now ("slippery", "on fir
 the tags change as play goes.
 
 - **Drawing:** pick the **Zone** tool (Z) and drag a box, or click corner by corner and press
-  Enter, as with an area. Foundry asks for the zone's name; closing the box keeps the zone without
-  one. Zones are drawn with a light wash by default; any area pattern, color and opacity can be
-  used.
+  Enter (see [Shapes and patterns](#shapes-and-patterns)). Foundry asks for the zone's name; leave
+  it empty, or close the box, for a zone with no name: a lake, a forest or any other region. Zones
+  are drawn with a light wash by default; any pattern, color and opacity can be used.
 - **Name and tags:** the name is drawn inside the zone, at the point furthest from its edges, so it
   stays inside an L-shaped or narrow zone; the tags go under it, smaller, and wrap between tags,
   never inside one.
+- **Placing the name:** with the adjust tool (A), drag the handle on a zone's name to put the name
+  and its tags anywhere, inside the zone or beside it. They then move with the zone. **Put the name
+  back in the middle**, in the zone's right-click menu, undoes that.
 - **During play:** right-click a zone with the select tool. The menu has the name, the tags (click a
   tag's × to remove it) and a field that adds a tag on Enter. Each change is one edit for undo, and
-  players see it at once. A zone keeps up to 12 tags of up to 40 characters each; blanks and repeats
+  players see it at once. Clear the name to take it off the map: the zone stays. A zone keeps up to 12 tags of up to 40 characters each; blanks and repeats
   are ignored.
 - **Hiding:** a hidden zone, its name and its tags are not shown to players.
 - **Hovering:** on any layer, hovering a revealed zone shows its name and tags, and the name of the
@@ -74,13 +78,12 @@ style.
 
 ## Grid mode
 
-On a scene with a square or hex grid, zones, areas and lines can be drawn on the grid itself. On a
+On a scene with a square or hex grid, zones and lines can be drawn on the grid itself. On a
 gridless scene the Grid buttons are greyed out.
 
-- **Painting cells:** with the zone tool (Z) or the area tool (P), turn on **Grid** (the grid button
-  in the options bar) and drag: every cell the drag crosses is painted. The first stroke makes a new
-  zone (Foundry asks for its name) or area, and while it stays selected the next strokes paint into
-  it. A click paints one cell, and a drag with **Shift** paints a box of cells. A click on another
+- **Painting cells:** with the zone tool (Z), turn on **Grid** (the grid button in the options bar)
+  and drag: every cell the drag crosses is painted. The first stroke makes a new zone (Foundry asks
+  for its name), and while it stays selected the next strokes paint into it. A click paints one cell, and a drag with **Shift** paints a box of cells. A click on another
   grid zone or area paints into that one instead; **Escape** lets it go, so the next stroke starts a
   new one.
 - **Erasing:** hold **Alt** while you drag or click, or turn on the **Eraser** button. Erasing the
@@ -173,9 +176,9 @@ To detach text from an object, deselect the preserve links option and move the t
 
 Double click on a text object using the select tool to edit the text content. Shift-enter will insert a new line in the text editing dialog.
 
-## Areas
+## Shapes and patterns
 
-With the area tool (hotkey P), draw an area either way:
+With the zone tool (hotkey Z), draw a shape either way:
 
 - **Corner by corner:** click on empty map for the first corner, then click for each next one; a
   preview follows the pointer. Finish with a **double-click** (where you double-click is the last
@@ -183,10 +186,13 @@ With the area tool (hotkey P), draw an area either way:
   takes back the last corner, and **Escape** drops the shape.
 - **A rectangle:** drag from one corner to the opposite one.
 
-Either way, an area can be reshaped afterwards: move its corners with the adjust tool (hotkey A), or
-with the area tool double-click on an edge to add a corner, or on a corner to delete it.
+Either way, a zone can be reshaped afterwards: move its corners with the adjust tool (hotkey A), or
+with the zone tool double-click on an edge to add a corner, or on a corner to delete it.
 
-Besides the hatched, dotted and wavy patterns, an area can be **Solid**: an even wash in its color,
+Earlier versions had an Area tool, for zones without a name. Areas drawn with it stay on the map and
+are edited the same way; the rest of this guide calls them areas, as their menu sliders do.
+
+Besides the hatched, dotted and wavy patterns, a zone or area can be **Solid**: an even wash in its color,
 35% opaque by default, for a lake, a kingdom or a blighted region. A selected area's right-click menu
 has an **area opacity** slider, from 5% to 100%, for any pattern: a faint hatch, or a solid sea that
 hides what is under it. A double-click on the slider puts the area back to its pattern's own. A fill
@@ -224,11 +230,11 @@ thick. The whole style grows: a road's width, a trail's dashes, a river's waves,
 dots, a barrier and its end ticks. A thick line is as easy to click as it looks, and the waypoints
 and labels on it stay where they are.
 
-Areas have their own slider in the same menu, **Area size**: it scales the selected areas around
-their middle, from a quarter to four times as big as they were when you opened the menu, and a
-double-click puts them back. **]** and **[** grow an area by a quarter and shrink it back. To change
-an area's shape instead, move its corners with the adjust tool (hotkey A), or double-click its edge
-with the area tool to add or take away a corner.
+Zones and areas have their own slider in the same menu, **Area size**: it scales the selected ones
+around their middle, from a quarter to four times as big as they were when you opened the menu, and
+a double-click puts them back. **]** and **[** grow one by a quarter and shrink it back. To change
+its shape instead, move its corners with the adjust tool (hotkey A), or double-click its edge with
+the zone tool to add or take away a corner.
 
 ## Colors
 
@@ -248,7 +254,7 @@ Any symbol, waypoint, line, label or image can be see-through: select it with th
 V), right-click, and use the **Opacity** slider, from 5% to 100%. Several objects change together, as
 one edit for undo, and a double-click on the slider puts them back to full. A line is faded as a
 whole, so where its strokes cross (a barrier's ticks) it is no darker, and a faint symbol lets the
-lines under it show through. Areas and zones keep their own slider (see [Areas](#areas)); in a
+lines under it show through. Areas and zones keep their own slider (see [Shapes and patterns](#shapes-and-patterns)); in a
 mixed selection each slider changes only its own kinds.
 
 Duplicating, copying, changing a look and exporting keep the opacity. While an object is hidden, the
@@ -306,7 +312,7 @@ Each key acts only while the Point Crawl and Zone Maps layer is active, and each
 Controls. Players you let draw have every key but R and H; other players have none of them, so their
 keys work as they would without this module.
 
-- **V, A, L, S, W, P, Z, T, G:** the select, adjust, line, symbol, waypoint, area, zone, text and image tools
+- **V, A, L, S, W, Z, T, G:** the select, adjust, line, symbol, waypoint, zone, text and image tools
 - **R and H:** reveal and hide the selected objects (select tool)
 - **D:** flip the selected waypoints (select tool)
 - **B and I:** bold and italic for the selected labels, as one edit: off on all of them when all have
@@ -459,7 +465,8 @@ await api.undo();
   `CONFIG.pczm.lineStyles` keys and patterns `CONFIG.pczm.patterns` keys. Every builder takes an
   `opacity` from 0.05 to 1, in steps of 0.05: full when left out, and an area's fill (its pattern's
   own when left out). An area also takes `over: true` to be drawn over the lines. `zone` takes what `area`
-  takes, plus `name`, `tags` (a list) and `link`. Each builder takes an `id`: letters and digits,
+  takes, plus `name`, `tags` (a list), `link` and `namePoint` (`[x, y]`, where the name goes; the
+  middle when left out). `area` still builds areas, though the tool is gone. Each builder takes an `id`: letters and digits,
   not only digits (a new one is made when it is left out, or the map has it already).
 - **On the grid:** `gridArea` and `gridZone` take what `area` and `zone` take, with `cells` in place
   of points: a list of `[i, j]` grid offsets (row, column), or `points` turned into the cells they

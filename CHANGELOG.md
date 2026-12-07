@@ -3,6 +3,16 @@
 Release notes for Point Crawl and Zone Maps. `npm run release X.Y.Z` reads the `## X.Y.Z` section
 below and publishes it as the release's notes, so write it before releasing.
 
+## Unreleased
+
+- **A zone's name where you want it.** The adjust tool puts a handle on a zone's name: drag it to
+  place the name and its tags. They then move with the zone, and the right-click menu puts the name
+  back in the middle. The scripting API takes `namePoint`.
+- **The Area tool is gone.** A zone does everything it did: leave the name empty for a lake, a forest
+  or any other region. Areas already drawn stay on the map and are edited as before, and the
+  scripting API's `area()` and `gridArea()` still work.
+- Builds before this one put a placed name back in the middle.
+
 ## 1.2.0
 
 - **Players drawing.** A new setting, Players who may draw, lets the players you pick use the map
