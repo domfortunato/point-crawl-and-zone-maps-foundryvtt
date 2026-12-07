@@ -302,6 +302,8 @@ try {
   await gm.context().close().catch(() => {})
   const goneWithGm = await until(pl, () => !ui.controls.controls?.pczm, null, { timeout: 20000 }).catch(() => false)
   gmNow = await p.gmPage()
+  // A new Gamemaster page opens on the active Scene: back to the probe's.
+  await viewScene(gmNow, sceneId).catch(() => {})
   const backWithGm = await until(pl, () => !!ui.controls.controls?.pczm, null, { timeout: 30000 }).catch(() => false)
   p.check(!!tools && !!regranted && !!goneWithGm && !!backWithGm, 'with no Gamemaster online a player has no map control, and it comes back when one joins', { regranted, goneWithGm, backWithGm })
 
@@ -324,7 +326,8 @@ try {
     const label = (id, point, extra = {}) => ({ id, type: 'text', point, offset: [0, -50], text: 'x', style: 'normal', isRevealed: true, sort: 2, ...extra })
     return {
       removeLinked: await ask({ [rs.s]: null }),
-      dangling: await ask({ craftedSym02: sym('craftedSym02', 2400, 1900, { isRevealed: false }), craftedLabel02: label('craftedLabel02', { point: null, sourceId: 'craftedSym02', sourceT: null }) }),
+      // The symbol passes the first checks and is refused by the object check (its sort is not a number).
+      dangling: await ask({ craftedSym02: sym('craftedSym02', 2400, 1900, { sort: 'x' }), craftedLabel02: label('craftedLabel02', { point: null, sourceId: 'craftedSym02', sourceT: null }) }),
       badText: await ask({ craftedLabel03: label('craftedLabel03', { point: [2600, 1900], sourceId: null, sourceT: null }, { text: { toString: 1 } }) }),
       protoId: await ask({ hasOwnProperty: sym('hasOwnProperty', 2800, 1900) })
     }
