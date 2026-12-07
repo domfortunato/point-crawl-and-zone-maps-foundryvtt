@@ -93,7 +93,10 @@ export class Line extends ObjectType {
             points: this.points.map(pt => pt.serialized),
             style: this.style,
             smooth: this.smooth ? true : null,
-            size: this.size === 1 ? null : this.size
+            size: this.size === 1 ? null : this.size,
+            // Last: an object saved before opacity is stored with it added at its end, and a save's
+            // check compares the stored object with this one.
+            opacity: this.opacity
         }};
     }
 

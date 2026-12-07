@@ -154,7 +154,8 @@ export function flagUpdate(from: LayerData | undefined, to: LayerData): Record<s
     for (const o of to.objects) {
         const was = before.get(o.id);
         before.delete(o.id);
-        if (!was || JSON.stringify(was) !== JSON.stringify(o)) update[`${FLAG_OBJECTS}.${o.id}`] = o;
+        // Key by key, in any order (a stored object keeps its keys where an older build put them).
+        if (!was || !foundry.utils.equals(was, o)) update[`${FLAG_OBJECTS}.${o.id}`] = o;
     }
     for (const id of before.keys()) Object.assign(update, deletion(FLAG_OBJECTS, id));
     const settings = settingsOf(to);

@@ -266,7 +266,9 @@ export class MapStore {
         if (!ids.length) return;
         const saved = new Map((readFlag(canvas.scene)?.objects ?? []).map(o => [o.id, o]));
         const shown = new Map(this.serialized.objects.map(o => [o.id, o]));
-        const differ = ids.filter(id => JSON.stringify(saved.get(id) ?? null) !== JSON.stringify(shown.get(id) ?? null));
+        // Compared key by key, in any order: Foundry keeps a stored object's keys where they were and adds
+        // new ones at its end, so an object saved by an older build is stored in another order.
+        const differ = ids.filter(id => !foundry.utils.equals(saved.get(id) ?? null, shown.get(id) ?? null));
         if (differ.length) this._mergeRemote({ objects: Object.fromEntries(differ.map(id => [id, true])) });
     }
 

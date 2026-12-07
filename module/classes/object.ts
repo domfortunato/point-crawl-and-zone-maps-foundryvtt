@@ -124,7 +124,14 @@ export class ObjectType {
         const rest = alpha / dim;
         const filtered = rest < 0.999 && !layers.lowQuality;
         display.alpha = filtered ? dim : alpha;
-        display.filters = filtered ? canvas.pczm.alphaFilters(rest) : null;
+        if (!filtered) {
+            display.filters = null;
+            return;
+        }
+        // The filter draws within the display's bounds, which leave out the tips of mitred corners:
+        // padded by the widest stroke's reach at the miter limit (10, so 5 widths), and the anti-aliasing.
+        const width = Math.max(0, ...(display.geometry?.graphicsData ?? []).map((d: any) => d.lineStyle?.width ?? 0));
+        display.filters = canvas.pczm.alphaFilters(rest, Math.ceil(width * 5) + 2);
     }
 
     constructor(id?: string) {
@@ -198,9 +205,7 @@ export class ObjectType {
             isRevealed: this.isRevealed,
             sort: this.sort,
             // Null when it follows the scene's color: a save merges each object into the saved one.
-            ...(this.colorable ? { color: this.color } : {}),
-            // Null when full (or an area's pattern's own), for the same reason.
-            opacity: this.opacity
+            ...(this.colorable ? { color: this.color } : {})
         };
     }
 

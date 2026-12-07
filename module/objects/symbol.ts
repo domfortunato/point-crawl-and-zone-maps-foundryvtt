@@ -63,7 +63,10 @@ export class Symbol extends ObjectType {
             point: this.point.serialized,
             symbol: this.symbol,
             size: this.size === 1 ? null : this.size,
-            link: this.link
+            link: this.link,
+            // Last: an object saved before opacity is stored with it added at its end, and a save's
+            // check compares the stored object with this one.
+            opacity: this.opacity
         }};
     }
 

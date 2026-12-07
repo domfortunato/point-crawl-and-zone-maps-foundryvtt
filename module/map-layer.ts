@@ -720,8 +720,8 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
     }
 
     /** alphaFilters in render/map-renderer.ts. */
-    alphaFilters(alpha: number): any[] {
-        return this.renderer.alphaFilters(alpha);
+    alphaFilters(alpha: number, padding = 0): any[] {
+        return this.renderer.alphaFilters(alpha, padding);
     }
 
     /** The offsets of a halo's copies: rings at half and full width, so that thin art is covered between them. */

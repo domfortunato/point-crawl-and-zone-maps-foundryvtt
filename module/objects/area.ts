@@ -68,6 +68,8 @@ export class Area extends ObjectType {
         return { ...super.serialized, ...{
             points: this.points,
             pattern: this.pattern,
+            // Where it has always been stored: a save's check compares the stored object with this one.
+            opacity: this.opacity,
             over: this.over ? true : null
         }};
     }

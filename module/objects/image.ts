@@ -61,7 +61,10 @@ export class MapImage extends ObjectType {
         return { ...super.serialized, ...{
             src: this.src,
             rect: this.rect,
-            rotation: this.rotation || null
+            rotation: this.rotation || null,
+            // Last: an object saved before opacity is stored with it added at its end, and a save's
+            // check compares the stored object with this one.
+            opacity: this.opacity
         }};
     }
 

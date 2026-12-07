@@ -283,11 +283,14 @@ export class SelectTool extends Tool {
     /**
      * The menu's opacity slider, for a selection with symbols, waypoints, lines, labels or images: how
      * opaque each is drawn, full saved as null (a double-click puts them all back to full). Areas keep
-     * their own fill slider. Recorded once, like the size slider.
+     * their own fill slider. Recorded once, like the size slider. The objects are found again by their
+     * ids at each move, since another user's save rebuilds the map's objects.
      */
     _objectOpacityOption(): SizeOption | undefined {
         const objects = this.layer.selection.filter(o => o.opacityable);
         if (!objects.length) return undefined;
+        const ids = new Set(objects.map(o => o.id));
+        const live = () => this.layer.objects.filter(o => ids.has(o.id) && o.opacityable);
         let dirty = false;
         return {
             name: 'objectOpacity',
@@ -299,7 +302,7 @@ export class SelectTool extends Tool {
             input: (value: number) => {
                 const next = ObjectType.opacityOf(value);
                 let changed = false;
-                for (const o of objects) {
+                for (const o of live()) {
                     if (o.opacity === next) continue;
                     o.opacity = next;
                     changed = true;

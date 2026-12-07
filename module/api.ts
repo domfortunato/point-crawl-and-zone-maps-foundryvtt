@@ -249,7 +249,7 @@ export class MapApi {
             points: points?.map(pt => [pt[0], pt[1]]),
             pattern: pattern ?? Object.keys(CONFIG.pczm.patterns)[0],
             color: color ?? null,
-            opacity: ObjectType.clampOpacity(opacity),
+            opacity: Area.clampOpacity(opacity),
             over: over ? true : null
         } as ObjectData;
     }

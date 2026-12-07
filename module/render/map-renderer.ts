@@ -44,8 +44,9 @@ export class MapRenderer {
     // The halo's color over every halo drawn at one alpha (a symbol's opacity, dimmed while hidden),
     // made on first use and kept for the canvas's life, by the alpha.
     haloFilters = new Map<number, any>();
-    // One alpha filter per opacity, shared by every line and outline faded as a whole at it.
-    fadeFilters = new Map<number, any[]>();
+    // One alpha filter per opacity and padding (and export scale), shared by every line and outline
+    // faded as a whole at it.
+    fadeFilters = new Map<string, any[]>();
     // Label sprites and line graphics kept across redraws, by object id. A drag redraws on every
     // mouse move, and rasterising every label and rebuilding every line each time was most of a big
     // map's redraw; now only what the drag moves is rebuilt, when its look (the key) changes.
@@ -103,7 +104,7 @@ export class MapRenderer {
      */
     haloFilterAt(alpha: number): any {
         let filter = this.haloFilters.get(alpha);
-        if (!filter || filter.destroyed) {
+        if (!filter) {
             filter = new PIXI.Filter(null, HALO_FRAGMENT, { tintColor: this.layer._haloColor, alpha });
             this.haloFilters.set(alpha, filter);
         }
@@ -111,12 +112,22 @@ export class MapRenderer {
         return filter;
     }
 
-    /** The filters that fade a display object as a whole to this alpha: one shared alpha filter. */
-    alphaFilters(alpha: number): any[] {
-        const key = Math.round(alpha * 1000) / 1000;
+    /**
+     * The filters that fade a display object as a whole to this alpha: one shared alpha filter, its frame
+     * padded by `padding` pixels around the display's bounds.
+     */
+    alphaFilters(alpha: number, padding = 0): any[] {
+        const a = Math.round(alpha * 1000) / 1000;
+        // An export at 2 or 4 times scales map coordinates in its projection, and a filter draws in map
+        // coordinates at its own resolution: at the export's, or the stroke is drawn at 1x and stretched.
+        const scale = (this.layer.exportScale ?? 1) > 1 ? this.layer.exportScale : 0;
+        const key = `${a}:${padding}:${scale}`;
         let filters = this.fadeFilters.get(key);
-        if (!filters || filters[0].destroyed) {
-            filters = [new PIXI.AlphaFilter(key)];
+        if (!filters) {
+            const filter = new PIXI.AlphaFilter(a);
+            filter.padding = padding;
+            if (scale) filter.resolution = scale;
+            filters = [filter];
             this.fadeFilters.set(key, filters);
         }
         return filters;
