@@ -5,7 +5,12 @@
 // column is hidden; the Point Crawl and Zone Maps control button itself stays, as Foundry needs it.
 // - Off: no palette. On: the palette shows the layer's tools, and the tools column is hidden.
 // - A tool picked in the palette is the active tool, marked in the palette; a hotkey's tool is marked
-//   too. A toggle flips its setting; a button runs (Layers opens its window).
+//   too. A toggle flips its setting; a button runs (the Guide opens its window).
+// - Layers, in the palette, opens the layers in the palette itself, under the tools: a row per group,
+//   whose eye and lock act and show as the Layers window's do (a change made elsewhere shows too), the
+//   Layers button pressed and no separate window. Layers again closes them, and the palette is as tall
+//   as before. Open or closed, it stays so after a reload. With the palette off, the left bar's Layers
+//   opens the Layers window as before, and that window closes when the palette's layers open.
 // - On another layer the palette goes and the tools column is back; back on Point Crawl and Zone Maps it returns.
 // - It is dragged by its header and stays there after a reload. Closing it turns the setting off.
 // - Escape leaves it open and does what it does on the layer: a zone drawn corner by corner is dropped.
@@ -21,6 +26,20 @@ const toolsColumnShown = (page) => page.evaluate(() => {
 })
 const pressed = (page, name) => page.locator(`#pczm-palette [data-tool="${name}"]`).first().getAttribute('aria-pressed')
 const setPalette = (page, on) => page.evaluate(async (on) => { await game.settings.set('point-crawl-and-zone-maps', 'floatingPalette', on) }, on)
+const paletteHeight = (page) => page.evaluate(() => Math.round(document.querySelector('#pczm-palette')?.getBoundingClientRect().height ?? 0))
+/** The layers in the palette: shown or not, and each group's eye and lock as pressed. */
+const paletteLayers = (page) => page.evaluate(() => {
+  const list = document.querySelector('#pczm-palette .pczm-layers-list')
+  const shown = !!list && list.getClientRects().length > 0 && getComputedStyle(list).display !== 'none'
+  const rows = [...document.querySelectorAll('#pczm-palette .pczm-layers-row')].map(r => ({
+    group: r.dataset.group,
+    hidden: r.querySelector('[data-action="toggleHidden"]')?.getAttribute('aria-pressed'),
+    locked: r.querySelector('[data-action="toggleLocked"]')?.getAttribute('aria-pressed')
+  }))
+  return { shown, rows }
+})
+const layersWindow = (page) => page.evaluate(() => !!document.querySelector('#pczm-layers'))
+const rowOf = (state, group) => state.rows.find(r => r.group === group) ?? null
 
 try {
   const gm = await p.gmPage()
@@ -30,6 +49,8 @@ try {
   p.cleanup(() => gm.evaluate(async () => {
     await game.settings.set('point-crawl-and-zone-maps', 'floatingPalette', false)
     await game.settings.set('point-crawl-and-zone-maps', 'palettePosition', {})
+    if (game.settings.settings.has('point-crawl-and-zone-maps.paletteLayers')) await game.settings.set('point-crawl-and-zone-maps', 'paletteLayers', false)
+    await game.settings.set('point-crawl-and-zone-maps', 'groups', { hidden: [], locked: [] })
   }).catch(() => {}))
   await tool(gm, 'selectObject')
 
@@ -64,10 +85,50 @@ try {
   const flipped = await gm.evaluate(() => canvas.pczm.adjustLinked)
   p.check(flipped === !linked && (await pressed(gm, 'adjustLinked')) === String(flipped), 'a toggle in the palette flips its setting, and shows it', { linked, flipped })
   await gm.locator('#pczm-palette [data-tool="adjustLinked"]').first().click()
+  await gm.locator('#pczm-palette [data-tool="pczmGuide"]').first().click()
+  const guide = await until(gm, () => !!document.querySelector('#pczm-guide'), null, { timeout: 8000 }).catch(() => false)
+  p.check(!!guide, 'a button in the palette runs (the Guide opens its window)')
+  await gm.evaluate(async () => { await foundry.applications.instances.get('pczm-guide')?.close() })
+  await gm.waitForTimeout(scaled(300))
+
+  // Layers opens the layers in the palette itself.
+  const groups = await gm.evaluate(() => canvas.pczm.constructor.Groups)
+  const shortHeight = await paletteHeight(gm)
+  const closedBefore = await paletteLayers(gm)
   await gm.locator('#pczm-palette [data-tool="pczmLayers"]').first().click()
-  const layers = await until(gm, () => !!document.querySelector('#pczm-layers'), null, { timeout: 8000 }).catch(() => false)
-  p.check(!!layers, 'a button in the palette runs (Layers opens its window)')
-  await gm.evaluate(async () => { await foundry.applications.instances.get('pczm-layers')?.close() })
+  await gm.waitForTimeout(scaled(600))
+  const opened = await paletteLayers(gm)
+  const tallHeight = await paletteHeight(gm)
+  const openWindow = await layersWindow(gm)
+  p.check(!closedBefore.shown && opened.shown && JSON.stringify(opened.rows.map(r => r.group)) === JSON.stringify(groups) && !openWindow &&
+    (await pressed(gm, 'pczmLayers')) === 'true' && tallHeight > shortHeight + 60,
+  "Layers in the palette opens the layers under its tools, a row per group, the button pressed, and no separate window", { closedBefore: closedBefore.shown, opened, shortHeight, tallHeight, openWindow })
+  await gm.locator('#pczm-palette .pczm-layers-row[data-group="lines"] [data-action="toggleHidden"]').first().click().catch(() => {})
+  await gm.waitForTimeout(scaled(500))
+  const hiddenOn = { groups: await gm.evaluate(() => canvas.pczm.groups.hidden), row: rowOf(await paletteLayers(gm), 'lines') }
+  await gm.locator('#pczm-palette .pczm-layers-row[data-group="lines"] [data-action="toggleHidden"]').first().click().catch(() => {})
+  await gm.locator('#pczm-palette .pczm-layers-row[data-group="lines"] [data-action="toggleLocked"]').first().click().catch(() => {})
+  await gm.waitForTimeout(scaled(500))
+  const lockedOn = { groups: await gm.evaluate(() => ({ ...canvas.pczm.groups })), row: rowOf(await paletteLayers(gm), 'lines') }
+  await gm.locator('#pczm-palette .pczm-layers-row[data-group="lines"] [data-action="toggleLocked"]').first().click().catch(() => {})
+  await gm.waitForTimeout(scaled(500))
+  p.check(hiddenOn.groups.includes('lines') && hiddenOn.row?.hidden === 'true' && lockedOn.groups.locked?.includes('lines') && !lockedOn.groups.hidden?.includes('lines') && lockedOn.row?.locked === 'true',
+    "the palette's eye hides a group and its lock locks it, as the Layers window's do, and they show it", { hiddenOn, lockedOn })
+  await gm.evaluate(async () => { await canvas.pczm.setGroup('symbols', 'locked', true) })
+  await gm.waitForTimeout(scaled(500))
+  const elsewhere = rowOf(await paletteLayers(gm), 'symbols')
+  await gm.evaluate(async () => { await canvas.pczm.setGroup('symbols', 'locked', false) })
+  await gm.waitForTimeout(scaled(400))
+  p.check(elsewhere?.locked === 'true', 'a group locked elsewhere shows locked in the palette', elsewhere)
+  await gm.locator('#pczm-palette [data-tool="pczmLayers"]').first().click()
+  await gm.waitForTimeout(scaled(600))
+  const closedAgain = await paletteLayers(gm)
+  const backHeight = await paletteHeight(gm)
+  p.check(!closedAgain.shown && Math.abs(backHeight - shortHeight) <= 2 && (await pressed(gm, 'pczmLayers')) === 'false' && !(await layersWindow(gm)),
+    'Layers again closes them: the palette is as tall as before and the button unpressed', { closedAgain: closedAgain.shown, shortHeight, backHeight })
+  // Open again, to see it kept after the reload below.
+  await gm.locator('#pczm-palette [data-tool="pczmLayers"]').first().click()
+  await gm.waitForTimeout(scaled(500))
 
   // Another layer, and back.
   await gm.evaluate(() => ui.controls.activate({ control: 'tokens' }))
@@ -95,6 +156,10 @@ try {
   const kept = await gm.evaluate(() => { const r = document.querySelector('#pczm-palette').getBoundingClientRect(); return { left: Math.round(r.left), top: Math.round(r.top) } })
   p.check(Math.abs(moved.left - box.x - 200) < 40 && Math.abs(kept.left - moved.left) <= 4 && Math.abs(kept.top - moved.top) <= 4,
     'dragged by its header, the palette stays where it was put after a reload', { box: { x: Math.round(box.x), y: Math.round(box.y) }, moved, kept })
+  const keptOpen = await paletteLayers(gm)
+  p.check(keptOpen.shown && (await pressed(gm, 'pczmLayers')) === 'true', "the palette's layers, left open, are open after a reload", keptOpen.shown)
+  await gm.locator('#pczm-palette [data-tool="pczmLayers"]').first().click()
+  await gm.waitForTimeout(scaled(500))
 
   // Escape leaves the palette open, and reaches the layer: a zone being drawn corner by corner is dropped
   // (unfinished, so no name is asked).
@@ -125,6 +190,18 @@ try {
   await gm.waitForTimeout(scaled(600))
   const off = await gm.evaluate(() => game.settings.get('point-crawl-and-zone-maps', 'floatingPalette'))
   p.check(off === false && !(await visible(gm)) && await toolsColumnShown(gm), "closing the palette turns the setting off and brings the tools column back", off)
+
+  // With the palette off, the left bar's Layers opens the Layers window; the palette's layers close it.
+  await gm.locator('#scene-controls [data-tool="pczmLayers"]').first().click().catch(() => {})
+  const barWindow = await until(gm, () => !!document.querySelector('#pczm-layers'), null, { timeout: 8000 }).catch(() => false)
+  await setPalette(gm, true)
+  await until(gm, () => !!document.querySelector('#pczm-palette'))
+  await gm.waitForTimeout(scaled(400))
+  await gm.locator('#pczm-palette [data-tool="pczmLayers"]').first().click()
+  await gm.waitForTimeout(scaled(700))
+  const swapped = { inPalette: (await paletteLayers(gm)).shown, window: await layersWindow(gm) }
+  p.check(!!barWindow && swapped.inPalette && !swapped.window,
+    "with the palette off, the left bar's Layers opens the Layers window; opening the palette's layers closes it", { barWindow: !!barWindow, ...swapped })
 
   p.check(moduleWarnings(p.warnings).length === 0, 'no deprecation warning from this module in the whole probe', moduleWarnings(p.warnings))
 } catch (err) {
