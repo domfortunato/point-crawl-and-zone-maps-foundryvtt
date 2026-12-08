@@ -3,7 +3,7 @@
 Release notes for Point Crawl and Zone Maps. `npm run release X.Y.Z` reads the `## X.Y.Z` section
 below and publishes it as the release's notes, so write it before releasing.
 
-## Unreleased
+## 1.3.0
 
 - **A zone's name where you want it.** The adjust tool puts a handle on a zone's name: drag it to
   place the name and its tags. They then move with the zone, and the right-click menu puts the name
