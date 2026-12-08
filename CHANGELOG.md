@@ -14,6 +14,8 @@ below and publishes it as the release's notes, so write it before releasing.
 - **Ellipses and circles.** The zone tool's Ellipse button draws an ellipse in the box you drag, Shift
   a circle. Its four handles resize it, and it stays an ellipse when moved, grown or copied. The
   scripting API's `zone()` and `area()` take `ellipse`.
+- **Layers in the palette.** With the floating tool palette on, Layers opens the layers under its
+  tools, in the same window, and a second click puts them away.
 - Builds before this one put a placed name back in the middle, and keep an ellipse as a shape with
   many corners.
 

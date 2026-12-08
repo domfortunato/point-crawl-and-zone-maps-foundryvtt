@@ -298,7 +298,9 @@ paths through it: **Draw over lines** in a selected area's right-click menu, and
 to put it back. Symbols, waypoints and labels stay above it.
 
 The **Layers** button in the Point Crawl and Zone Maps controls opens a window with a row per layer, each with an eye
-and a lock, for you only, while you edit:
+and a lock, for you only, while you edit. With the floating tool palette on, the rows open in the
+palette itself, under the tools, and a second click on Layers puts them away (see
+[Floating tool palette](#floating-tool-palette)):
 
 - **The eye** hides the layer from your view, such as all areas while you lay roads under them.
 - **The lock** keeps the layer drawn but out of reach: a click, a box or the adjust tool skips its
@@ -396,6 +398,9 @@ Configure Settings (Point Crawl and Zone Maps, for this browser). While the Poin
 toggles and buttons then sit in a small window you can drag anywhere, and the left bar's tools column
 is hidden; the Point Crawl and Zone Maps button itself stays on the left bar, since Foundry switches to the layer
 through it. The palette remembers where you put it. Close it to put the tools back on the left bar.
+
+In the palette, **Layers** opens the layers under the tools, in the same window, instead of a window
+of their own; click it again to put them away. The palette remembers whether they were open.
 
 ## Travel routes
 

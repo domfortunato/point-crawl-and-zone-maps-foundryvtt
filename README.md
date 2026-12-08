@@ -35,7 +35,8 @@ change as you make it. Hide what the party has not found yet, and reveal it when
   starfield) and terminal (phosphor green on a dark screen), each with its own symbols, lines and
   label font.
 - **Editing comforts:** undo and redo, copy and paste between scenes, stacking order, a Layers
-  window to hide or lock whole kinds of object while you work, and a floating tool palette.
+  window to hide or lock whole kinds of object while you work, and a floating tool palette that can
+  hold the layers too.
 - **Export:** save the map, or part of it, as PNG, WebP or PDF at up to 4× the scene's size, with or
   without the hidden objects.
 - **Scripting:** macros and other modules can read and edit the map through an API, and add their
