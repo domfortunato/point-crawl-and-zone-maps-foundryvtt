@@ -3,6 +3,7 @@ import type { ObjectType } from "./object.js";
 import { MODULE_ID } from "../constants.js";
 import { MapAccess } from "./access.js";
 import { LayersApp } from "../apps/layers.js";
+import { PaletteApp } from "../apps/palette.js";
 import { MapImage } from "../objects/image.js";
 import { Area } from "../objects/area.js";
 import { Zone } from "../objects/zone.js";
@@ -71,4 +72,5 @@ export function groupsChanged(layer: MapLayer) {
     if (layer.renderTexture) layer.redraw();
     layer.activeTool?.stateInvalidated?.();
     LayersApp.refresh();
+    PaletteApp.refresh();
 }

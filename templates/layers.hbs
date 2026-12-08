@@ -1,4 +1,4 @@
-<section class="pczm-layers-list">
+<section class="pczm-layers-list" {{#if collapsed}}hidden{{/if}}>
     {{#each groups}}
         <div class="pczm-layers-row" data-group="{{group}}">
             <span class="pczm-layers-name">{{localize label}}</span>

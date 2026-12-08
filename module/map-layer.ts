@@ -1032,7 +1032,9 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
                         visible: true,
                         button: true,
                         onChange: () => {
-                            LayersApp.activate();
+                            // In the palette, the layers open under its tools; on the left bar, in their window.
+                            if (PaletteApp.shown) PaletteApp.toggleLayers();
+                            else LayersApp.activate();
                         }
                     },
                     pczmExport: {

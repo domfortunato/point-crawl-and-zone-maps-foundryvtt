@@ -31,16 +31,19 @@ export class LayersApp extends singletonApp(api.HandlebarsApplicationMixin(api.A
 
     static instance: LayersApp;
 
-    async _prepareContext(options: any) {
+    /** A row per group, for this window and for the palette's layers: its name, and whether it is hidden or locked. */
+    static groupRows(): any[] {
         const { hidden, locked } = canvas.pczm.groups;
-        return {
-            groups: (canvas.pczm.constructor as any).Groups.map((group: string) => ({
-                group,
-                label: `pczm.layers.${group}`,
-                hidden: hidden.includes(group),
-                locked: locked.includes(group)
-            }))
-        };
+        return (canvas.pczm.constructor as any).Groups.map((group: string) => ({
+            group,
+            label: `pczm.layers.${group}`,
+            hidden: hidden.includes(group),
+            locked: locked.includes(group)
+        }));
+    }
+
+    async _prepareContext(options: any) {
+        return { groups: LayersApp.groupRows() };
     }
 
     static async toggleHidden(event: any, target: any) {

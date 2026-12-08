@@ -26,6 +26,14 @@ Hooks.on("init", () => {
         type: Object,
         default: {}
     });
+    // Whether the palette shows the layers under its tools (its Layers button), kept for the next time.
+    game.settings.register(MODULE_ID, "paletteLayers", {
+        scope: "client",
+        config: false,
+        type: Boolean,
+        default: false,
+        onChange: () => PaletteApp.refresh()
+    });
     // Whenever the scene controls render (a tool, a toggle or a control changed), the palette follows.
     Hooks.on("renderSceneControls", () => PaletteApp.sync());
     // The groups this user hides or locks while editing (the Layers window): theirs only, in this browser.

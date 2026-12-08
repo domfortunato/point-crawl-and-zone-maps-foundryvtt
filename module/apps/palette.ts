@@ -1,4 +1,5 @@
 import { MODULE_ID, templatePath } from "../constants.js";
+import { LayersApp } from "./layers.js";
 
 const { api } = foundry.applications;
 
@@ -7,7 +8,8 @@ const { api } = foundry.applications;
  * anywhere, instead of the tools column on Foundry's left bar (hidden while it shows). A client
  * setting, off by default. It shows only while the Point Crawl and Zone Maps control is active; the control's own
  * button stays on the left bar, since Foundry switches to the layer through it. The palette mirrors
- * Foundry's scene controls: a click does what the same button on the left bar does.
+ * Foundry's scene controls: a click does what the same button on the left bar does, except Layers, which
+ * opens the layers in the palette itself, under the tools, and closes them again (kept in a client setting).
  */
 export class PaletteApp extends api.HandlebarsApplicationMixin(api.ApplicationV2) {
     static DEFAULT_OPTIONS = {
@@ -21,13 +23,19 @@ export class PaletteApp extends api.HandlebarsApplicationMixin(api.ApplicationV2
         },
         position: { width: 'auto', height: 'auto' },
         actions: {
-            tool: PaletteApp.onTool
+            tool: PaletteApp.onTool,
+            toggleHidden: LayersApp.toggleHidden,
+            toggleLocked: LayersApp.toggleLocked
         }
     };
 
     static PARTS = {
         main: {
             template: templatePath("palette")
+        },
+        // The Layers window's rows, hidden while the palette's layers are closed.
+        layers: {
+            template: templatePath("layers")
         }
     };
 
@@ -37,6 +45,23 @@ export class PaletteApp extends api.HandlebarsApplicationMixin(api.ApplicationV2
 
     static get enabled(): boolean {
         try { return !!game.settings.get(MODULE_ID, "floatingPalette"); } catch { return false; }
+    }
+
+    /** Whether the palette shows the layers under its tools. */
+    static get layersOpen(): boolean {
+        try { return !!game.settings.get(MODULE_ID, "paletteLayers"); } catch { return false; }
+    }
+
+    /** Whether the palette is on screen, where its Layers button opens the layers in it. */
+    static get shown(): boolean {
+        return !!PaletteApp.instance?.rendered;
+    }
+
+    /** Open the layers in the palette, or close them. The Layers window, if open, closes: they are the same rows. */
+    static async toggleLayers() {
+        const open = !PaletteApp.layersOpen;
+        if (open && LayersApp.instance?.rendered) await LayersApp.instance.close();
+        await game.settings.set(MODULE_ID, "paletteLayers", open);
     }
 
     static get savedPosition(): { left?: number, top?: number } {
@@ -56,13 +81,16 @@ export class PaletteApp extends api.HandlebarsApplicationMixin(api.ApplicationV2
             .filter((t: any) => t.visible !== false)
             .sort((a: any, b: any) => (a.order ?? 0) - (b.order ?? 0)) as any[];
         const current = ui.controls.control?.name === "pczm" ? ui.controls.tool?.name : null;
+        const layersOpen = PaletteApp.layersOpen;
         const view = (t: any) => ({
             name: t.name,
             icon: t.icon,
             title: t.title,
-            active: t.toggle ? !!t.active : (!t.button && t.name === current)
+            active: t.toggle ? !!t.active : t.name === "pczmLayers" ? layersOpen : (!t.button && t.name === current)
         });
         return {
+            groups: canvas.pczm ? LayersApp.groupRows() : [],
+            collapsed: !layersOpen,
             drawing: tools.filter(t => !t.toggle && !t.button).map(view),
             // Toggles, then buttons, and "delete all objects" last, away from the rest.
             others: [

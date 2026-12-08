@@ -335,12 +335,16 @@ body.pczm-link-hover #board {
     pointer-events: none;
 }
 
-// The Layers window: a row per group, its eye and lock on the right.
-.pczm-layers {
+// The Layers window, and the palette's layers: a row per group, its eye and lock on the right.
+.pczm-layers, .pczm-palette {
     .pczm-layers-list {
         display: flex;
         flex-direction: column;
         gap: 4px;
+
+        &[hidden] {
+            display: none;
+        }
     }
 
     .pczm-layers-row {
@@ -407,6 +411,15 @@ body.pczm-palette-on #scene-controls-tools {
         display: flex;
         flex-direction: column;
         gap: 4px;
+    }
+
+    // Under the tools, as wide as their rows: the hint wraps instead of widening the palette.
+    .pczm-layers-list {
+        width: 0;
+        min-width: 100%;
+        margin-top: 6px;
+        padding-top: 6px;
+        border-top: 1px solid var(--color-border, rgba(255, 255, 255, 0.25));
     }
 
     .pczm-palette-row {
