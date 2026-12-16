@@ -33,19 +33,21 @@
                     <input type="range" name="{{name}}" min="{{min}}" max="{{max}}" step="{{step}}" value="{{value}}" aria-label="{{localize label}}">
                 </label>
             {{/each}}
+            {{#if font}}
+                <label class="pczm-menu-slider pczm-menu-slider-long pczm-menu-font" data-tooltip="pczm.menu.font">
+                    <i class="fas fa-font" aria-hidden="true"></i>
+                    <select name="font" aria-label="{{localize 'pczm.menu.font'}}">
+                        {{#if font.several}}<option value="several" selected disabled hidden>{{localize "pczm.menu.severalFonts"}}</option>{{/if}}
+                        {{#each font.choices}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+                    </select>
+                </label>
+            {{/if}}
             {{#if look}}
                 <div class="pczm-menu-look" role="group" aria-label="{{localize look.label}}">
                     {{#each look.options}}
                         <a class="{{#if area}}area{{/if}} {{#if wide}}wide{{/if}} {{#if active}}active{{/if}}" data-action="selectLook" data-look="{{key}}" data-tooltip="{{label}}" aria-label="{{localize label}}" aria-pressed="{{#if active}}true{{else}}false{{/if}}">
                             {{#if image}}<img src="{{image}}" alt="" />{{else}}<span class="pczm-area-placeholder" style="height: {{lineWidth}}px"></span>{{/if}}
                         </a>
-                    {{/each}}
-                </div>
-            {{/if}}
-            {{#if fonts}}
-                <div class="pczm-menu-fonts" role="group" aria-label="{{localize 'pczm.menu.font.label'}}">
-                    {{#each fonts.options}}
-                        <a class="pczm-menu-font {{#if active}}active{{/if}}" data-action="selectFont" data-font="{{key}}" aria-pressed="{{#if active}}true{{else}}false{{/if}}" {{#if family}}style="font-family: '{{family}}', serif"{{/if}}>{{localize label}}</a>
                     {{/each}}
                 </div>
             {{/if}}

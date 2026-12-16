@@ -1,5 +1,6 @@
 import { Point, Vec2 } from "../dto.js";
 import type { MapLayer } from "../map-layer.js";
+import type { SelectTool } from "../tools/select-tool.js";
 import { add2, length2, sub2 } from "../helpers/utils.js";
 
 const { getTemplate } = foundry.applications.handlebars;
@@ -118,7 +119,29 @@ export class Tool {
     onMouseOut(event) {}
     onDragLeftStart(event) {}
     onClickLeft(event) {}
-    onClickRight(event) {}
+
+    /**
+     * The right-click menu, in every tool: the select tool's, for the object under the pointer. Not while
+     * a shape is drawn corner by corner, nor with the left button down or the export's area being picked.
+     */
+    onClickRight(event: any) {
+        if (this.drafting || this.layer.interactionData || this.layer.capture) return;
+        (this.layer.tools.selectObject as SelectTool).openMenu(event);
+    }
+
+    /** Whether a shape is being drawn corner by corner (the zone tool). */
+    get drafting(): boolean {
+        return false;
+    }
+
+    /**
+     * Whether the tool works with a selection of its own (the select, text and zone tools). In the others
+     * only a right-click selects, for its menu, and the next left press lets go of it.
+     */
+    get keepsSelection(): boolean {
+        return false;
+    }
+
     async onDoubleClick(event) {}
     onDragLeftMove(event) {}
     async onDragLeftDrop(event) {}

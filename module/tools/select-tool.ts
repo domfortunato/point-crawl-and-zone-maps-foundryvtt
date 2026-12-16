@@ -32,7 +32,7 @@ function pickOrder(a: ObjectType, b: ObjectType): number {
 
 export class SelectTool extends Tool {
     menu: ContextMenu;
-    /** Where the menu was opened, in the canvas view's pixels: its centre, unless it moved up to fit. */
+    /** Where the menu was opened, in the canvas view's pixels. */
     menuAt: { x: number, y: number };
 
     dragOperation: DragOperation;
@@ -73,24 +73,23 @@ export class SelectTool extends Tool {
         await DrawTextTool.editTextAt(this.layer, [event.interactionData.destination.x, event.interactionData.destination.y]);
     }
 
-    deactivate() {
-        this.closeMenu();
+    get keepsSelection(): boolean {
+        return true;
     }
 
     /**
      * The menu closes when the pointer leaves it. A pointer that had left before the menu appeared
      * (its template loads first) never left it, and the menu stayed on screen: a pointer moving on
-     * the canvas well away from it closes it too. The menu reaches 80 px either side of its centre,
-     * which is above the click when the menu moved up to stay on the screen: near either, or between
-     * them, is near.
+     * the canvas well away from it closes it too. So does one that comes back from the menu's open list
+     * of fonts, which reaches past the menu, and goes elsewhere.
      */
     closeMenuIfAway(pt: { x: number, y: number }) {
         // Over the menu itself (its row of looks reaches further): it stays.
         if (document.elementFromPoint(pt.x, pt.y)?.closest?.(".pczm-menu")) return;
         if (!this.menu || !this.menuAt) return;
-        const top = Math.min(this.menu.position?.top ?? this.menuAt.y, this.menuAt.y);
-        const y = Math.min(Math.max(pt.y, top), this.menuAt.y);
-        if (Math.hypot(pt.x - this.menuAt.x, pt.y - y) > 110) this.closeMenu();
+        // Before it is drawn, from where it was opened.
+        const away = this.menu.distanceTo(pt) ?? Math.hypot(pt.x - this.menuAt.x, pt.y - this.menuAt.y);
+        if (away > 110) this.closeMenu();
     }
 
     /**
@@ -115,10 +114,29 @@ export class SelectTool extends Tool {
         return () => ids.map(id => this.layer.objects.find(o => o.id === id)).filter(o => o) as T[];
     }
 
-    onClickRight(event: any): void {
+    /**
+     * Select what a right-click is on, unless it is selected already: then its menu is the whole
+     * selection's. A picture, which often lies under the whole map, never takes over from a selection.
+     */
+    _selectForMenu(pt: Vec2) {
+        const target = this.layer.pickable.filter(o => o.testSelection(pt)).sort(pickOrder)[0];
+        if (!target || target.isSelected || (target instanceof MapImage && this.layer.selection.length)) return;
+        this.layer.setSelection(target);
+        this._refreshActiveTool();
+    }
+
+    /** Another active tool's handles (the zone tool's corners, the adjust tool's points) after the menu changed the map. */
+    _refreshActiveTool() {
+        const active = this.layer.tools[game.activeTool];
+        if (active && active !== this) active.stateInvalidated();
+    }
+
+    /** The right-click menu, in any tool (Tool.onClickRight): for the object under the pointer, or the selection. */
+    openMenu(event: any): void {
+        const { x, y } = event.interactionData.origin;
+        this._selectForMenu([x, y]);
         if (this.layer.selection.length) {
             this.closeMenu();
-            const { x, y } = event.interactionData.origin;
             const screenCoords = this.layer.worldTransform.apply({ x, y });
             const images = this.layer.selection.filter(o => o instanceof MapImage) as MapImage[];
             const areas = this.layer.selection.filter(o => o instanceof Area) as Area[];
@@ -209,6 +227,7 @@ export class SelectTool extends Tool {
                         zones.forEach(z => { z.namePoint = null; });
                         this.layer.registerHistory();
                         this.layer.redraw();
+                        this._refreshActiveTool();
                     }
                 }
             } : {};
@@ -249,7 +268,7 @@ export class SelectTool extends Tool {
                         }
                     }
                 } : {})
-            }, [this._sizeOption(), this._nameSizeOption(), this._scaleOption(), this._objectOpacityOption(), this._opacityOption(), this._rotationOption()].filter(o => o), lookOption(this.layer, this.layer.selection), colorOption(this.layer, this.layer.selection), this._zoneOption(single), fontOption(this.layer, this.layer.selection));
+            }, this._sliders(), lookOption(this.layer, this.layer.selection), colorOption(this.layer, this.layer.selection), this._zoneOption(single), fontOption(this.layer, this.layer.selection));
             menu.render({ force: true, position: { left: screenCoords.x, top: screenCoords.y } });
             this.menu = menu;
             this.menuAt = { x: screenCoords.x, y: screenCoords.y };
@@ -284,6 +303,19 @@ export class SelectTool extends Tool {
             addTag: (tag: string) => edit(zone => zone.addTag(tag)),
             removeTag: (tag: string) => void edit(zone => zone.removeTag(tag))
         };
+    }
+
+    /** The menu's sliders for the selection; each step shows in another active tool's handles too. */
+    _sliders(): SizeOption[] {
+        const sliders = [this._sizeOption(), this._nameSizeOption(), this._scaleOption(), this._objectOpacityOption(), this._opacityOption(), this._rotationOption()].filter(o => o);
+        for (const slider of sliders) {
+            const input = slider.input;
+            slider.input = (value: number) => {
+                input(value);
+                this._refreshActiveTool();
+            };
+        }
+        return sliders;
     }
 
     /**

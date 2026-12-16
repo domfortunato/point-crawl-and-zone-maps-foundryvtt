@@ -1,3 +1,4 @@
+import type { FontChoice } from "../classes/fonts.js";
 import { Zone } from "../objects/zone.js";
 import { templatePath } from "../constants.js";
 
@@ -44,10 +45,12 @@ export interface ColorOption {
     pick: (key: string) => void
 }
 
-/** A row of fonts under the menu, each shown in itself: pick(key) gives the selection one ("": the map's). */
+/** A dropdown of fonts under the menu: pick(font) gives the selection one ("": the map's); the menu stays open. */
 export interface FontOption {
-    options: { key: string, label: string, family: string, active: boolean }[],
-    pick: (key: string) => void
+    /** Whether the selection has several fonts: the dropdown says so until one is picked. */
+    readonly several: boolean,
+    readonly choices: FontChoice[],
+    pick: (font: string) => void
 }
 
 /**
@@ -77,7 +80,6 @@ export class ContextMenu extends api.HandlebarsApplicationMixin(
 			selectOption: ContextMenu.selectOption,
 			selectLook: ContextMenu.selectLook,
 			selectColor: ContextMenu.selectColor,
-			selectFont: ContextMenu.selectFont,
 			removeTag: ContextMenu.removeTag
 		}
 	};
@@ -121,9 +123,9 @@ export class ContextMenu extends api.HandlebarsApplicationMixin(
             .map(([key, option]) => ({ key, ...option }));
         const look = this.lookOption;
         const colors = this.colorOption;
-        const fonts = this.fontOption;
+        const font = this.fontOption;
         const zone = this.zoneOption ? { name: this.zoneOption.name, tags: [...this.zoneOption.tags] } : null;
-        return { menuOptions: this.menuOptions, extras, sliders: this.sliders, look, colors, fonts, zone, below: !!(this.sliders.length || look || colors || fonts || zone) };
+        return { menuOptions: this.menuOptions, extras, sliders: this.sliders, look, colors, font, zone, below: !!(this.sliders.length || look || colors || font || zone) };
     }
 
     _onRender(context, options) {
@@ -139,6 +141,16 @@ export class ContextMenu extends api.HandlebarsApplicationMixin(
                 option.commit();
             });
         }
+        const fonts = this._fontList;
+        fonts?.addEventListener("change", () => {
+            this.fontOption?.pick(fonts.value);
+            // Picked: the pointer leaving the menu closes it again.
+            fonts.blur();
+        });
+        // Core leaves Escape to a field that has the focus.
+        fonts?.addEventListener("keydown", (e) => {
+            if (e.key === "Escape") this.close({ animate: false });
+        });
         const zone = this.zoneOption;
         const nameField = this.element.querySelector('input[name="zoneName"]');
         const tagField = this.element.querySelector('input[name="zoneTag"]');
@@ -216,8 +228,26 @@ export class ContextMenu extends api.HandlebarsApplicationMixin(
     _attachFrameListeners() {
         super._attachFrameListeners();
         this.element.addEventListener("mouseleave", () => {
+            // Over the open list of fonts, which is drawn outside the menu, the pointer has left it too: the
+            // menu stays until one is picked, or the pointer goes well away (SelectTool.closeMenuIfAway).
+            if (this._fontList && this._fontList === document.activeElement) return;
             this.close({ animate: false });
         });
+    }
+
+    /** The dropdown of fonts, when the menu shows one. */
+    get _fontList(): any {
+        return this.element?.querySelector('select[name="font"]') ?? null;
+    }
+
+    /** How far a point of the screen is from what the menu shows: 0 on it, null before it is drawn. */
+    distanceTo(pt: { x: number, y: number }): number | null {
+        const parts = [...(this.element?.querySelectorAll(".pczm-menu-item, .pczm-menu-extras, .pczm-menu-below") ?? [])] as any[];
+        if (!parts.length) return null;
+        const boxes = parts.map(el => el.getBoundingClientRect());
+        const left = Math.min(...boxes.map(b => b.left)), right = Math.max(...boxes.map(b => b.right));
+        const top = Math.min(...boxes.map(b => b.top)), bottom = Math.max(...boxes.map(b => b.bottom));
+        return Math.hypot(Math.max(left - pt.x, pt.x - right, 0), Math.max(top - pt.y, pt.y - bottom, 0));
     }
 
     static selectOption(event, target) {
@@ -233,11 +263,6 @@ export class ContextMenu extends api.HandlebarsApplicationMixin(
     static selectColor(event, target) {
         this.close({ animate: false });
         this.colorOption?.pick(target.dataset.color);
-    }
-
-    static selectFont(event, target) {
-        this.close({ animate: false });
-        this.fontOption?.pick(target.dataset.font);
     }
 
     static removeTag(event, target) {

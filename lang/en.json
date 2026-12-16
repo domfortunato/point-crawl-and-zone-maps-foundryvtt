@@ -109,6 +109,11 @@
             "imageNotLoaded": "Point Crawl and Zone Maps could not load the image {path}.",
             "enterTextButton": "Create text",
             "updateTextButton": "Update text",
+            "textFont": "Font",
+            "textSize": "Size",
+            "textBold": "Bold",
+            "textItalic": "Italic",
+            "mapFont": "The map's font",
             "propertiesTitle": "Map settings",
             "contentColor": "Content color",
             "symbolScale": "Symbol scale",
@@ -179,10 +184,8 @@
                 "default": "The scene's color",
                 "custom": "Another color…"
             },
-            "font": {
-                "label": "Font",
-                "map": "The map's font"
-            },
+            "font": "Font",
+            "severalFonts": "Several fonts",
             "linkDocument": "Link document",
             "look": {
                 "line": "Line style",

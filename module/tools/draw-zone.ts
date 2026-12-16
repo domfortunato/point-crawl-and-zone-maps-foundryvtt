@@ -2,7 +2,7 @@ import { Vec2 } from "../dto.js";
 import { Zone } from "../objects/zone.js";
 import { GridZone } from "../objects/grid-shape.js";
 import { DrawAreaTool } from "./draw-area.js";
-import { DrawTextTool } from "./draw-text.js";
+import { DrawTextTool, TextLook } from "./draw-text.js";
 
 /**
  * The zone tool: draws as the area tool did (drag a rectangle, or click corner by corner), and a
@@ -12,23 +12,31 @@ import { DrawTextTool } from "./draw-text.js";
 export class DrawZoneTool extends DrawAreaTool {
     activePattern: string = CONFIG.pczm.patterns.solid ? "solid" : Object.keys(CONFIG.pczm.patterns)[0];
 
+    /** What the next new zone's name starts with: the last one's font and size, until the page is reloaded. */
+    look: TextLook = { font: null, size: 1 };
+
     /**
-     * The new zone's name, asked for; "" when the box is closed (the zone is kept unnamed: the drawing is
-     * not lost, and the menu names it later), null when another Scene was viewed meanwhile (the shape
-     * was drawn on the old one).
+     * Ask for a new zone's name, with its font and size, and give it them; whether the zone goes on the
+     * map. A closed box keeps it unnamed (the drawing is not lost, and the menu names it later); it does
+     * not when another Scene was viewed meanwhile (the shape was drawn on the old one).
      */
-    async promptName(): Promise<string | null> {
+    async nameZone(zone: Zone | GridZone): Promise<boolean> {
         const scene = canvas.scene;
-        const name = await DrawTextTool.promptText("", { title: "pczm.ui.zoneNameTitle", button: "pczm.ui.zoneNameButton" });
-        return scene === canvas.scene ? name ?? "" : null;
+        const named = await DrawTextTool.promptText("", this.look, { title: "pczm.ui.zoneNameTitle", button: "pczm.ui.zoneNameButton" });
+        if (scene !== canvas.scene) return false;
+        if (named) {
+            this.look = named.look;
+            zone.name = Zone.cleanName(named.text);
+            zone.font = named.look.font;
+            zone.nameSize = named.look.size;
+        }
+        return true;
     }
 
     async createShape(points: Vec2[]): Promise<Zone | null> {
-        const name = await this.promptName();
-        if (name === null) return null;
         const zone = new Zone();
-        zone.construct(points, this.activePattern, name);
-        return zone;
+        zone.construct(points, this.activePattern);
+        return await this.nameZone(zone) ? zone : null;
     }
 
     get gridClass(): typeof GridZone {
@@ -36,10 +44,7 @@ export class DrawZoneTool extends DrawAreaTool {
     }
 
     async createGridShape(): Promise<GridZone | null> {
-        const name = await this.promptName();
-        if (name === null) return null;
         const zone = new GridZone();
-        zone.name = Zone.cleanName(name);
-        return zone;
+        return await this.nameZone(zone) ? zone : null;
     }
 }

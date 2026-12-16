@@ -66,6 +66,8 @@ export class PointerInput {
             this.layer.capture.down(pt);
             return;
         }
+        // What a right-click selected for its menu, in a tool that selects nothing itself.
+        if (!this.layer.tools[game.activeTool]?.keepsSelection && this.layer.selection.length) this.layer.setSelection();
         this.interactionData = {
             screenOrigin: { x: event.global.x, y: event.global.y },
             origin: pt,
@@ -95,7 +97,7 @@ export class PointerInput {
                     // taken as a double click, it was never dropped, and what it moved never saved.
                     // But not while a shape is drawn corner by corner, where a drag only places a
                     // corner: there a double click that slipped still finishes the shape.
-                    const drafting = (this.layer.tools[game.activeTool] as { drafting?: boolean } | undefined)?.drafting;
+                    const drafting = this.layer.tools[game.activeTool]?.drafting;
                     if (dist <= 3 && (!this.interactionData.isDragging || drafting)) {
                         isDoubleClick = true;
                     }

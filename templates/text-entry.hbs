@@ -1,1 +1,19 @@
 <textarea name="content" class="pczm-text-content" autofocus>{{initial}}</textarea>
+<div class="pczm-text-look">
+    <label>
+        <span>{{localize "pczm.ui.textFont"}}</span>
+        <select name="font">
+            {{#each fonts}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+    </label>
+    <label>
+        <span>{{localize "pczm.ui.textSize"}}</span>
+        <range-picker name="size" min="{{min}}" max="{{max}}" step="0.25" value="{{size}}"></range-picker>
+    </label>
+    {{#if styled}}
+        <div class="pczm-text-style">
+            <label><input type="checkbox" name="bold" {{#if bold}}checked{{/if}}><span>{{localize "pczm.ui.textBold"}}</span></label>
+            <label><input type="checkbox" name="italic" {{#if italic}}checked{{/if}}><span>{{localize "pczm.ui.textItalic"}}</span></label>
+        </div>
+    {{/if}}
+</div>

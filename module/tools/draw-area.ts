@@ -22,6 +22,10 @@ export class DrawAreaTool extends Tool {
         return this.corners.length > 0;
     }
 
+    get keepsSelection(): boolean {
+        return true;
+    }
+
     activePattern: string = Object.keys(CONFIG.pczm.patterns)[0];
 
     /** The Grid toggle: strokes paint cells of the Scene's grid instead of drawing a polygon. */

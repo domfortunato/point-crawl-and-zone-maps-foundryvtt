@@ -415,6 +415,8 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
     }
 
     clearTool() {
+        // The menu of the tool being left: its options act on that tool's selection.
+        (this.tools.selectObject as SelectTool)?.closeMenu();
         this.activeTool?.deactivate();
         if (this.activeTool) this.activeTool.activation = null;
         this.activeTool = null;
