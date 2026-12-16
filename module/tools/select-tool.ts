@@ -2,6 +2,7 @@ import { DocumentLinks } from "../classes/links.js";
 import { lookOption } from "../classes/looks.js";
 import { colorOption } from "../classes/colors.js";
 import { fontOption } from "../classes/fonts.js";
+import { keyOf, tip, withKey } from "../classes/tips.js";
 import { ObjectType } from "../classes/object.js";
 import { MapAccess } from "../classes/access.js";
 import { Tool, ToolHotkey } from "../classes/tool.js";
@@ -265,14 +266,14 @@ export class SelectTool extends Tool {
                 ...(game.user.isGM ? {
                     left: {
                         icon: 'fa-eye-slash',
-                        label: 'pczm.menu.hide',
+                        label: this._actsNow(ToolHotkey.hide) ? withKey('pczm.menu.hide', 'hideObjects') : 'pczm.menu.hide',
                         handler: () => {
                             this.setRevealed(false, false);
                         }
                     },
                     right: {
                         icon: 'fa-eye',
-                        label: 'pczm.menu.reveal',
+                        label: this._actsNow(ToolHotkey.reveal) ? withKey('pczm.menu.reveal', 'revealObjects') : 'pczm.menu.reveal',
                         handler: () => {
                             this.setRevealed(true, false);
                         }
@@ -328,6 +329,17 @@ export class SelectTool extends Tool {
         return sliders;
     }
 
+    /** Whether a key acts on the selection now: the menu opens in every tool, and not every tool takes it. */
+    _actsNow(key: ToolHotkey): boolean {
+        return !!this.layer.tools[game.activeTool]?.actsOn(key);
+    }
+
+    /** A size slider's tooltip, naming the keys that do the same while they act. */
+    _sizeLabel(label: string): string {
+        const keys = this._actsNow(ToolHotkey.grow) && keyOf("growObjects") && keyOf("shrinkObjects");
+        return keys ? tip(`${label}Keys`, { grow: "growObjects", shrink: "shrinkObjects" }) : label;
+    }
+
     /**
      * The menu's size slider, for a selection with symbols, waypoints or labels. Sliding redraws the
      * map at each step; the edit is recorded once, when the slider is let go or the menu closes.
@@ -341,7 +353,7 @@ export class SelectTool extends Tool {
         let dirty = false;
         return {
             name: 'size',
-            label: 'pczm.menu.size',
+            label: this._sizeLabel('pczm.menu.size'),
             icon: 'fa-up-right-and-down-left-from-center',
             min, max, step: 0.25,
             reset: 1,
@@ -410,7 +422,7 @@ export class SelectTool extends Tool {
         let dirty = false;
         return {
             name: 'scale',
-            label: 'pczm.menu.scale',
+            label: this._sizeLabel('pczm.menu.scale'),
             icon: 'fa-draw-polygon',
             min: 0.25, max: 4, step: 0.05,
             reset: 1,

@@ -11,6 +11,7 @@ import { SelectTool } from "./select-tool.js";
 import { AdjustTool } from "./adjust-tool.js";
 import { GM_KEYS } from "../constants.js";
 import { MapAccess } from "../classes/access.js";
+import { toolCard } from "../classes/tips.js";
 
 /** One of the layer's tools, with its scene-control button and the keybinding that selects it. */
 interface ToolRow {
@@ -161,6 +162,7 @@ export function toolControls(): Record<string, any> {
         title: `pczm.tools.${t.name}`,
         icon: t.icon,
         visible: true,
+        toolclip: toolCard(t.name, t.action),
         onChange: (event, active) => { active && canvas.pczm.activateTool(t.name); }
     }]));
 }

@@ -11,6 +11,10 @@ below and publishes it as the release's notes, so write it before releasing.
 - **The look in the text box.** The box a label is written in has its font, size, bold and italic, and
   the next label starts with the same look; a line under them says that right-clicking the text has more.
   The box for a zone's name has font and size.
+- **Tips where you need them.** Hovering a tool shows a card with its key and its main actions, also in the
+  floating palette. The box for a zone's name says what a right-click on the zone offers, and the
+  right-click menu's tooltips name the keys that do the same. The link toggle is now called Keep links,
+  and its card says what on and off do.
 - **A font for each label and zone.** Pick one from the list in the text box or in the right-click menu.
   What has none of its own still follows the map's label font. The scripting API's `label()`, `zone()` and
   `gridZone()` take `font`.

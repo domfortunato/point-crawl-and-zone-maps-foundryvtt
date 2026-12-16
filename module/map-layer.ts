@@ -27,6 +27,7 @@ import type { LayerData, MapSettings } from "./map-data.js";
 import { DEFAULT_COLOR, announceChanges, buildObjects, colorOf, compareSort, deletion, flagUpdate, haloColorOf, isLight, isObjectEntry, onPreUpdateScene, readFlag, settingsOf, strayDeletions } from "./map-data.js";
 import { readSnapshot, sameGrid, snapshotOf } from "./helpers/grid-cells.js";
 import { MapAccess } from "./classes/access.js";
+import { toolCard } from "./classes/tips.js";
 import { MapRelay } from "./classes/relay.js";
 
 const { layers } = foundry.canvas;
@@ -1037,6 +1038,7 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
                         title: "pczm.tools.adjustLinked",
                         icon: "fas fa-arrows-left-right",
                         toggle: true,
+                        toolclip: toolCard("adjustLinked", "toggleLinked"),
                         active: canvas.pczm?.adjustLinked ?? true,
                         // onChange(event, active): the deprecated onClick is called with one
                         // argument, which left adjustLinked undefined.

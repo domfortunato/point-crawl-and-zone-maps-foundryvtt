@@ -1,5 +1,6 @@
 import { MODULE_ID, templatePath } from "../constants.js";
 import { LayersApp } from "./layers.js";
+import { cardHtml, cardsShown } from "../classes/tips.js";
 
 const { api } = foundry.applications;
 
@@ -82,10 +83,12 @@ export class PaletteApp extends api.HandlebarsApplicationMixin(api.ApplicationV2
             .sort((a: any, b: any) => (a.order ?? 0) - (b.order ?? 0)) as any[];
         const current = ui.controls.control?.name === "pczm" ? ui.controls.tool?.name : null;
         const layersOpen = PaletteApp.layersOpen;
+        const cards = cardsShown();
         const view = (t: any) => ({
             name: t.name,
             icon: t.icon,
             title: t.title,
+            card: cards && !!t.toolclip,
             active: t.toggle ? !!t.active : t.name === "pczmLayers" ? layersOpen : (!t.button && t.name === current)
         });
         return {
@@ -99,6 +102,23 @@ export class PaletteApp extends api.HandlebarsApplicationMixin(api.ApplicationV2
                 ...tools.filter(t => t.name === "clearObjects")
             ].map(view)
         };
+    }
+
+    _onRender(context: any, options: any) {
+        super._onRender?.(context, options);
+        for (const button of this.element.querySelectorAll("[data-tool][data-toolclip]")) {
+            button.addEventListener("pointerenter", PaletteApp.showCard, { once: true, passive: true });
+        }
+    }
+
+    /** The first hover of a tool with a card fills in its tooltip and hovers it again, as core's scene controls do. */
+    static async showCard(event: any) {
+        const button = event.target;
+        const card = ui.controls.controls?.pczm?.tools?.[button.dataset.tool]?.toolclip;
+        if (!card) return;
+        button.dataset.tooltipHtml = await cardHtml(card);
+        delete button.dataset.toolclip;
+        if (button.matches(":hover")) button.dispatchEvent(new event.constructor(event.type, event));
     }
 
     /** What the same button on the left bar does: pick a tool, flip a toggle, or run a button. */

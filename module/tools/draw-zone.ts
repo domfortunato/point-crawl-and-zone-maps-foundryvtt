@@ -3,6 +3,7 @@ import { Zone } from "../objects/zone.js";
 import { GridZone } from "../objects/grid-shape.js";
 import { DrawAreaTool } from "./draw-area.js";
 import { DrawTextTool, TextLook } from "./draw-text.js";
+import { tip } from "../classes/tips.js";
 
 /**
  * The zone tool: draws as the area tool did (drag a rectangle, or click corner by corner), and a
@@ -22,7 +23,7 @@ export class DrawZoneTool extends DrawAreaTool {
      */
     async nameZone(zone: Zone | GridZone): Promise<boolean> {
         const scene = canvas.scene;
-        const named = await DrawTextTool.promptText("", this.look, { title: "pczm.ui.zoneNameTitle", button: "pczm.ui.zoneNameButton" });
+        const named = await DrawTextTool.promptText("", this.look, { title: "pczm.ui.zoneNameTitle", button: "pczm.ui.zoneNameButton", hint: tip("pczm.ui.zoneHint", { adjust: "adjustTool" }) });
         if (scene !== canvas.scene) return false;
         if (named) {
             this.look = named.look;

@@ -11,12 +11,77 @@
             "drawImage": "Place images",
             "trash": "Delete all objects",
             "newObjectsRevealed": "Created objects are revealed",
-            "adjustLinked": "Adjusting linked points preserves links",
+            "adjustLinked": "Keep links: linked objects move together. Off: what you move comes loose",
             "settings": "Scene settings",
             "layers": "Layers: hide or lock a kind of object while you edit",
             "export": "Export the map as an image or PDF",
             "guide": "Guide: how to draw and run maps with these tools",
             "control": "Point Crawl and Zone Maps"
+        },
+        "tips": {
+            "withKey": "{name} ({key})",
+            "noKey": "no key",
+            "selectObject": {
+                "title": "Select and move",
+                "select": { "what": "Select", "how": "<span class=\"reference\">Click</span>, or <span class=\"reference\">Click + Drag</span> a box" },
+                "add": { "what": "Add to the selection", "how": "<span class=\"reference\">SHIFT + Click</span>" },
+                "move": { "what": "Move", "how": "<span class=\"reference\">Drag</span>, or the arrow keys" },
+                "options": { "what": "Change", "how": "<span class=\"reference\">Right-Click</span>, with any tool" },
+                "reveal": { "what": "Reveal or hide", "how": "<span class=\"reference\">{reveal}</span> or <span class=\"reference\">{hide}</span>" },
+                "route": { "what": "Travel route", "how": "Select one symbol, then <span class=\"reference\">SHIFT + Click</span> another" }
+            },
+            "adjustObject": {
+                "title": "Adjust",
+                "reshape": { "what": "Reshape", "how": "<span class=\"reference\">Drag</span> a line's end, or a corner of a zone or a picture" },
+                "attach": { "what": "Attach", "how": "Drop a line's end, or a label's handle, on a symbol or a line" },
+                "name": { "what": "Move a zone's name", "how": "<span class=\"reference\">Drag</span> the handle on the name" },
+                "several": { "what": "Several handles", "how": "<span class=\"reference\">SHIFT + Click</span>, or <span class=\"reference\">Click + Drag</span> a box, then drag one" }
+            },
+            "drawLine": {
+                "title": "Draw lines",
+                "draw": { "what": "Draw", "how": "<span class=\"reference\">Click + Drag</span>" },
+                "attach": { "what": "Attach", "how": "Start or end on a symbol or a line, and the line follows it" },
+                "more": { "what": "Curves and grid lines", "how": "Freehand and Grid, in the bar at the top" }
+            },
+            "drawSymbol": {
+                "title": "Place symbols",
+                "place": { "what": "Place", "how": "<span class=\"reference\">Click</span>" },
+                "kind": { "what": "Other symbols", "how": "In the bar at the top" },
+                "options": { "what": "Change", "how": "<span class=\"reference\">Right-Click</span> one for size, color and another symbol" }
+            },
+            "drawWaypoint": {
+                "title": "Place waypoints",
+                "place": { "what": "Place", "how": "<span class=\"reference\">Click</span> a line: the waypoint stays on it" },
+                "flip": { "what": "Flip", "how": "Select it with the select tool, then <span class=\"reference\">{flip}</span>" },
+                "route": { "what": "Count the days", "how": "With the select tool, <span class=\"reference\">Click</span> one symbol and <span class=\"reference\">SHIFT + Click</span> another" }
+            },
+            "drawZone": {
+                "title": "Draw zones",
+                "rectangle": { "what": "Rectangle", "how": "<span class=\"reference\">Click + Drag</span>" },
+                "corners": { "what": "Corner by corner", "how": "<span class=\"reference\">Click</span> each corner; <span class=\"reference\">Double Click</span> or <span class=\"reference\">{finish}</span> finishes" },
+                "reshape": { "what": "Add or remove a corner", "how": "<span class=\"reference\">Double Click</span> an edge or a corner" },
+                "more": { "what": "Ellipses and grid cells", "how": "Ellipse and Grid, in the bar at the top" },
+                "unnamed": { "what": "No name", "how": "Leave it empty for a lake, a forest or any plain area" }
+            },
+            "drawText": {
+                "title": "Draw text",
+                "write": { "what": "Write", "how": "<span class=\"reference\">Click</span>; on a symbol or a line, the label follows it" },
+                "newLine": { "what": "New line", "how": "<span class=\"reference\">SHIFT + Enter</span>" },
+                "edit": { "what": "Edit", "how": "<span class=\"reference\">Double Click</span> a label" },
+                "style": { "what": "Bold or italic", "how": "<span class=\"reference\">{bold}</span> or <span class=\"reference\">{italic}</span>, on a selected label" },
+                "options": { "what": "Change", "how": "<span class=\"reference\">Right-Click</span> a label for color, opacity and rotation" }
+            },
+            "drawImage": {
+                "title": "Place images",
+                "place": { "what": "Place", "how": "<span class=\"reference\">Click</span>, then choose a picture" },
+                "resize": { "what": "Resize", "how": "<span class=\"reference\">Drag</span> a corner with the adjust tool ({adjust})" },
+                "fit": { "what": "Cover the scene", "how": "<span class=\"reference\">Right-Click</span> it, then Fit to scene" }
+            },
+            "adjustLinked": {
+                "title": "Keep links",
+                "on": { "what": "On", "how": "A symbol you move takes its lines and labels along" },
+                "off": { "what": "Off", "how": "What you move comes loose: a symbol leaves its lines, a label leaves its symbol" }
+            }
         },
         "guide": {
             "title": "Point Crawl and Zone Maps guide",
@@ -97,7 +162,7 @@
             "italicText": "Italic text",
             "growObjects": "Make selected symbols, waypoints and labels bigger (select and text tools)",
             "shrinkObjects": "Make selected symbols, waypoints and labels smaller (select and text tools)",
-            "toggleLinked": "Toggle whether adjusting linked points preserves links"
+            "toggleLinked": "Turn Keep links on or off (linked objects move together)"
         },
         "route": {
             "one": "{n} waypoint",
@@ -133,6 +198,7 @@
             "freehand": "Freehand: draw a curve as you drag",
             "zoneNameTitle": "Zone name",
             "zoneNameButton": "Name the zone",
+            "zoneHint": "Right-click the zone for tags, color and pattern. To move its name, drag it with the Adjust tool ({adjust}).",
             "ellipse": "Ellipse: a drag draws an ellipse in the box, Shift-drag a circle",
             "gridMode": "Grid: paint cells of the scene's grid (drag to paint, click to pick one to paint into or to paint a cell, Shift-drag for a box)",
             "gridModeNone": "Grid: this scene has no grid",
@@ -163,8 +229,10 @@
             "reveal": "Reveal objects",
             "hide": "Hide objects",
             "size": "Size (double-click: back to 1)",
+            "sizeKeys": "Size, also with {grow} and {shrink} (double-click: back to 1)",
             "nameSize": "Size of the zone's name and tags (double-click: back to 1)",
             "scale": "Area size (double-click: as it was)",
+            "scaleKeys": "Area size, also with {grow} and {shrink} (double-click: as it was)",
             "objectOpacity": "Opacity of symbols, waypoints, lines, labels and images (double-click: back to full)",
             "opacity": "Area opacity, fill and outline (double-click: the pattern's own)",
             "rotation": "Rotation (double-click: back to 0)",

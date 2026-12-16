@@ -43,7 +43,8 @@ try {
   await page.waitForSelector('#pczm-context-menu .pczm-menu-item', { timeout: scaled(10000) })
   const items = await page.evaluate(() => [...document.querySelectorAll('#pczm-context-menu .pczm-menu-item')]
     .map(a => ({ option: a.dataset.option, label: a.getAttribute('aria-label'), tooltip: a.dataset.tooltip ?? a.dataset.tooltipText ?? null })))
-  const want = await page.evaluate(() => ({ left: game.i18n.localize('pczm.menu.hide'), right: game.i18n.localize('pczm.menu.reveal') }))
+  // With the select tool they name their keys.
+  const want = await page.evaluate(() => ({ left: `${game.i18n.localize('pczm.menu.hide')} (H)`, right: `${game.i18n.localize('pczm.menu.reveal')} (R)` }))
   p.check(items.length === 2 && items.every(i => i.label === want[i.option] && i.tooltip),
     'the right-click menu labels its options (aria-label and tooltip)', { items, want })
   await page.evaluate(async () => { for (const app of [...foundry.applications.instances.values()]) if (app.id === 'pczm-context-menu') await app.close({ animate: false }) })

@@ -36,6 +36,8 @@ Hooks.on("init", () => {
     });
     // Whenever the scene controls render (a tool, a toggle or a control changed), the palette follows.
     Hooks.on("renderSceneControls", () => PaletteApp.sync());
+    // A key changed in Configure Controls: the cards over the tools name it.
+    Hooks.on("clientSettingChanged", (key: string) => { if (key === "core.keybindings" && canvas.pczm?.active) ui.controls.render(); });
     // The groups this user hides or locks while editing (the Layers window): theirs only, in this browser.
     game.settings.register(MODULE_ID, "groups", {
         scope: "client",

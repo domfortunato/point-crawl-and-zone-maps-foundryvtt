@@ -46,15 +46,15 @@ export class DrawTextTool extends Tool {
         }
     }
 
-    /** Ask for a text (a label's, a zone's name) and its look; undefined when the box is closed. */
-    static async promptText(initial: string, look: TextLook, { title = 'pczm.ui.enterTextTitle', button }: { title?: string, button?: string } = {}): Promise<{ text: string, look: TextLook } | undefined> {
+    /** Ask for a text (a label's, a zone's name) and its look; undefined when the box is closed. `hint`: the line under the fields. */
+    static async promptText(initial: string, look: TextLook, { title = 'pczm.ui.enterTextTitle', button, hint = 'pczm.ui.textHint' }: { title?: string, button?: string, hint?: string } = {}): Promise<{ text: string, look: TextLook } | undefined> {
         const styled = look.style !== undefined;
         const [min, max] = Text.SizeRange;
         // An element, which core shows as it is: a string's range-picker could be cleaned away.
         const content = document.createElement("div");
         content.innerHTML = await renderTemplate(templatePath("text-entry"), {
             initial, styled, min, max,
-            hint: styled ? "pczm.ui.textHint" : null,
+            hint,
             fonts: fontChoices(look.font),
             size: look.size,
             bold: isBold(look.style),

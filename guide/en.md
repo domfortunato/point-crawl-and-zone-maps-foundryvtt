@@ -6,7 +6,8 @@ from the list, or search it.
 Help is also at hand while you work:
 
 - **Tooltips:** hover over any tool, toggle or button in the tools column (or the floating palette)
-  for what it does.
+  for what it does. The drawing tools show a card with their key and their main actions. Foundry's
+  **Show Toolclips** setting turns the cards off.
 - **The right-click menu:** right-click an object, with any of the tools, for everything you can
   change about it: size, font, opacity, color, look, links and more (see
   [The right-click menu](#the-right-click-menu)).
@@ -129,7 +130,7 @@ gridless scene the Grid buttons are greyed out.
 
 When using the drawing tools, most objects snap to each other and form a link, allowing you to reposition elements and have the connected paths, symbols and waypoints automatically adjust their position.
 
-To break these links, toggle the **Adjusting linked points preserves links** option in the layer control buttons. It works for both the select and adjust tools, slightly differently. Experiment to find the exact workflow and don't forget the tool hotkeys to quickly move between the available tools.
+**Keep links** (the two-headed arrow in the tools column, hotkey N) decides what a move does to these links, with the select and the adjust tool. On, as it starts, linked objects move together: a symbol takes its lines and labels along. Off, what you move comes loose: a symbol leaves its lines where they are, a label leaves its symbol, and a line's end leaves what it was linked to.
 
 ## Hiding and revealing objects
 
@@ -189,7 +190,7 @@ Text objects that are linked to another object have two adjustment points. One i
 To turn a label to any angle, right-click it and use the rotation slider, under the size slider. The label turns where it is; on a line, it turns from
 the line's direction. Double-click a slider to put it back (rotation 0, size 1).
 
-To detach text from an object, deselect the preserve links option and move the text object using the select tool (hotkey V). To attach a separated text to an object, use the adjustment tool to snap the single adjustment handle to the target object.
+To detach text from an object, turn **Keep links** off (hotkey N) and move the text object using the select tool (hotkey V). To attach a separated text to an object, use the adjustment tool to snap the single adjustment handle to the target object.
 
 ### Writing and editing text
 
@@ -376,7 +377,7 @@ keys work as they would without this module.
 - **B and I:** bold and italic for the selected labels, as one edit: off on all of them when all have
   it, on for all of them otherwise (text tool)
 - **] and [:** make the selected symbols, waypoints, labels and areas bigger and smaller, and lines thicker and thinner (select and text tools)
-- **N:** toggle whether adjusting linked points preserves links
+- **N:** turn **Keep links** on or off (see [Snapping and object linking](#snapping-and-object-linking))
 - **Arrow keys:** nudge the selected objects a pixel, ten with **Shift**; linked lines and labels
   follow, and a run of presses is one edit for undo (with nothing selected, they pan the canvas).
   A grid zone or area moves a whole cell
