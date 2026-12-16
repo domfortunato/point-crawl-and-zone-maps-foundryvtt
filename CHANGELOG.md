@@ -12,6 +12,7 @@ below and publishes it as the release's notes, so write it before releasing.
   has its own size slider, with the tags growing with it. The scripting API's zones take `nameSize`.
 - Long labels at large sizes, and exports of them at four times, no longer make a picture larger than
   some graphics cards can hold.
+- The right-click menu, opened low on the screen, moves up so that all of it can be reached.
 - Builds before this one draw all text in the map's font and labels at most four times as big, and
   drop the new choices from an object they change.
 

@@ -32,7 +32,7 @@ function pickOrder(a: ObjectType, b: ObjectType): number {
 
 export class SelectTool extends Tool {
     menu: ContextMenu;
-    /** Where the menu is centred, in the canvas view's pixels. */
+    /** Where the menu was opened, in the canvas view's pixels: its centre, unless it moved up to fit. */
     menuAt: { x: number, y: number };
 
     dragOperation: DragOperation;
@@ -80,12 +80,17 @@ export class SelectTool extends Tool {
     /**
      * The menu closes when the pointer leaves it. A pointer that had left before the menu appeared
      * (its template loads first) never left it, and the menu stayed on screen: a pointer moving on
-     * the canvas well away from it closes it too. The menu reaches 80 px either side of its centre.
+     * the canvas well away from it closes it too. The menu reaches 80 px either side of its centre,
+     * which is above the click when the menu moved up to stay on the screen: near either, or between
+     * them, is near.
      */
     closeMenuIfAway(pt: { x: number, y: number }) {
         // Over the menu itself (its row of looks reaches further): it stays.
         if (document.elementFromPoint(pt.x, pt.y)?.closest?.(".pczm-menu")) return;
-        if (this.menu && this.menuAt && Math.hypot(pt.x - this.menuAt.x, pt.y - this.menuAt.y) > 110) this.closeMenu();
+        if (!this.menu || !this.menuAt) return;
+        const top = Math.min(this.menu.position?.top ?? this.menuAt.y, this.menuAt.y);
+        const y = Math.min(Math.max(pt.y, top), this.menuAt.y);
+        if (Math.hypot(pt.x - this.menuAt.x, pt.y - y) > 110) this.closeMenu();
     }
 
     /**

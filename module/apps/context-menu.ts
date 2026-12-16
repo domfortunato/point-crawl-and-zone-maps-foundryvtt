@@ -177,6 +177,19 @@ export class ContextMenu extends api.HandlebarsApplicationMixin(
         }
     }
 
+    /**
+     * Opened low on the screen, the menu moves up until its last row is on it: a zone's reaches 400 px
+     * below the pointer, and its colors were out of reach.
+     */
+    _updatePosition(position) {
+        const next = super._updatePosition(position);
+        const below = this.element?.querySelector(".pczm-menu-below");
+        if (!below || !Number.isFinite(next.top)) return next;
+        const reach = below.getBoundingClientRect().bottom - this.element.getBoundingClientRect().top;
+        const { clientHeight } = this.element.ownerDocument.documentElement;
+        return { ...next, top: Math.min(next.top, Math.max(clientHeight - reach - 4, 0)) };
+    }
+
     /** Show the menu again with a change made from it, the cursor back in the field it came from. */
     _show(field?: string) {
         this._refocus = field;
