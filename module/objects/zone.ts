@@ -1,5 +1,5 @@
 import type { ConstrainedPoint } from "../classes/constrained-point.js";
-import { ObjectDrawLayers, ObjectIdMapping, PointMover } from "../classes/object.js";
+import { ObjectDrawLayers, ObjectIdMapping, ObjectType, PointMover } from "../classes/object.js";
 import { AdjustmentPoint, NAME_HANDLE, PointType, Vec2 } from "../dto.js";
 import { poleOfInaccessibility } from "../helpers/utils.js";
 import { Area, AreaData } from "./area.js";
@@ -14,6 +14,10 @@ export interface ZoneData extends AreaData {
     link?: string | null;
     /** Where its name and tags are centred, placed by hand; null: in the middle (its pole). */
     namePoint?: Vec2 | null;
+    /** 0.5 to 12, multiplying its name's size and its tags'; null at 1. */
+    nameSize?: number | null;
+    /** The label font its name and tags are drawn in (a CONFIG.pczm.labelFonts name), or null for the map's. */
+    font?: string | null;
 }
 
 /**
@@ -36,6 +40,8 @@ export class Zone extends Area {
     link: string | null = null;
     /** Where its name and tags are centred, placed with the adjust tool; null: in the middle. */
     namePoint: Vec2 | null = null;
+    /** How big its name and tags are drawn, times their usual size (the menu's Name size slider). */
+    nameSize = 1;
 
     /** Drawn this redraw (the layer's display cache owns them), or undefined when not drawn. */
     nameSprite: any;
@@ -43,6 +49,15 @@ export class Zone extends Area {
 
     _poleKey: string;
     _pole: { point: Vec2, distance: number };
+
+    get fontable(): boolean {
+        return true;
+    }
+
+    /** A name size within a label's range, in quarter steps; anything unreadable is 1. */
+    static clampNameSize(size: any): number {
+        return ObjectType.sizeWithin(Text.SizeRange, size);
+    }
 
     /** A name as kept: one line, spaces collapsed, trimmed, cut to the longest allowed. */
     static cleanName(value: any): string {
@@ -82,6 +97,7 @@ export class Zone extends Area {
         this.tags = Zone.cleanTags(data.tags);
         this.link = typeof data.link === "string" && data.link ? data.link : null;
         this.namePoint = Zone.readPoint(data.namePoint);
+        this.nameSize = Zone.clampNameSize(data.nameSize);
     }
 
     get serialized(): ZoneData {
@@ -89,7 +105,9 @@ export class Zone extends Area {
             name: this.name,
             tags: [...this.tags],
             link: this.link,
-            namePoint: this.namePoint ? [this.namePoint[0], this.namePoint[1]] : null
+            namePoint: this.namePoint ? [this.namePoint[0], this.namePoint[1]] : null,
+            nameSize: this.nameSize === 1 ? null : this.nameSize,
+            font: this.font
         }};
     }
 
@@ -182,11 +200,12 @@ export class Zone extends Area {
     }
 
     _textOptions(scale: number, width: number): any {
+        const base = Text.baseOptions(this.font);
         return {
-            ...Text._staticPixiOptions,
+            ...base,
             // The halo, as labels have it.
             ...Text.haloStyle(),
-            fontSize: Math.round(Text._staticPixiOptions.fontSize * scale),
+            fontSize: Math.round(base.fontSize * scale * this.nameSize),
             fill: this._currentColorHex,
             wordWrap: true,
             wordWrapWidth: width

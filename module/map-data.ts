@@ -286,6 +286,8 @@ export function checkObject(o: ObjectType, data: any) {
     if (type === "text" && !isPoint(data.offset)) throw new Error("Point Crawl and Zone Maps: a label's offset is two numbers, [x, y]");
     // Kept as given and drawn by name: anything but text would break every client's map.
     const name = (v: any) => v == null || typeof v === "string";
+    if ((type === "text" || ZONE_TYPES.includes(type)) && !name(data.font)) throw new Error("Point Crawl and Zone Maps: a font is a name, or null for the map's label font");
+    if (ZONE_TYPES.includes(type) && data.nameSize != null && !Number.isFinite(data.nameSize)) throw new Error("Point Crawl and Zone Maps: a zone's nameSize is a number, or null");
     if (type === "text" && !(typeof data.text === "string" && data.text.length <= MAX_TEXT && name(data.style))) {
         throw new Error(`Point Crawl and Zone Maps: a label's text is text, at most ${MAX_TEXT} characters, and its style a name`);
     }

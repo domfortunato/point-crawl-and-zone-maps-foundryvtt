@@ -246,9 +246,9 @@ export class MapApi {
     /**
      * A label: at a point (`x`, `y`), or `on` an object (by id), linked to it and moved by `offset`
      * (above it when left out). `t` places it along a line it is on. Style: normal, bold, italic,
-     * bolditalic; size 0.5 to 4.
+     * bolditalic; size 0.5 to 12; `font` one of CONFIG.pczm.labelFonts, the map's when left out.
      */
-    label({ text, x, y, on, t, offset, style, size, link, rotation, color, opacity, revealed, id }: { text: string, x?: number, y?: number, on?: string, t?: number, offset?: Vec2, style?: string, size?: number, link?: string, rotation?: number, color?: string, opacity?: number } & Common): ObjectData {
+    label({ text, x, y, on, t, offset, style, size, font, link, rotation, color, opacity, revealed, id }: { text: string, x?: number, y?: number, on?: string, t?: number, offset?: Vec2, style?: string, size?: number, font?: string, link?: string, rotation?: number, color?: string, opacity?: number } & Common): ObjectData {
         return {
             ...this._common("text", revealed, id),
             point: on ? { point: null, sourceId: on, sourceT: t ?? 0.5 } : { point: [x, y], sourceId: null, sourceT: null },
@@ -259,7 +259,8 @@ export class MapApi {
             link: link ?? null,
             rotation: rotation ?? null,
             color: color ?? null,
-            opacity: ObjectType.opacityOf(opacity)
+            opacity: ObjectType.opacityOf(opacity),
+            font: font ?? null
         } as ObjectData;
     }
 
@@ -283,9 +284,10 @@ export class MapApi {
 
     /**
      * A zone: a polygon of three or more points with a `name` drawn inside it and `tags` under the name;
-     * solid by default. `link` a document's UUID, opened by a double-click as a symbol's is.
+     * solid by default. `link` a document's UUID, opened by a double-click as a symbol's is. `font` and
+     * `nameSize` (0.5 to 12) are its name's and tags', as a label's font and size are.
      */
-    zone({ points, ellipse, name, tags, pattern, color, opacity, over, link, namePoint, revealed, id }: { points?: Vec2[], ellipse?: EllipseSpec, name?: string, tags?: string[], pattern?: string, color?: string, opacity?: number, over?: boolean, link?: string, namePoint?: Vec2 | null } & Common): ObjectData {
+    zone({ points, ellipse, name, tags, pattern, color, opacity, over, link, namePoint, nameSize, font, revealed, id }: { points?: Vec2[], ellipse?: EllipseSpec, name?: string, tags?: string[], pattern?: string, color?: string, opacity?: number, over?: boolean, link?: string, namePoint?: Vec2 | null, nameSize?: number, font?: string } & Common): ObjectData {
         if (tags != null && !Array.isArray(tags)) throw new Error("Point Crawl and Zone Maps: a zone's tags are a list of words");
         return {
             ...this.area({ points, ellipse, pattern: pattern ?? (CONFIG.pczm.patterns.solid ? "solid" : undefined), color, opacity, over, revealed, id }),
@@ -293,7 +295,9 @@ export class MapApi {
             name: Zone.cleanName(name),
             tags: Zone.cleanTags(tags),
             link: link ?? null,
-            namePoint: namePoint ?? null
+            namePoint: namePoint ?? null,
+            nameSize: nameSize ?? null,
+            font: font ?? null
         } as ObjectData;
     }
 
@@ -320,7 +324,7 @@ export class MapApi {
     }
 
     /** A zone painted on a Scene's grid: a grid area with a `name`, `tags` and a `link`, solid by default. */
-    gridZone({ cells, points, name, tags, outline, pattern, color, opacity, over, link, namePoint, revealed, id, scene }: { cells?: [number, number][], points?: Vec2[], name?: string, tags?: string[], outline?: "cells" | null, pattern?: string, color?: string, opacity?: number, over?: boolean, link?: string, namePoint?: Vec2 | null, scene?: any } & Common): ObjectData {
+    gridZone({ cells, points, name, tags, outline, pattern, color, opacity, over, link, namePoint, nameSize, font, revealed, id, scene }: { cells?: [number, number][], points?: Vec2[], name?: string, tags?: string[], outline?: "cells" | null, pattern?: string, color?: string, opacity?: number, over?: boolean, link?: string, namePoint?: Vec2 | null, nameSize?: number, font?: string, scene?: any } & Common): ObjectData {
         if (tags != null && !Array.isArray(tags)) throw new Error("Point Crawl and Zone Maps: a zone's tags are a list of words");
         return {
             ...this.gridArea({ cells, points, outline, pattern: pattern ?? (CONFIG.pczm.patterns.solid ? "solid" : undefined), color, opacity, over, revealed, id, scene }),
@@ -328,7 +332,9 @@ export class MapApi {
             name: Zone.cleanName(name),
             tags: Zone.cleanTags(tags),
             link: link ?? null,
-            namePoint: namePoint ?? null
+            namePoint: namePoint ?? null,
+            nameSize: nameSize ?? null,
+            font: font ?? null
         } as ObjectData;
     }
 

@@ -29,6 +29,8 @@ export interface SliderOption {
     step: number,
     value: number,
     reset: number,
+    /** Drawn longer, for a range with many steps. */
+    long?: boolean,
     input: (value: number) => void,
     commit: () => void
 }
@@ -39,6 +41,12 @@ export type SizeOption = SliderOption;
 export interface ColorOption {
     label: string,
     options: { key: string, color: string, label: string, icon: string, active: boolean }[],
+    pick: (key: string) => void
+}
+
+/** A row of fonts under the menu, each shown in itself: pick(key) gives the selection one ("": the map's). */
+export interface FontOption {
+    options: { key: string, label: string, family: string, active: boolean }[],
     pick: (key: string) => void
 }
 
@@ -69,6 +77,7 @@ export class ContextMenu extends api.HandlebarsApplicationMixin(
 			selectOption: ContextMenu.selectOption,
 			selectLook: ContextMenu.selectLook,
 			selectColor: ContextMenu.selectColor,
+			selectFont: ContextMenu.selectFont,
 			removeTag: ContextMenu.removeTag
 		}
 	};
@@ -89,10 +98,12 @@ export class ContextMenu extends api.HandlebarsApplicationMixin(
 
     zoneOption?: ZoneOption;
 
+    fontOption?: FontOption;
+
     /** The field to put the cursor back in after the menu shows a change. */
     _refocus?: string;
 
-    constructor(menuOptions: Record<string, MenuOption>, sliders: SliderOption[] = [], lookOption?: LookOption, colorOption?: ColorOption, zoneOption?: ZoneOption, options = {}) {
+    constructor(menuOptions: Record<string, MenuOption>, sliders: SliderOption[] = [], lookOption?: LookOption, colorOption?: ColorOption, zoneOption?: ZoneOption, fontOption?: FontOption, options = {}) {
         super(options);
 
         this.menuOptions = menuOptions;
@@ -100,6 +111,7 @@ export class ContextMenu extends api.HandlebarsApplicationMixin(
         this.lookOption = lookOption;
         this.colorOption = colorOption;
         this.zoneOption = zoneOption;
+        this.fontOption = fontOption;
     }
 
     _prepareContext(options) {
@@ -109,8 +121,9 @@ export class ContextMenu extends api.HandlebarsApplicationMixin(
             .map(([key, option]) => ({ key, ...option }));
         const look = this.lookOption;
         const colors = this.colorOption;
+        const fonts = this.fontOption;
         const zone = this.zoneOption ? { name: this.zoneOption.name, tags: [...this.zoneOption.tags] } : null;
-        return { menuOptions: this.menuOptions, extras, sliders: this.sliders, look, colors, zone, below: !!(this.sliders.length || look || colors || zone) };
+        return { menuOptions: this.menuOptions, extras, sliders: this.sliders, look, colors, fonts, zone, below: !!(this.sliders.length || look || colors || fonts || zone) };
     }
 
     _onRender(context, options) {
@@ -207,6 +220,11 @@ export class ContextMenu extends api.HandlebarsApplicationMixin(
     static selectColor(event, target) {
         this.close({ animate: false });
         this.colorOption?.pick(target.dataset.color);
+    }
+
+    static selectFont(event, target) {
+        this.close({ animate: false });
+        this.fontOption?.pick(target.dataset.font);
     }
 
     static removeTag(event, target) {

@@ -1,7 +1,8 @@
 import type { MapLayer } from "../map-layer.js";
 import type { ObjectType } from "./object.js";
-import { maxTextureSize } from "../render/map-renderer.js";
+import { maxTextureSize } from "../helpers/texture-size.js";
 import { groupOf } from "./groups.js";
+import { Text } from "../objects/text.js";
 
 /**
  * The map's export: the map, or a rectangle of it, drawn afresh offscreen as an image file, and the
@@ -93,7 +94,7 @@ export class MapExporter {
             for (const sprite of textSprites()) {
                 if (!sprite || resolutions.has(sprite)) continue;
                 resolutions.set(sprite, sprite.resolution);
-                sprite.resolution = Math.max(sprite.resolution, s);
+                sprite.resolution = Text.resolutionFor(sprite, Math.max(sprite.resolution, s));
             }
 
             const target = PIXI.RenderTexture.create({ width, height });

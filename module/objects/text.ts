@@ -2,6 +2,7 @@ import { ConstrainedPoint, ConstrainedPointData } from "../classes/constrained-p
 import { ObjectData, ObjectDrawLayers, ObjectIdMapping, ObjectType, PointMover } from "../classes/object.js";
 import { AdjustmentPoint, PointType, Vec2 } from "../dto.js";
 import { add2, containsAabb, intersectAabb, length2, sub2, vec2fromXY } from "../helpers/utils.js";
+import { maxTextureSize } from "../helpers/texture-size.js";
 
 const { PreciseText } = foundry.canvas.containers;
 
@@ -17,17 +18,25 @@ export interface TextData extends ObjectData {
     offset: Vec2;
     text: string;
     style: TextStyle;
-    /** 0.5 to 4, multiplying the font size; null at 1. */
+    /** 0.5 to 12, multiplying the font size; null at 1. */
     size?: number | null;
     /** The UUID of a document it links to, or null. */
     link?: string | null;
     /** Degrees, -180 to 180, turned on top of the direction of a line it is on; null at 0. */
     rotation?: number | null;
+    /** A label font of its own (a CONFIG.pczm.labelFonts name), or null for the map's. */
+    font?: string | null;
 }
 
 export class Text extends ObjectType {
     static type = "text"
     static group = "labels"
+
+    /** How small and how big a label, or a zone's name, can be drawn: times the usual 36 pixels. */
+    static SizeRange: [number, number] = [0.5, 12];
+    /** The longest side and the most pixels a text's picture has, however much more the graphics card allows. */
+    static MaxPictureSide = 8192;
+    static MaxPicturePixels = 4096 * 4096;
 
     point: ConstrainedPoint;
     offset: Vec2;
@@ -90,14 +99,19 @@ export class Text extends ObjectType {
             size: this.size === 1 ? null : this.size,
             link: this.link,
             rotation: this.rotation === 0 ? null : this.rotation,
-            // Last: an object saved before opacity is stored with it added at its end, and a save's
-            // check compares the stored object with this one.
-            opacity: this.opacity
+            // Last, in the order they came: an object saved before opacity (or the font) is stored with it
+            // added at its end, and a save's check compares the stored object with this one.
+            opacity: this.opacity,
+            font: this.font
         }};
     }
 
     get sizeRange(): [number, number] {
-        return [0.5, 4];
+        return Text.SizeRange;
+    }
+
+    get fontable(): boolean {
+        return true;
     }
 
     get colorable(): boolean {
@@ -130,12 +144,14 @@ export class Text extends ObjectType {
         return Math.abs(orientation) > Math.PI / 2 ? orientation + Math.PI : orientation;
     }
 
-    static get _staticPixiOptions(): any {
+    /** A text's plain look at size 1, in a font of its own or (null, or one this build does not know) the map's. */
+    static baseOptions(font: string | null = null): any {
+        const own = font && CONFIG.pczm.labelFonts.includes(font) ? font : null;
         return {
-            // The scene's label font (shipped with the module and registered at init), with a
-            // generic serif fallback. 'Noticia Text' was named before but never loaded, so labels
-            // fell back to whatever each browser had.
-            fontFamily: [canvas.pczm?.labelFont ?? 'Alegreya', 'serif'],
+            // The label fonts are shipped with the module and registered at init, with a generic serif
+            // fallback. 'Noticia Text' was named before but never loaded, so labels fell back to
+            // whatever each browser had.
+            fontFamily: [own ?? canvas.pczm?.labelFont ?? 'Alegreya', 'serif'],
             fontSize: 36,
             align: 'center'
         };
@@ -160,15 +176,30 @@ export class Text extends ObjectType {
         return canvas.pczm.cachedDisplay(id, JSON.stringify([content, options]), () => {
             const t = new PreciseText(content, options);
             t.anchor.set(0.5);
+            t.resolution = Text.resolutionFor(t, t.resolution);
             return t;
         });
     }
 
+    /**
+     * The resolution to rasterise a text at: the wanted one, or as much of it as keeps its picture within
+     * the graphics card's limit and this class's own. A long label at a big size was past what a card can
+     * hold. Measured from the text and its style: the sprite's own size would rasterise it first.
+     */
+    static resolutionFor(text: any, wanted: number): number {
+        const { width, height } = PIXI.TextMetrics.measureText(text.text || " ", text.style, text.style.wordWrap);
+        // The picture's sides are rounded up to whole pixels, twice: kept clear of the limit.
+        const side = Math.min(maxTextureSize(), Text.MaxPictureSide) - 4;
+        const w = Math.max(width, 1) + 2, h = Math.max(height, 1) + 2;
+        return Math.min(wanted, side / Math.max(w, h), Math.sqrt(Text.MaxPicturePixels / (w * h)));
+    }
+
     get _pixiOptions(): any {
+        const base = Text.baseOptions(this.font);
         return {
-            ...Text._staticPixiOptions,
+            ...base,
             ...Text.haloStyle(),
-            fontSize: Text._staticPixiOptions.fontSize * this.size,
+            fontSize: base.fontSize * this.size,
             fontStyle: this.style === TextStyle.italic || this.style === TextStyle.bolditalic ? 'italic' : 'normal',
             fontWeight: this.style === TextStyle.bold || this.style === TextStyle.bolditalic ? 'bold': 'normal',
             fill: this._currentColorHex,
@@ -287,7 +318,7 @@ export class Text extends ObjectType {
                     // The text tool's gap (its height without the halo), scaled by the size as a
                     // linked label's gap is when it is resized. The drawn sprite's height counted the
                     // halo's stroke, so a dragged label sat further off than a written one.
-                    this.offset = [0, -(point.sourceObject.textAscent + Text.calculateHeight(this.text) * this.size / 2)];
+                    this.offset = [0, -(point.sourceObject.textAscent + Text.calculateHeight(this.text, this.font) * this.size / 2)];
                 }
             }
             this.point.setFrom(point, this, isFinal);
@@ -327,8 +358,9 @@ export class Text extends ObjectType {
         label.offset = [label.offset[0] * k, label.offset[1] * k];
     }
 
-    static calculateHeight(content: string): number {
-        const text = new PreciseText(content, this._staticPixiOptions);
+    /** A text's height at size 1 without a halo, in a font of its own or (null) the map's. */
+    static calculateHeight(content: string, font: string | null = null): number {
+        const text = new PreciseText(content, Text.baseOptions(font));
         const height = text.getLocalBounds().height;
         // A text owns a canvas and a texture: free them once measured.
         text.destroy(true);

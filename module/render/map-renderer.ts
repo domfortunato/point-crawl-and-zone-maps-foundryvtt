@@ -3,12 +3,7 @@ import type { ObjectType } from "../classes/object.js";
 import type { Vec2 } from "../dto.js";
 import { HALO_FRAGMENT, LINE_FRAGMENT, LINE_VERTEX, TINT_FRAGMENT } from "./shaders.js";
 import { groupOf } from "../classes/groups.js";
-
-/** The largest texture side the GPU can make: it caps the map's render targets and an export's size. */
-export function maxTextureSize(): number {
-    const gl = canvas.app.renderer.gl;
-    return gl?.getParameter(gl.MAX_TEXTURE_SIZE) ?? 4096;
-}
+import { maxTextureSize } from "../helpers/texture-size.js";
 
 /**
  * The map's drawing: the art's textures, the render targets and filters, the display objects kept

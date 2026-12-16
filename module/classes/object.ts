@@ -66,10 +66,22 @@ export class ObjectType {
     color: string | null = null;
     /** How opaque it is drawn (the right-click menu's Opacity), or null for fully; an area's fill opacity. */
     opacity: number | null = null;
+    /** The font its text is drawn in (a CONFIG.pczm.labelFonts name), or null for the map's label font. */
+    font: string | null = null;
 
     /** Whether this type takes a color of its own (lines, symbols, waypoints, areas, labels; not images). */
     get colorable(): boolean {
         return false;
+    }
+
+    /** Whether this type draws text, and so takes a font of its own (labels and zones). */
+    get fontable(): boolean {
+        return false;
+    }
+
+    /** A saved font's name, or null for the map's label font. One this build does not know is kept, and drawn in the map's. */
+    static fontOf(value: any): string | null {
+        return typeof value === "string" && value ? value : null;
     }
 
     /** A saved color, or null when there is none or it is not a #rrggbb color. */
@@ -173,6 +185,7 @@ export class ObjectType {
         this.sort = data.sort ?? this.sort;
         this.color = this.colorable ? ObjectType.colorOf(data.color) : null;
         if (this.opacityable) this.opacity = ObjectType.opacityOf(data.opacity);
+        if (this.fontable) this.font = ObjectType.fontOf(data.font);
     }
 
     /**
@@ -228,7 +241,11 @@ export class ObjectType {
 
     /** A size within this type's range, in quarter steps; anything unreadable (an older save's null) is 1. */
     clampSize(size: any): number {
-        const range = this.sizeRange;
+        return ObjectType.sizeWithin(this.sizeRange, size);
+    }
+
+    /** A size within a range, in quarter steps; anything unreadable, or no range, is 1. */
+    static sizeWithin(range: [number, number] | null, size: any): number {
         const n = Number(size);
         if (!range || size == null || !Number.isFinite(n)) return 1;
         return Math.min(Math.max(Math.round(n * 4) / 4, range[0]), range[1]);

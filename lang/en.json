@@ -157,6 +157,7 @@
             "reveal": "Reveal objects",
             "hide": "Hide objects",
             "size": "Size (double-click: back to 1)",
+            "nameSize": "Size of the zone's name and tags (double-click: back to 1)",
             "scale": "Area size (double-click: as it was)",
             "objectOpacity": "Opacity of symbols, waypoints, lines, labels and images (double-click: back to full)",
             "opacity": "Area opacity, fill and outline (double-click: the pattern's own)",
@@ -177,6 +178,10 @@
                 "label": "Color",
                 "default": "The scene's color",
                 "custom": "Another color…"
+            },
+            "font": {
+                "label": "Font",
+                "map": "The map's font"
             },
             "linkDocument": "Link document",
             "look": {

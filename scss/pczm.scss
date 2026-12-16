@@ -300,8 +300,41 @@
         }
     }
 
+    // The label fonts, each name in its own face.
+    .pczm-menu-fonts {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 3px;
+        width: max-content;
+        max-width: 440px;
+        margin-top: 2px;
+        padding: 4px;
+        background: rgba(0, 0, 0, .8);
+        border-radius: 12px;
+
+        .pczm-menu-font {
+            padding: 2px 9px;
+            color: white;
+            font-size: 14px;
+            line-height: 18px;
+            white-space: nowrap;
+            border: 1px solid rgba(255, 255, 255, .4);
+            border-radius: 12px;
+
+            &.active {
+                border-color: var(--color-warm-2);
+                box-shadow: 0 0 4px var(--color-warm-3);
+            }
+        }
+    }
+
     .pczm-menu-slider {
         width: 140px;
+
+        // A range with many steps (a label's size): each step far enough from the next to stop on.
+        &.pczm-menu-slider-long { width: 260px; }
+
         align-items: center;
         gap: 6px;
         margin-bottom: 2px;

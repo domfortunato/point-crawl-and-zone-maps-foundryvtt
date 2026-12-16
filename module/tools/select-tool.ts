@@ -1,6 +1,7 @@
 import { DocumentLinks } from "../classes/links.js";
 import { lookOption } from "../classes/looks.js";
 import { colorOption } from "../classes/colors.js";
+import { fontOption } from "../classes/fonts.js";
 import { ObjectType } from "../classes/object.js";
 import { Tool, ToolHotkey } from "../classes/tool.js";
 import { AdjustmentPoint, Vec2 } from "../dto.js";
@@ -243,7 +244,7 @@ export class SelectTool extends Tool {
                         }
                     }
                 } : {})
-            }, [this._sizeOption(), this._scaleOption(), this._objectOpacityOption(), this._opacityOption(), this._rotationOption()].filter(o => o), lookOption(this.layer, this.layer.selection), colorOption(this.layer, this.layer.selection), this._zoneOption(single));
+            }, [this._sizeOption(), this._nameSizeOption(), this._scaleOption(), this._objectOpacityOption(), this._opacityOption(), this._rotationOption()].filter(o => o), lookOption(this.layer, this.layer.selection), colorOption(this.layer, this.layer.selection), this._zoneOption(single), fontOption(this.layer, this.layer.selection));
             menu.render({ force: true, position: { left: screenCoords.x, top: screenCoords.y } });
             this.menu = menu;
             this.menuAt = { x: screenCoords.x, y: screenCoords.y };
@@ -297,6 +298,7 @@ export class SelectTool extends Tool {
             icon: 'fa-up-right-and-down-left-from-center',
             min, max, step: 0.25,
             reset: 1,
+            long: max > 4,
             // Read when the menu is drawn, so a menu shown again (a zone's, after a change) keeps the thumb where it was slid.
             get value() { return (live()[0] as any)?.size ?? 1; },
             input: (size: number) => {
@@ -304,6 +306,40 @@ export class SelectTool extends Tool {
                     dirty = true;
                     this.layer.redraw();
                 }
+            },
+            commit: () => {
+                if (!dirty) return;
+                dirty = false;
+                this.layer.registerHistory();
+            }
+        };
+    }
+
+    /**
+     * The menu's slider for the size of zones' names, with their tags: apart from Area size, which
+     * scales the zone itself. Recorded once, like the size slider.
+     */
+    _nameSizeOption(): SizeOption | undefined {
+        const zones = this.layer.selection.filter(o => o instanceof Zone) as Zone[];
+        if (!zones.length) return undefined;
+        const live = this._live(zones);
+        const [min, max] = Text.SizeRange;
+        let dirty = false;
+        return {
+            name: 'nameSize',
+            label: 'pczm.menu.nameSize',
+            icon: 'fa-text-height',
+            min, max, step: 0.25,
+            reset: 1,
+            long: true,
+            get value() { return live()[0]?.nameSize ?? 1; },
+            input: (value: number) => {
+                const size = Zone.clampNameSize(value);
+                const changed = live().filter(z => z.nameSize !== size);
+                if (!changed.length) return;
+                changed.forEach(z => { z.nameSize = size; });
+                dirty = true;
+                this.layer.redraw();
             },
             commit: () => {
                 if (!dirty) return;
