@@ -9,6 +9,8 @@
 //   name's size when ] grows the shape.
 // - A text is rasterised no larger than the graphics card's limit, or 8192 pixels: a long label at 12 is
 //   drawn to its end at a lower resolution, also while an export draws it again at 4 times.
+// - A zone's menu, the tallest, opened low on the screen moves up so its last row is on it, and stays open
+//   on the way to its buttons.
 // - Fonts and sizes survive a duplicate and a reload, and a player sees them. A font this build does not
 //   know is drawn in the map's and kept. The API's builders take them and refuse what is neither.
 import { PROBE_TAG, clickAt, dragThrough, moduleWarnings, probe, probeScene, reload, scaled, sweep, tool, until, viewScene } from './lib.mjs'
@@ -156,7 +158,11 @@ try {
   const ns = slider(gm, 'nameSize')
   const nsIs = await ns.count() ? { min: await ns.getAttribute('min'), max: await ns.getAttribute('max'), value: await ns.inputValue() } : null
   await p.shot(gm, 'menu-zone')
-  if (nsIs) { await ns.fill('2'); await ns.fill('3') }
+  // Slid through 2 and let go at 3: one edit.
+  if (nsIs) {
+    await ns.evaluate(el => { el.value = '2'; el.dispatchEvent(new Event('input', { bubbles: true })) })
+    await ns.fill('3')
+  }
   await closeMenu(gm)
   await savedIs(gm, ids.hall, 'nameSize', 3)
   const h3 = await drawn(gm, ids.hall), z3 = await savedObj(gm, ids.hall), e5 = await edits(gm)
@@ -177,6 +183,26 @@ try {
   await gm.waitForTimeout(scaled(400))
   const z5 = await savedObj(gm, ids.hall), h5 = await drawn(gm, ids.hall)
   p.check(!!nsIs && z5?.nameSize === null && h5?.name?.px === h2?.name?.px, "a double-click on the slider puts the name back to its usual size, saved as null", { nameSize: z5?.nameSize, px: h5?.name?.px })
+
+  // The zone's menu opened near the bottom of the screen.
+  await select(gm, ids.hall)
+  await gm.evaluate((pt) => canvas.pan({ x: pt.x, y: pt.y - 400, scale: 1 }), IN_HALL)
+  await gm.waitForTimeout(scaled(300))
+  const low = await gm.evaluate((pt) => canvas.clientCoordinatesFromCanvas(pt), IN_HALL)
+  await gm.mouse.move(low.x, low.y, { steps: 3 })
+  await gm.mouse.click(low.x, low.y, { button: 'right' })
+  await gm.waitForTimeout(scaled(500))
+  const rows = () => gm.evaluate(() => {
+    const box = (s) => { const r = document.querySelector(s)?.getBoundingClientRect(); return r && [Math.round(r.x + r.width / 2), Math.round(r.top), Math.round(r.bottom)] }
+    return { colors: box('.pczm-menu .pczm-menu-colors'), extra: box('.pczm-menu .pczm-menu-extra'), height: innerHeight }
+  })
+  const lowMenu = await rows()
+  await p.shot(gm, 'menu-low')
+  if (lowMenu.extra) await gm.mouse.move(lowMenu.extra[0], (lowMenu.extra[1] + lowMenu.extra[2]) / 2, { steps: 25 })
+  await gm.waitForTimeout(scaled(300))
+  const reached = await rows()
+  await closeMenu(gm)
+  p.check(low.y > 850 && lowMenu.colors?.[2] <= lowMenu.height && !!reached.extra, "a zone's menu opened low on the screen has its last row on it, and stays open on the way up to its buttons", { clickedAt: low.y, lowMenu, reached })
 
   // F8: a label up to 12.
   const small = await drawn(gm, ids.plain)
