@@ -10,10 +10,13 @@
 //   80% has it opaque, at 15% at 15/35; a hatched area at 50%, and a barrier-pattern one (a 12 px
 //   outline, no fill), have it half see-through. It is faded as a whole: where a self-crossing outline
 //   crosses itself it is no darker, and the mitred tip of a sharp corner is drawn, not cut off.
+// - A solid zone's name and tags can be read at every opacity, also in the scene's color, a light one, while
+//   selected and with the halo on: drawn in the zone's own color they were lost in a strong fill. A name
+//   placed beside its zone keeps the zone's color.
 // - The menu's row of patterns turns a hatched area solid. One undo takes a change back; a reload keeps it.
 import { clickAt, dragThrough, moduleWarnings, probe, probeScene, reload, scaled, sweep, tool, until, viewScene } from './lib.mjs'
 
-const p = probe('dev:solid', { watchdogMs: 300000 })
+const p = probe('dev:solid', { watchdogMs: 420000 })
 
 const square = (cx, cy, r) => [[cx - r, cy - r], [cx + r, cy - r], [cx + r, cy + r], [cx - r, cy + r]]
 const RED = '#b3261e'
@@ -46,6 +49,26 @@ const fill = (page, box) => page.evaluate((box) => {
   const top = (m) => { let best = null, n = 0; for (const [k, c] of m) if (c > n) { best = k; n = c } return best }
   return { alpha: top(alphas), color: top(colors), max, covered: [...alphas.values()].reduce((a, b) => a + b, 0) / (box.w * box.h) }
 }, box)
+/**
+ * How well a zone's name reads: the share of its picture's pixels that stand out (a contrast of 2 or more, as WCAG
+ * counts it) from the zone's fill, read near its top left corner; both over a light grey map.
+ */
+const reads = (page, id) => page.evaluate((id) => {
+  const L = canvas.pczm, z = L.objects.find(o => o.id === id), s = z?.nameSprite
+  if (!s) return { share: 0, best: 0, fill: null }
+  const read = (x, y, w, h) => canvas.app.renderer.extract.pixels(L.renderTexture, new PIXI.Rectangle(Math.round(x), Math.round(y), Math.round(w), Math.round(h)))
+  const over = (px, i) => [0, 1, 2].map(k => px[i + k] * px[i + 3] / 255 + 220 * (1 - px[i + 3] / 255))
+  const light = (c) => { const [r, g, b] = c.map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 }); return 0.2126 * r + 0.7152 * g + 0.0722 * b }
+  const ground = over(read(z.points[0][0] + 12, z.points[0][1] + 12, 1, 1), 0), g = light(ground)
+  const px = read(s.x - s.width / 2, s.y - s.height / 2, s.width, s.height)
+  let out = 0, best = 1
+  for (let i = 0; i < px.length; i += 4) {
+    const c = light(over(px, i)), ratio = (Math.max(c, g) + 0.05) / (Math.min(c, g) + 0.05)
+    best = Math.max(best, ratio)
+    if (ratio >= 2) out++
+  }
+  return { share: Math.round(out / (px.length / 4) * 1000) / 1000, best: Math.round(best * 10) / 10, fill: ground.map(Math.round).join() }
+}, id)
 const near = (drawn, want, tol = 32) => {
   if (!drawn) return false
   const a = [1, 3, 5].map(i => parseInt(drawn.slice(i, i + 2), 16))
@@ -212,6 +235,54 @@ try {
     'a self-crossing outline at 50% is no darker where it crosses itself: faded as a whole, not stroke by stroke', outer)
   p.check(Math.abs(outer.tip - 0.5 * 255) <= 32,
     "a sharp corner's mitred tip is drawn half see-through, not cut off by the fade", outer)
+
+  // A solid zone's name, at each opacity the slider gives: red, its name three times as big.
+  const plateau = await gm.evaluate(async (RED) => {
+    const api = game.modules.get('point-crawl-and-zone-maps').api
+    return api.add(api.zone({ points: [[300, 1150], [1100, 1150], [1100, 1600], [300, 1600]], pattern: 'diagonal1', opacity: 1, color: RED, name: 'PLATEAU', tags: ['dry'], nameSize: 3, font: 'Orbitron' })).then(r => [].concat(r)[0])
+  }, RED)
+  await until(gm, (id) => !!canvas.pczm.objects.find(o => o.id === id)?.nameSprite, plateau)
+  const set = async (change) => {
+    await gm.evaluate(async (change) => { await game.modules.get('point-crawl-and-zone-maps').api.update(change) }, { id: plateau, ...change })
+    await gm.waitForTimeout(scaled(400))
+  }
+  const ok = (r) => r.share >= 0.08
+  await menuAt(gm, { x: 400, y: 1250 })
+  await gm.locator('.pczm-menu [data-look="solid"]').first().click()
+  await closeMenu(gm)
+  await savedField(gm, plateau, 'pattern', 'solid')
+  const chosen = await reads(gm, plateau)
+  await gm.evaluate(() => canvas.pczm.setSelection())
+  await gm.waitForTimeout(scaled(400))
+  const turnedSolid = await reads(gm, plateau)
+  await p.shot(gm, 'zone-full')
+  p.check(ok(turnedSolid) && ok(chosen), "a hatched zone at 100% made solid from the menu: its name can be read, selected and not", { turnedSolid, selected: chosen })
+  const at = {}
+  for (const opacity of [null, 0.4, 0.5, 0.6, 0.8]) {
+    await menuAt(gm, { x: 400, y: 1250 })
+    if (opacity === null) await slider(gm).dispatchEvent('dblclick')
+    else await slider(gm).fill(String(opacity))
+    await closeMenu(gm)
+    await savedField(gm, plateau, 'opacity', opacity)
+    await gm.evaluate(() => canvas.pczm.setSelection())
+    await gm.waitForTimeout(scaled(400))
+    at[opacity ?? 'default'] = await reads(gm, plateau)
+  }
+  p.check(Object.values(at).every(ok), 'and at every opacity the slider gives', at)
+  const others = {}
+  for (const [name, color] of [['scene', null], ['yellow', '#f2d24b'], ['grey', '#808080']]) {
+    await set({ opacity: 1, color })
+    others[name] = await reads(gm, plateau)
+  }
+  await gm.evaluate(() => { canvas.pczm.halo = true; canvas.pczm.redraw() })
+  others.halo = await reads(gm, plateau)
+  await gm.evaluate(() => { canvas.pczm.halo = false; canvas.pczm.redraw() })
+  p.check(Object.values(others).every(ok), "and in the scene's color, a light one, a middling one and with the halo on", others)
+  await set({ opacity: 1, color: RED, namePoint: [700, 1800] })
+  const beside = await gm.evaluate((id) => { const f = canvas.pczm.objects.find(o => o.id === id).nameSprite.style.fill; return foundry.utils.Color.from(Array.isArray(f) ? f[0] : f).css }, plateau)
+  p.check(beside === RED, "a name placed beside its zone is in the zone's color", beside)
+  await gm.evaluate(async (id) => { await game.modules.get('point-crawl-and-zone-maps').api.delete(id) }, plateau)
+  await gm.waitForTimeout(scaled(300))
 
   // The menu's row of patterns turns it solid.
   await select(gm, ids.hatched)
