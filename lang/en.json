@@ -113,6 +113,7 @@
             "textSize": "Size",
             "textBold": "Bold",
             "textItalic": "Italic",
+            "textHint": "For more formatting options, right-click the text on the map: color, opacity and rotation.",
             "mapFont": "The map's font",
             "propertiesTitle": "Map settings",
             "contentColor": "Content color",

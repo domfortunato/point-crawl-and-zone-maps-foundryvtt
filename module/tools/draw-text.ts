@@ -54,6 +54,7 @@ export class DrawTextTool extends Tool {
         const content = document.createElement("div");
         content.innerHTML = await renderTemplate(templatePath("text-entry"), {
             initial, styled, min, max,
+            hint: styled ? "pczm.ui.textHint" : null,
             fonts: fontChoices(look.font),
             size: look.size,
             bold: isBold(look.style),

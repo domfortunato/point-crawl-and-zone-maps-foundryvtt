@@ -368,6 +368,13 @@ textarea.pczm-text-content {
 
         label > span { flex: none; }
     }
+
+    // The box is as wide as its widest line: this one wraps instead of widening it.
+    .pczm-text-hint {
+        width: 0;
+        min-width: 100%;
+        margin: 0;
+    }
 }
 
 // Document links: over a linked object, on any layer, the board shows a pointer (core sets the
