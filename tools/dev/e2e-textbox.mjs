@@ -2,7 +2,8 @@
 // dev:textbox: the box a label is written in, and the one a zone is named in, with the text's look.
 // - The text tool's box has the font (a dropdown), the size (0.5 to 12), bold and italic, plain the first
 //   time. The text being written is shown in them. Enter makes the label with them, as one undo step;
-//   Shift+Enter is a new line.
+//   Shift+Enter is a new line. A line under them says that a right-click on the text has more, and names what
+//   the menu has; it wraps in the box's own width.
 // - The next new label starts with the last one's look, until the page is reloaded; a closed box changes
 //   nothing. A label written on a symbol sits clear of it at its own font and size.
 // - A double-click on a label opens the box with that label's look; changing text and look is one undo step
@@ -37,6 +38,16 @@ const box = (page) => page.evaluate((TEXT) => {
     labels: [...form.querySelectorAll('label')].map(l => l.textContent.trim()).filter(s => s),
     shown: { face: css.fontFamily.replaceAll('"', '').split(',')[0].trim(), weight: Number(css.fontWeight), style: css.fontStyle }
   }
+}, TEXT)
+/** The open box's line about the right-click menu, and the box's width with and without it. */
+const hintOf = (page) => page.evaluate((TEXT) => {
+  const form = document.querySelector(TEXT)?.closest('form'), hint = form?.querySelector('.hint')
+  if (!hint) return null
+  const app = form.closest('.application'), seen = hint.getBoundingClientRect(), width = app.offsetWidth
+  hint.style.display = 'none'
+  const without = app.offsetWidth
+  hint.style.display = ''
+  return { text: hint.textContent.trim(), height: seen.height, width, without }
 }, TEXT)
 const waitBox = (page) => page.waitForSelector(TEXT, { timeout: scaled(10000) }).then(() => page.waitForTimeout(scaled(300)))
 /** Set what is given of the open box's fields, as a user does (those that are not there are left). */
@@ -80,6 +91,9 @@ try {
   await p.shot(gm, 'label-box')
   p.check(is(b0, '', 1, false, false) && JSON.stringify(b0.fonts) === JSON.stringify(['', ...fonts]) && JSON.stringify(b0.range) === '[0.5,12]' && b0.labels.length >= 4 && !b0.labels.some(l => l.includes('pczm.')),
     "the text tool's box has the font, the size from 0.5 to 12, bold and italic, all plain the first time", b0)
+  const hint = await hintOf(gm)
+  p.check(/right-click/i.test(hint?.text ?? '') && hint.height > 0 && Math.abs(hint.width - hint.without) <= 1,
+    'the box says that a right-click on the text has more options, in its own width', hint)
   p.check(b1?.shown.face === 'Orbitron' && b1.shown.weight >= 600 && b1.shown.style === 'normal', 'the text being written is shown in the font and style picked', b1?.shown)
 
   // T2: Enter makes the label, one undo step.
@@ -90,6 +104,17 @@ try {
   const e1 = await edits(gm), s1 = first && await styleOf(gm, first.id)
   p.check(first?.text === 'Greyhaven' && first.font === 'Orbitron' && first.size === 3 && first.style === 'bold' && s1?.font === 'Orbitron' && s1.px === 108 && s1.weight === 'bold' && e1 === e0 + 1,
     'Enter makes the label in the font, size and style picked, as one undo step', { saved: first && [first.text, first.font, first.size, first.style], drawn: s1, edits: e1 - e0 })
+
+  // What the line names is in the label's menu, with the text tool still picked.
+  await clickAt(gm, { x: 500, y: 300 }, { button: 'right' })
+  await gm.waitForSelector('.pczm-menu', { timeout: scaled(5000) }).catch(() => {})
+  const menu = await gm.evaluate(() => {
+    const m = document.querySelector('.pczm-menu')
+    return m ? { color: m.querySelectorAll('[data-action="selectColor"]').length > 1, opacity: !!m.querySelector('[name="objectOpacity"]'), rotation: !!m.querySelector('[name="rotation"]') } : null
+  })
+  if (menu) { await gm.keyboard.press('Escape'); await gm.waitForTimeout(scaled(400)) }
+  p.check(!!menu && Object.entries(menu).every(([name, there]) => there && (hint?.text ?? '').includes(name)),
+    "the options the box's line names are in the label's right-click menu", { menu, line: hint?.text })
 
   // T3: the next one starts with that look; a closed box changes nothing; Shift+Enter is a new line.
   await openAt(gm, { x: 500, y: 700 })
