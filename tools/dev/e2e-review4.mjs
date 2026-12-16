@@ -6,7 +6,11 @@
 // - The right-click menu stays on the screen as tags are added to a zone.
 // - The arrow keys walk the menu's list of fonts, and move nothing on the map.
 // - An emptied Size field in a label's box leaves its size as it was.
-import { PROBE_TAG, clickAt, moduleWarnings, probe, probeScene, scaled, sweep, tool, until, viewScene } from './lib.mjs'
+// - The arrow keys move a right-click's selection as they do in the select tool, whatever the tool: a label
+//   on a symbol or a line keeps its link and takes nothing along, and a picture is moved, not resized.
+// - The adjust tool's handles follow what the menu changes, its name handle leaves a symbol under it within
+//   reach, and an ellipse's ring stays on the ellipse while it is dragged.
+import { PROBE_TAG, clickAt, dragThrough, moduleWarnings, probe, probeScene, scaled, sweep, tool, until, viewScene } from './lib.mjs'
 
 const p = probe('dev:review4', { watchdogMs: 420000 })
 const PLAYER = `${PROBE_TAG} Review Player`
@@ -147,6 +151,113 @@ try {
   await gm.waitForTimeout(scaled(800))
   const innAfter = await savedObj(gm, inn)
   p.check(innAfter?.size === 3, 'an emptied Size field leaves the size as it was', { shown, size: innAfter?.size })
+
+  // V9: the arrows on a right-click's selection, in the select tool and in another.
+  const centre = (id) => gm.evaluate((id) => {
+    const o = canvas.pczm.objects.find(o => o.id === id)
+    const [off] = o._transformedProperties
+    return { x: o.point.point[0] + off[0], y: o.point.point[1] + off[1] }
+  }, id)
+  const nudged = {}
+  for (const name of ['selectObject', 'drawSymbol']) {
+    const made = await gm.evaluate(async (api) => {
+      const a = eval(api)
+      const [town] = await a.add(a.symbol({ x: 2400, y: 300, symbol: 'major-settlement', size: 2 }))
+      const [road] = await a.add(a.line({ from: [2000, 600], to: [2800, 900] }))
+      const [onTown, onRoad] = await a.add([a.label({ text: 'Townname', on: town, size: 2 }), a.label({ text: 'Roadname', on: road, size: 2 })])
+      return { town, road, onTown, onRoad }
+    }, API)
+    await until(gm, (id) => !!canvas.pczm.objects.find(o => o.id === id)?.sprite, made.onRoad)
+    await tool(gm, name)
+    const r = {}
+    for (const key of ['onTown', 'onRoad']) {
+      await gm.evaluate(() => canvas.pczm.setSelection())
+      await clickAt(gm, await centre(made[key]), { button: 'right' })
+      await gm.waitForTimeout(scaled(300))
+      await closeMenu(gm)
+      const picked = await gm.evaluate(() => canvas.pczm.selection.map(o => o.id))
+      const was = { town: (await savedObj(gm, made.town)).point.point, label: await savedObj(gm, made[key]) }
+      for (let i = 0; i < 5; i++) { await gm.keyboard.press('ArrowRight'); await gm.waitForTimeout(60) }
+      await gm.waitForTimeout(scaled(1000))
+      const now = { town: (await savedObj(gm, made.town)).point.point, label: await savedObj(gm, made[key]) }
+      r[key] = { picked: picked.length === 1 && picked[0] === made[key], symbolMoved: now.town[0] - was.town[0], linked: [!!was.label.point.sourceId, !!now.label.point.sourceId], offset: [was.label.offset, now.label.offset] }
+    }
+    nudged[name] = r
+    await gm.evaluate(async ({ api, list }) => { await eval(api).delete(list) }, { api: API, list: Object.values(made) })
+    await gm.waitForTimeout(scaled(300))
+  }
+  for (const name of ['selectObject', 'drawSymbol']) {
+    const { onTown, onRoad } = nudged[name]
+    p.check(onTown.picked && onTown.symbolMoved === 0 && onTown.linked[1], `with ${name}, the arrows on a right-clicked label leave the symbol it names where it is`, onTown)
+    p.check(onRoad.picked && onRoad.linked[0] && onRoad.linked[1], `with ${name}, the arrows on a right-clicked label keep it on its line`, onRoad)
+  }
+
+  // V10: a picture: Shift and an arrow, then Fit to scene, in the adjust tool.
+  const map = await add(gm, (a) => a.image({ src: CONFIG.pczm.themes.fantasy.background, x: 2300, y: 1700, width: 400, height: 200 }))
+  await until(gm, (id) => !!canvas.pczm.objects.find(o => o.id === id), map)
+  const rect0 = (await savedObj(gm, map)).rect
+  await tool(gm, 'adjustObject')
+  await gm.evaluate(() => canvas.pczm.setSelection())
+  await clickAt(gm, { x: rect0[0] + rect0[2] / 2, y: rect0[1] + rect0[3] / 2 }, { button: 'right' })
+  await gm.waitForTimeout(scaled(300))
+  await closeMenu(gm)
+  await gm.keyboard.press('Shift+ArrowRight')
+  await gm.waitForTimeout(scaled(1000))
+  const rect1 = (await savedObj(gm, map)).rect
+  p.check(rect1[0] === rect0[0] + 10 && rect1[2] === rect0[2] && rect1[3] === rect0[3], 'with the adjust tool, Shift and an arrow moves a right-clicked picture and leaves its size', { rect0, rect1 })
+  await clickAt(gm, { x: rect1[0] + rect1[2] / 2, y: rect1[1] + rect1[3] / 2 }, { button: 'right' })
+  await gm.waitForTimeout(scaled(300))
+  await gm.locator('.pczm-menu [data-option="fitToScene"]').first().click({ timeout: 4000 }).catch(() => {})
+  await gm.waitForTimeout(scaled(700))
+  const fit = await gm.evaluate((id) => ({
+    corners: canvas.pczm.objects.find(o => o.id === id).corners.map(pt => [...pt]),
+    handles: canvas.pczm.tools.adjustObject.adjustmentPoints.filter(pt => pt.object?.id === id).map(pt => [...pt.original])
+  }), map)
+  p.check(fit.corners[0][0] === 0 && JSON.stringify(fit.corners) === JSON.stringify(fit.handles), "after Fit to scene from the adjust tool's menu, the picture's handles are at its corners", fit)
+  await gm.evaluate(async ({ api, id }) => { await eval(api).delete(id) }, { api: API, id: map })
+  await gm.waitForTimeout(scaled(300))
+
+  // V11: a symbol in the middle of a zone, dragged with the adjust tool: in an unnamed zone, then a named one.
+  const dragged = {}
+  for (const name of ['', 'Keep']) {
+    const made = await gm.evaluate(async ({ api, name }) => {
+      const a = eval(api)
+      return a.add([a.zone({ points: [[2400, 200], [2800, 200], [2800, 600], [2400, 600]], name }), a.symbol({ x: 2603, y: 400, symbol: 'minor-site' })])
+    }, { api: API, name })
+    await until(gm, (id) => !!canvas.pczm.objects.find(o => o.id === id)?.sprite, made[1])
+    await tool(gm, 'selectObject')
+    await gm.evaluate(() => canvas.pczm.setSelection())
+    await tool(gm, 'adjustObject')
+    await dragThrough(gm, [{ x: 2603, y: 400 }, { x: 2560, y: 450 }, { x: 2500, y: 500 }])
+    await gm.waitForTimeout(scaled(500))
+    dragged[name || 'unnamed'] = (await savedObj(gm, made[1])).point.point
+    await gm.evaluate(async ({ api, list }) => { await eval(api).delete(list) }, { api: API, list: made })
+    await gm.waitForTimeout(scaled(300))
+  }
+  p.check(Math.abs(dragged.unnamed[0] - 2500) < 5 && Math.abs(dragged.Keep[0] - 2500) < 5, "the adjust tool drags a symbol at a zone's middle, whether the zone has a name or not", dragged)
+
+  // V12: an ellipse's ring during a slanted drag of its right side.
+  const disc = await add(gm, (a) => a.zone({ ellipse: { x: 2400, y: 500, rx: 200, ry: 150 }, name: '' }))
+  await until(gm, (id) => !!canvas.pczm.objects.find(o => o.id === id), disc)
+  await tool(gm, 'selectObject')
+  await tool(gm, 'adjustObject')
+  await gm.evaluate(() => canvas.pan({ x: 2500, y: 500, scale: 1 }))
+  await gm.waitForTimeout(scaled(300))
+  const grip = await gm.evaluate(() => canvas.clientCoordinatesFromCanvas({ x: 2600, y: 500 }))
+  await gm.mouse.move(grip.x, grip.y, { steps: 3 })
+  await gm.mouse.down()
+  await gm.mouse.move(grip.x + 60, grip.y - 120, { steps: 12 })
+  await gm.waitForTimeout(scaled(300))
+  const ring = await gm.evaluate((id) => {
+    const o = canvas.pczm.objects.find(o => o.id === id)
+    const side = o.shapeHandles()[0].original
+    const held = canvas.pczm.tools.adjustObject.affectedAdjustmentPoints.filter(pt => pt.object?.id === id).map(pt => pt.current)
+    return { side: [...side], held }
+  }, disc)
+  await p.shot(gm, 'ellipse-ring')
+  await gm.mouse.up()
+  await gm.waitForTimeout(scaled(400))
+  p.check(ring.held.length === 1 && Math.hypot(ring.held[0][0] - ring.side[0], ring.held[0][1] - ring.side[1]) < 2, "an ellipse's ring stays on its side while it is dragged", ring)
 
   // V8: a player picked to draw, while the game is paused. Core refuses a player's drawings then.
   const playerId = await gm.evaluate(async (name) => (await foundry.documents.User.create({ name, role: 1 })).id, PLAYER)
