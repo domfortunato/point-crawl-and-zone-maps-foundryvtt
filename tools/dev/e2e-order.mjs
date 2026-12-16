@@ -145,11 +145,19 @@ try {
   const symPt = { x: 1805, y: 1500 }
   const symBefore = await colorAt(gm, symPt, 6)
   const plainSort = await sortOf(gm, syms.plain)
-  const symFront = await menuPick(gm, { x: 1795, y: 1500 }, 'bringToFront', syms.plain)
+  // On the plain one where the red one does not cover it: a right-click goes to the symbol on top.
+  const bare = await gm.evaluate(({ plain, red }) => {
+    const of = (id) => canvas.pczm.objects.find(o => o.id === id)
+    for (let x = 1800; x > 1650; x--) {
+      if (of(plain).testSelection([x, 1500]) && !of(red).testSelection([x, 1500])) return { x: x - 2, y: 1500 }
+    }
+    return null
+  }, syms)
+  const symFront = !!bare && await menuPick(gm, bare, 'bringToFront', syms.plain)
   await sortChanged(gm, syms.plain, plainSort)
   await deselect(gm)
   const symAfter = await colorAt(gm, symPt, 6)
-  p.check(symFront && near(symBefore, RED) && near(symAfter, content), 'an uncolored symbol brought to front is drawn over a red one', { symBefore, symAfter, content })
+  p.check(symFront && near(symBefore, RED) && near(symAfter, content), 'an uncolored symbol brought to front is drawn over a red one', { bare, symFront, symBefore, symAfter, content })
 
   await gm.evaluate(() => canvas.pan({ x: 1200, y: 1100, scale: 0.5 }))
   await gm.waitForTimeout(scaled(500))
