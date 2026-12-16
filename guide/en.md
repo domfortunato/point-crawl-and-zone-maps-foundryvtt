@@ -147,6 +147,7 @@ tools with it.
 - **What they can do:** draw (always revealed); select, move, restyle, resize and delete what players
   can see; rename zones and change their tags; copy and paste (their copies lose any document link);
   hide or lock groups in the Layers window, for themselves; undo and redo their own edits.
+- **While the game is paused:** they can select and look, and change nothing until it goes on.
 - **What stays yours:** hiding and revealing, document links, **Created objects are revealed**, the
   scene settings, export and **Delete all objects**. The image tool comes only to players who may
   use the file browser (Foundry's **Use File Browser** permission).
@@ -198,7 +199,8 @@ on the map; **Shift+Enter** starts a new line. The next label starts with the lo
 you reload the page, so a row of place names needs its look picked only once.
 
 Double-click a label with the select or the text tool to change its text and its look in the same box,
-as one edit for undo. To change only the look, right-click the label instead.
+as one edit for undo. To change only its font or size, right-click the label instead; for bold and
+italic alone, select it with the text tool and press **B** or **I**.
 
 ## Shapes and patterns
 
@@ -344,9 +346,12 @@ and a lock, for you only, while you edit. With the floating tool palette on, the
 palette itself, under the tools, and a second click on Layers puts them away (see
 [Floating tool palette](#floating-tool-palette)):
 
-- **The eye** hides the layer from your view, such as all areas while you lay roads under them.
+- **The eye** hides the layer from your view, such as all zones while you lay roads under them.
 - **The lock** keeps the layer drawn but out of reach: a click, a box or the adjust tool skips its
-  objects, so you can work on roads without grabbing the areas they cross.
+  objects, so you can work on roads without grabbing the zones they cross.
+
+Every shape you draw is in the Zones row, named or not; the Areas row holds those drawn with the old
+Area tool.
 
 Players always see the whole map, and nothing is saved in the scene: the window remembers your
 choices in this browser.
@@ -371,12 +376,12 @@ keys work as they would without this module.
 - **Arrow keys:** nudge the selected objects a pixel, ten with **Shift**; linked lines and labels
   follow, and a run of presses is one edit for undo (with nothing selected, they pan the canvas).
   A grid zone or area moves a whole cell
-- **Alt and Shift with Grid on:** Alt erases cells and Shift paints a box of them (area and zone
-  tools); Shift at the start of a drag draws an ordinary line (line tool). See [Grid mode](#grid-mode)
-- **Delete or Backspace:** delete the selected objects; while drawing an area corner by corner,
-  take back the last corner
-- **Enter and Escape:** finish or drop an area or zone drawn corner by corner; with Grid on, Escape
-  lets the grid zone or area being painted go (area and zone tools)
+- **Alt and Shift with Grid on:** Alt erases cells and Shift paints a box of them (zone
+  tool); Shift at the start of a drag draws an ordinary line (line tool). See [Grid mode](#grid-mode)
+- **Delete or Backspace:** delete the selected objects, in any tool; in the zone tool, the corner you
+  clicked goes first, and while you draw corner by corner, the last corner
+- **Enter and Escape:** finish or drop a zone drawn corner by corner; with Grid on, Escape
+  lets the grid zone or area being painted go (zone tool)
 - **Ctrl+C, Ctrl+X and Ctrl+V:** copy, cut and paste the selected objects (paste puts them at the pointer)
 - **Ctrl+Z:** undo your own last edit, one edit at a time
 - **Ctrl+Y or Ctrl+Shift+Z:** redo what you undid, until you make a new edit (leaving the layer
@@ -521,7 +526,7 @@ await api.undo();
   takes, plus `name`, `tags` (a list), `link` and `namePoint` (`[x, y]`, where the name goes; the
   middle when left out). `area` still builds areas, though the tool is gone. Both take `ellipse:
   { x, y, rx, ry }` in place of `points`: the ellipse with that middle and those radii (`ry` left
-  out: a circle). `label` and `zone` take a `font`, a
+  out: a circle); `update` with other `points` makes it a polygon. `label` and `zone` take a `font`, a
   name in `CONFIG.pczm.labelFonts` (the scene's label font when left out). A label's `size` and a
   zone's `nameSize` go from 0.5 to 12. Each builder takes an `id`: letters and digits,
   not only digits (a new one is made when it is left out, or the map has it already).

@@ -18,8 +18,16 @@ below and publishes it as the release's notes, so write it before releasing.
 - Long labels at large sizes, and exports of them at four times, no longer make a picture larger than
   some graphics cards can hold.
 - The right-click menu, opened low on the screen, moves up so that all of it can be reached.
-- Builds before this one draw all text in the map's font and labels at most four times as big, and
-  drop the new choices from an object they change.
+- **Delete and the arrow keys work in every tool,** on what a right-click selected. In the zone tool, a
+  corner you picked goes first.
+- **A paused game.** While the game is paused, players who may draw can select and look, and change
+  nothing, as on Foundry's own layers.
+- **Fixes:** the adjust tool's handles follow what the right-click menu changes, and an ellipse's ring
+  stays on the ellipse while you drag it; a symbol or corner close to a zone's name can be dragged again;
+  an ellipse given other points by a script, or a moved corner by an older build, is edited as a polygon.
+- Builds before this one draw all text in the map's font, and labels at most four times as big. Your
+  choices stay saved and show again in this build, except that a larger label changed there is saved at
+  four times.
 
 ## 1.3.0
 
@@ -34,8 +42,9 @@ below and publishes it as the release's notes, so write it before releasing.
   scripting API's `zone()` and `area()` take `ellipse`.
 - **Layers in the palette.** With the floating tool palette on, Layers opens the layers under its
   tools, in the same window, and a second click puts them away.
-- Builds before this one put a placed name back in the middle, and keep an ellipse as a shape with
-  many corners.
+- Builds before this one draw a placed name in the middle and an ellipse as a shape with many corners.
+  Both stay saved, so the name of a zone moved there shows at its old place in this build, until the
+  right-click menu puts it back in the middle.
 
 ## 1.2.0
 
