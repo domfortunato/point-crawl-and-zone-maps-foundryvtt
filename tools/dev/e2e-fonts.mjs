@@ -32,7 +32,7 @@ const savedIs = (page, id, key, value) => until(page, ({ id, key, value }) => {
 const drawn = (page, id) => page.evaluate((id) => {
   const o = canvas.pczm?.objects.find(o => o.id === id)
   const one = (s) => s && !s.destroyed
-    ? { font: [].concat(s.style.fontFamily)[0], px: s.style.fontSize, width: s.width, height: s.height, resolution: s.resolution }
+    ? { font: [].concat(s.style.fontFamily)[0].replaceAll('"', ''), px: s.style.fontSize, width: s.width, height: s.height, resolution: s.resolution }
     : null
   if (!o) return null
   return o.constructor.type === 'text' ? { text: one(o.sprite) } : { name: one(o.nameSprite), tags: one(o.tagsSprite) }
@@ -253,7 +253,7 @@ try {
     await a.update({ id, font: 'Papyrus of Elsewhere' })
     await new Promise(r => setTimeout(r, 500))
     const o = canvas.pczm.objects.find(o => o.id === id)
-    const font = [].concat(o.sprite.style.fontFamily)[0]
+    const font = [].concat(o.sprite.style.fontFamily)[0].replaceAll('"', '')
     await a.update({ id, text: 'Greyhaven II' })
     await new Promise(r => setTimeout(r, 500))
     return { font, map: canvas.pczm.labelFont, saved: canvas.pczm.constructor.readFlag(canvas.scene).objects.find(o => o.id === id).font }
