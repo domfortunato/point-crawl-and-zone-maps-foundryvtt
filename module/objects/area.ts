@@ -81,6 +81,11 @@ export class Area extends ObjectType {
         return this.opacity ?? Area.patternOpacity(this.pattern);
     }
 
+    /** How opaque the fill is on the canvas now: a hidden area's is dimmed for the Gamemaster. */
+    get fillAlpha(): number {
+        return (this.shownRevealed ? 1.0 : 0.2) * this.fillOpacity;
+    }
+
     /**
      * How opaque its outline (and a zone's name and tags) is drawn: the fill's opacity against its
      * pattern's own, so a fainter fill fades the outline with it and a fuller one leaves it as it was.
@@ -204,12 +209,11 @@ export class Area extends ObjectType {
             const points = poly.points;
             const uvs = points.map(pt => pt / texture.width);
             const indices = PIXI.utils.earcut(points);
-            const fillAlpha = (this.shownRevealed ? 1.0 : 0.2) * this.fillOpacity;
             const geometry = new PIXI.Geometry();
             geometry.addAttribute('aVertexPosition', points, 2);
             geometry.addAttribute('aTextureCoord', uvs, 2);
             geometry.addIndex(indices);
-            const mesh = new PIXI.Mesh(geometry, Area.fillShader(texture, this._currentColor, fillAlpha), undefined, PIXI.DRAW_MODES.TRIANGLES);
+            const mesh = new PIXI.Mesh(geometry, Area.fillShader(texture, this._currentColor, this.fillAlpha), undefined, PIXI.DRAW_MODES.TRIANGLES);
             target?.addChild(mesh);
         }
 

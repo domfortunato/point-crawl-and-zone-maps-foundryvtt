@@ -2,6 +2,7 @@ import type { ConstrainedPoint } from "../classes/constrained-point.js";
 import { ObjectDrawLayers, ObjectIdMapping, ObjectType, PointMover } from "../classes/object.js";
 import { AdjustmentPoint, NAME_HANDLE, PointType, Vec2 } from "../dto.js";
 import { poleOfInaccessibility } from "../helpers/utils.js";
+import { isLight } from "../map-data.js";
 import { Area, AreaData } from "./area.js";
 import { Text } from "./text.js";
 
@@ -33,6 +34,8 @@ export class Zone extends Area {
     static MaxTags = 12;
     static MaxTagLength = 40;
     static MaxNameLength = 80;
+    /** From this opacity on, an even fill hides a name in the zone's own color. */
+    static StrongFill = 0.5;
 
     name = "";
     tags: string[] = [];
@@ -199,14 +202,22 @@ export class Zone extends Area {
         return this._pole;
     }
 
+    /** Whether its name stands on a fill too strong to show it in the zone's color (not one placed beside the zone). */
+    get _onStrongFill(): boolean {
+        return !!CONFIG.pczm.patterns[this.pattern]?.even && this.fillAlpha >= Zone.StrongFill && this.testSelection(this.namePlace);
+    }
+
     _textOptions(scale: number, width: number): any {
         const base = Text.baseOptions(this.font);
+        const color = this._currentColorHex;
+        const strong = this._onStrongFill;
         return {
             ...base,
-            // The halo, as labels have it.
-            ...Text.haloStyle(),
+            // The halo, as labels have it; on a strong fill an edge in the zone's color, for a long name
+            // that runs over the border.
+            ...(strong ? Text.edgeStyle(color) : Text.haloStyle()),
             fontSize: Math.round(base.fontSize * scale * this.nameSize),
-            fill: this._currentColorHex,
+            fill: strong ? (isLight(color) ? 0x000000 : 0xffffff) : color,
             wordWrap: true,
             wordWrapWidth: width
         };

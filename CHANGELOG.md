@@ -18,6 +18,8 @@ below and publishes it as the release's notes, so write it before releasing.
   has its own size slider, with the tags growing with it. The scripting API's zones take `nameSize`.
 - Long labels at large sizes, and exports of them at four times, no longer make a picture larger than
   some graphics cards can hold.
+- A solid zone's name and tags stay readable at any opacity: on a strong fill they turn white, or black
+  on a light color. They were drawn in the fill's own color and vanished.
 - The right-click menu, opened low on the screen, moves up so that all of it can be reached.
 - **Delete and the arrow keys work in every tool,** on what a right-click selected. In the zone tool, a
   corner you picked goes first.

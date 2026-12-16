@@ -47,7 +47,7 @@ export function colorOf(data: { color?: string, isLightMode?: boolean } | undefi
 }
 
 /** Whether a color is nearer white than black, by its luma. */
-export function isLight(color: string): boolean {
+export function isLight(color: string | number): boolean {
     const [r, g, b] = foundry.utils.Color.from(color).rgb;
     return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.5;
 }

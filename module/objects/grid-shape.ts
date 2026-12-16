@@ -245,7 +245,7 @@ export function withCells<TBase extends AreaClass>(Base: TBase) {
                     return new PIXI.Mesh(geometry, Area.fillShader(texture), undefined, PIXI.DRAW_MODES.TRIANGLES);
                 });
                 mesh.shader.uniforms.tintColor = this._currentColor;
-                mesh.shader.uniforms.fillAlpha = (this.shownRevealed ? 1.0 : 0.2) * this.fillOpacity;
+                mesh.shader.uniforms.fillAlpha = this.fillAlpha;
                 mesh.position.set(ox, oy);
                 target?.addChild(mesh);
                 this.fill = mesh;

@@ -231,6 +231,10 @@ fainter than its pattern's own fades the area's outline with it (a zone's name a
 proportion: a solid area at 15% instead of 35% has its outline at 43%. A fuller fill leaves the
 outline as it was.
 
+A zone's name and tags are in the zone's color. On a solid zone at 50% or more, where that color would
+be lost in the fill, they turn white, or black on a light color. A name placed beside its zone keeps the
+zone's color.
+
 ## Images
 
 Pick the image tool (hotkey G) and click where the picture should go: Foundry's file picker opens,

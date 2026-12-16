@@ -163,9 +163,12 @@ export class Text extends ObjectType {
      */
     static haloStyle(): any {
         const layer: any = canvas.pczm;
-        return layer?.halo
-            ? { stroke: layer._haloColorHex, strokeThickness: 2 * layer.constructor.haloWidth, lineJoin: 'round' }
-            : {};
+        return layer?.halo ? Text.edgeStyle(layer._haloColorHex) : {};
+    }
+
+    /** A stroke round the glyphs, under their fill, reaching as far out as the halo. */
+    static edgeStyle(color: number): any {
+        return { stroke: color, strokeThickness: 2 * (canvas.pczm as any).constructor.haloWidth, lineJoin: 'round' };
     }
 
     /**

@@ -241,10 +241,12 @@ export function pczmConfig() {
                 texture: assetPath('patterns/waves.svg')
             },
             // An even wash in the area's color; `opacity` is a pattern's fill opacity when the area sets none.
+            // `even`: it covers all of the area, so a zone's name turns white or black on a strong fill.
             solid: {
                 label: 'pczm.patterns.solid',
                 texture: assetPath('patterns/solid.svg'),
-                opacity: 0.35
+                opacity: 0.35,
+                even: true
             },
             barrier: {
                 label: 'pczm.patterns.barrier',
