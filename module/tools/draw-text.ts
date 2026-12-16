@@ -6,6 +6,7 @@ import { Text, TextStyle } from "../objects/text.js";
 import { ObjectType } from "../classes/object.js";
 import { templatePath } from "../constants.js";
 import { fontChoices } from "../classes/fonts.js";
+import { MapAccess } from "../classes/access.js";
 
 const { renderTemplate } = foundry.applications.handlebars;
 
@@ -73,6 +74,9 @@ export class DrawTextTool extends Tool {
                     });
                     // The text is shown in the font and style picked (not its size).
                     const show = () => {
+                        // An emptied number: the size the box opened with, not the slider's middle.
+                        const { size } = form.elements;
+                        if (!Number.isFinite(size.value)) size.value = look.size;
                         const options = Text.baseOptions(form.elements.font.value || null);
                         textarea.style.fontFamily = options.fontFamily.map((f: string) => f === "serif" ? f : `"${f}"`).join(", ");
                         textarea.style.fontWeight = form.elements.bold?.checked ? "bold" : "normal";
@@ -147,7 +151,7 @@ export class DrawTextTool extends Tool {
     static async editTextAt(layer: MapLayer, eventPt: Vec2) {
         const text = layer.pickable.find(obj => obj instanceof Text && obj.testSelection(eventPt)) as Text;
         // Only a double-click on a text edits it; anywhere else there is nothing to do.
-        if (!text) return;
+        if (!text || MapAccess.refusePaused()) return;
         const { id } = text;
         const scene = canvas.scene;
         const was = { text: text.text, look: { font: text.font, size: text.size, style: text.style } };

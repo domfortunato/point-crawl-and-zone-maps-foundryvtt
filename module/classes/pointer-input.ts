@@ -1,5 +1,6 @@
 import type { MapLayer } from "../map-layer.js";
 import type { SelectTool } from "../tools/select-tool.js";
+import { MapAccess } from "./access.js";
 
 /** A mouse button held on the stage: where it went down (on screen and on the map), where it is now, and whether it is a drag. */
 export interface PointerPress {
@@ -66,6 +67,8 @@ export class PointerInput {
             this.layer.capture.down(pt);
             return;
         }
+        // A player, while the game is paused, can select and look, and draw nothing.
+        if (game.activeTool !== "selectObject" && MapAccess.refusePaused()) return;
         // What a right-click selected for its menu, in a tool that selects nothing itself.
         if (!this.layer.tools[game.activeTool]?.keepsSelection && this.layer.selection.length) this.layer.setSelection();
         this.interactionData = {

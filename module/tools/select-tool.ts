@@ -3,6 +3,7 @@ import { lookOption } from "../classes/looks.js";
 import { colorOption } from "../classes/colors.js";
 import { fontOption } from "../classes/fonts.js";
 import { ObjectType } from "../classes/object.js";
+import { MapAccess } from "../classes/access.js";
 import { Tool, ToolHotkey } from "../classes/tool.js";
 import { AdjustmentPoint, Vec2 } from "../dto.js";
 import { eq2, sub2 } from "../helpers/utils.js";
@@ -131,11 +132,21 @@ export class SelectTool extends Tool {
         if (active && active !== this) active.stateInvalidated();
     }
 
+    /** One of the menu's actions, after which another active tool's handles show what it did. */
+    _thenRefresh<A extends any[], R>(act: (...args: A) => R): (...args: A) => R {
+        return (...args: A) => {
+            const result = act(...args);
+            this._refreshActiveTool();
+            return result;
+        };
+    }
+
     /** The right-click menu, in any tool (Tool.onClickRight): for the object under the pointer, or the selection. */
     openMenu(event: any): void {
         const { x, y } = event.interactionData.origin;
         this._selectForMenu([x, y]);
         if (this.layer.selection.length) {
+            if (MapAccess.refusePaused()) return;
             this.closeMenu();
             const screenCoords = this.layer.worldTransform.apply({ x, y });
             const images = this.layer.selection.filter(o => o instanceof MapImage) as MapImage[];
@@ -227,11 +238,10 @@ export class SelectTool extends Tool {
                         zones.forEach(z => { z.namePoint = null; });
                         this.layer.registerHistory();
                         this.layer.redraw();
-                        this._refreshActiveTool();
                     }
                 }
             } : {};
-            const menu = new ContextMenu({
+            const options: Record<string, { icon: string, label: string, handler: () => any }> = {
                 duplicate: {
                     icon: 'fa-clone',
                     label: 'pczm.menu.duplicate',
@@ -268,7 +278,9 @@ export class SelectTool extends Tool {
                         }
                     }
                 } : {})
-            }, this._sliders(), lookOption(this.layer, this.layer.selection), colorOption(this.layer, this.layer.selection), this._zoneOption(single), fontOption(this.layer, this.layer.selection));
+            };
+            for (const option of Object.values(options)) option.handler = this._thenRefresh(option.handler);
+            const menu = new ContextMenu(options, this._sliders(), lookOption(this.layer, this.layer.selection), colorOption(this.layer, this.layer.selection), this._zoneOption(single), fontOption(this.layer, this.layer.selection));
             menu.render({ force: true, position: { left: screenCoords.x, top: screenCoords.y } });
             this.menu = menu;
             this.menuAt = { x: screenCoords.x, y: screenCoords.y };
@@ -289,6 +301,8 @@ export class SelectTool extends Tool {
             if (!zone || !change(zone)) return false;
             layer.registerHistory();
             layer.redraw();
+            // Its name's handle comes with the first name or tag, and goes with the last.
+            this._refreshActiveTool();
             return true;
         };
         return {
@@ -309,11 +323,7 @@ export class SelectTool extends Tool {
     _sliders(): SizeOption[] {
         const sliders = [this._sizeOption(), this._nameSizeOption(), this._scaleOption(), this._objectOpacityOption(), this._opacityOption(), this._rotationOption()].filter(o => o);
         for (const slider of sliders) {
-            const input = slider.input;
-            slider.input = (value: number) => {
-                input(value);
-                this._refreshActiveTool();
-            };
+            slider.input = this._thenRefresh(slider.input);
         }
         return sliders;
     }
@@ -544,6 +554,7 @@ export class SelectTool extends Tool {
         this.dragOperation = (!objects.length || !selected) ? DragOperation.select : DragOperation.move;
 
         if (this.dragOperation === DragOperation.move) {
+            if (MapAccess.refusePaused()) return this.layer.cancelDrag();
             this.adjustmentPoints = this._movePoints(selection);
         }
     }
@@ -556,10 +567,10 @@ export class SelectTool extends Tool {
         const pts = selection.flatMap(obj => obj.getMovePoints());
         // Matched against the selection's own points: a grid shape's anchor stands for it, and is no point
         // another object can be on.
-        const own = selection.flatMap(obj => obj.getAdjustmentPoints());
+        const own = selection.flatMap(obj => obj.getSelectPoints());
         const otherPts = this.layer.objects
             .filter(obj => !selection.includes(obj) && (game.user.isGM || obj.isRevealed))
-            .flatMap(obj => obj.getAdjustmentPoints())
+            .flatMap(obj => obj.getSelectPoints())
             .filter(candidate => own.find(pt => eq2(pt.original, candidate.original)));
         if (this.layer.adjustLinked) {
             pts.push(...otherPts);
@@ -583,6 +594,7 @@ export class SelectTool extends Tool {
         // Not while a shape is drawn corner by corner: the arrows would move the area before it.
         const active = this.layer.tools[game.activeTool];
         if ((active as { drafting?: boolean } | undefined)?.drafting) return false;
+        if (MapAccess.refusePaused()) return true;
         // A grid shape moves a whole cell, in the arrow's direction.
         this.adjustmentPoints = this._movePoints(selection.filter(o => !o.isGrid));
         moveBy(this.affectedAdjustmentPoints, d, true);
@@ -653,10 +665,6 @@ export class SelectTool extends Tool {
         objs.forEach(obj => { obj.isRevealed = on; });
         this.layer.registerHistory();
         this.layer.redraw();
-    }
-
-    async onDeleteKey(event: any) {
-        this.layer.deleteObjects(...this.layer.selection);
     }
 
     actsOn(key: ToolHotkey): boolean {

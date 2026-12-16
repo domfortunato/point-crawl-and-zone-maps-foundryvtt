@@ -284,11 +284,25 @@ export class ObjectType {
     }
 
     /**
-     * The points a move of it with the select tool takes: its adjustment points, or, for an object
-     * moved whole (a grid area or zone, by whole cells), one point standing for it.
+     * Where it stands for a move with the select tool or the arrow keys, whichever tool is active: what moves
+     * with it is found by these. A label has one point, where it is drawn, and a selected picture its centre;
+     * the adjust tool's points (getAdjustmentPoints) move a label's anchor and a picture's corners.
+     */
+    getSelectPoints(): AdjustmentPoint[] {
+        return this.getAdjustmentPoints();
+    }
+
+    /**
+     * The points such a move takes: those, or, for an object moved whole (a grid area or zone, by whole
+     * cells), one point standing for it.
      */
     getMovePoints(): AdjustmentPoint[] {
-        return this.getAdjustmentPoints();
+        return this.getSelectPoints();
+    }
+
+    /** Where a handle of the adjust tool goes while it is dragged, when that is not where the pointer is. */
+    handlePlace(index: number): Vec2 | undefined {
+        return undefined;
     }
 
     /** Whether it is made of grid cells (a grid area or zone). */

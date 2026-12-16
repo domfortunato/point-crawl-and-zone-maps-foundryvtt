@@ -142,13 +142,17 @@ export class ContextMenu extends api.HandlebarsApplicationMixin(
             });
         }
         const fonts = this._fontList;
+        let byKey = false;
+        fonts?.addEventListener("pointerdown", () => { byKey = false; });
         fonts?.addEventListener("change", () => {
             this.fontOption?.pick(fonts.value);
-            // Picked: the pointer leaving the menu closes it again.
-            fonts.blur();
+            // Picked with the pointer: its leaving the menu closes it again. With the arrow keys the list keeps
+            // the focus: the next arrow went to the map, and moved the label.
+            if (!byKey) fonts.blur();
         });
-        // Core leaves Escape to a field that has the focus.
         fonts?.addEventListener("keydown", (e) => {
+            byKey = true;
+            // Core leaves Escape to a field that has the focus.
             if (e.key === "Escape") this.close({ animate: false });
         });
         const zone = this.zoneOption;

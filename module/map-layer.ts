@@ -438,8 +438,10 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
         // keys' edits: the key's record saved the half-way positions, and the drop only the rest. A key
         // the tool does nothing with leaves the drag, and a shape drawn corner by corner, as they are.
         // An edit still waiting to be recorded (a nudge) is recorded apart from the key's.
-        if (this.activeTool?.actsOn(key)) this._beforeOwnEdit();
-        else this.recordNow();
+        if (this.activeTool?.actsOn(key)) {
+            if (this.selection.length && MapAccess.refusePaused()) return;
+            this._beforeOwnEdit();
+        } else this.recordNow();
         this.activeTool?.hotkeyPressed(key);
     }
 
@@ -537,14 +539,17 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
     }
 
     _onCutKey(event): boolean {
+        if (this.selection.length && MapAccess.refusePaused()) return true;
         this._beforeOwnEdit();
         if (!this.copySelection()) return false;
         this.deleteObjects(...this.selection);
+        this.tools[game.activeTool]?.stateInvalidated();
         return true;
     }
 
     _onPasteKey(event): boolean {
         if (!MapClipboard.objects?.length) return false;
+        if (MapAccess.refusePaused()) return true;
         const { x, y } = canvas.mousePosition;
         // Core reads the answer as handled or not, so the paste is not awaited: log a failure.
         this.pasteObjects(MapClipboard.objects, { at: [x, y] }).catch((err: any) => console.error(err));
@@ -803,14 +808,25 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
         this.interactionDataRight = undefined;
         // The tools' own drag state goes too: the select tool's kept the arrow keys from nudging.
         for (const tool of Object.values(this.tools)) tool.onDragLeftCancel();
-        if (dragging && this.baseline) {
-            const state = this._captureState();
-            this.clearPreview();
-            this.applyData(structuredClone(this.baseline));
-            this.redraw();
-            this._stateInvalidated(state);
-        }
+        if (dragging) this.putBack();
         this._flushMerges();
+    }
+
+    /** Show the map as last saved: what a drag or a refused edit did to it goes. */
+    putBack() {
+        if (!this.baseline) return;
+        const state = this._captureState();
+        this.clearPreview();
+        this.applyData(structuredClone(this.baseline));
+        this.redraw();
+        this._stateInvalidated(state);
+    }
+
+    /** The Gamemaster paused the game: a player's drag is dropped and their menu closes. */
+    gamePaused() {
+        if (!MapAccess.paused || !this.active) return;
+        if (this.interactionData?.isDragging) this.cancelDrag();
+        (this.tools.selectObject as SelectTool)?.closeMenu();
     }
 
     /**
@@ -853,6 +869,7 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
     _onDeleteKey(event) {
         const tool = this.tools[game.activeTool];
         if (!tool) return false;
+        if (this.selection.length && MapAccess.refusePaused()) return true;
         this._beforeOwnEdit();
         tool.onDeleteKey(event)?.catch?.((err: any) => console.error(err));
         return true;
@@ -874,13 +891,15 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
     }
 
     /** undo in map-store.ts: take back this user's last edit. */
-    undo(): Promise<void> {
+    async undo(): Promise<void> {
+        if (this.undoHistory.length && MapAccess.refusePaused()) return;
         this._beforeOwnEdit();
         return this.store.undo();
     }
 
     /** redo in map-store.ts: make again the edit last undone. */
-    redo(): Promise<void> {
+    async redo(): Promise<void> {
+        if (this.redoHistory.length && MapAccess.refusePaused()) return;
         this._beforeOwnEdit();
         return this.store.redo();
     }

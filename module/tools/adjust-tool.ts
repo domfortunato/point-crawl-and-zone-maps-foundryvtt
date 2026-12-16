@@ -1,7 +1,7 @@
 import { ConstrainedPoint } from "../classes/constrained-point.js";
 import { Tool } from "../classes/tool.js";
 import { AdjustmentPoint, NAME_HANDLE, SnapPoint, SnapType, Vec2 } from "../dto.js";
-import { add2, compareDistance, containsAabb, eq2, sub2 } from "../helpers/utils.js";
+import { add2, compareDistance, containsAabb, eq2, length2, sub2 } from "../helpers/utils.js";
 import { DragOperation, PointRadius, affectedPoints, boxOf } from "./linked-move.js";
 
 export class AdjustTool extends Tool {
@@ -76,12 +76,23 @@ export class AdjustTool extends Tool {
         }
     }
 
+    /**
+     * The handles a press reaches. A zone's name is at the zone's middle until it is placed, where a symbol
+     * or a line's end often is: of the two, the press takes the nearer, and the other one when they are level.
+     */
+    _covered(point: Vec2): AdjustmentPoint[] {
+        const covered = this.adjustmentPoints.filter(pt => compareDistance(pt.original, point, AdjustTool.PointRadius) <= 0);
+        if (covered.find(pt => !pt.object)) return covered.filter(pt => !pt.object);
+        const names = covered.filter(pt => pt.index === NAME_HANDLE);
+        const others = covered.filter(pt => pt.index !== NAME_HANDLE);
+        if (!names.length || !others.length) return covered;
+        const nearest = (pts: AdjustmentPoint[]) => Math.min(...pts.map(pt => length2(sub2(pt.original, point))));
+        return nearest(names) < nearest(others) ? names : others;
+    }
+
     onClickLeft(event: any) {
         const point: Vec2 = [event.interactionData.origin.x, event.interactionData.origin.y];
-        let covered = this.adjustmentPoints.filter(pt => compareDistance(pt.original, point, AdjustTool.PointRadius) <= 0);
-        if (covered.find(pt => !pt.object)) {
-            covered = covered.filter(pt => !pt.object);
-        }
+        const covered = this._covered(point);
         if (!event.shiftKey) {
             this.selectedAdjustmentPoints = covered;
         } else {
@@ -95,10 +106,7 @@ export class AdjustTool extends Tool {
 
     onDragLeftStart(event: any) {
         const point: Vec2 = [event.interactionData.origin.x, event.interactionData.origin.y];
-        let adjPts = this.adjustmentPoints.filter(pt => compareDistance(pt.original, point, AdjustTool.PointRadius) <= 0);
-        if (adjPts.find(pt => !pt.object)) {
-            adjPts = adjPts.filter(pt => !pt.object);
-        }
+        const adjPts = this._covered(point);
         const cmpPt = adjPts[0]?.original;
         event.interactionData.pointOffset = cmpPt ? sub2(point, cmpPt) : [0, 0];
         const coveredEqual = cmpPt && adjPts.slice(1).every(pt => eq2(pt.original, cmpPt));
@@ -140,7 +148,7 @@ export class AdjustTool extends Tool {
             for (const apt of this.affectedAdjustmentPoints) {
                 const pt = add2(apt.original, d);
                 if (apt.object.setAdjustmentPoint(apt.index, new ConstrainedPoint(apt.type, pt, this.snapPoint?.object, this.snapPoint?.t), false)) {
-                    apt.current = pt;
+                    apt.current = apt.object.handlePlace(apt.index) ?? pt;
                 }
             }
             this.layer.redraw(false);

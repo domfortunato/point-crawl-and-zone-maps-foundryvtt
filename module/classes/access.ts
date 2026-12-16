@@ -81,6 +81,21 @@ export class MapAccess {
         return MapAccess.editors().has(user.id) && user.hasPermission("QUERY_USER");
     }
 
+    /** Whether this user may change nothing for now: a player, while the game is paused, as on core's own layers. */
+    static get paused(): boolean {
+        return !!game.paused && !game.user?.isGM;
+    }
+
+    static #toldPaused = 0;
+
+    /** Refuse an edit of a player's while the game is paused, in core's words; whether it was. A held key is told once. */
+    static refusePaused(): boolean {
+        if (!MapAccess.paused) return false;
+        if (Date.now() - MapAccess.#toldPaused > 1000) ui.notifications.warn("GAME.PausedWarning", { localize: true });
+        MapAccess.#toldPaused = Date.now();
+        return true;
+    }
+
     /** Whether this user has the map's tools now: a Gamemaster, or a picked player while a Gamemaster is online. */
     static toolsAvailable(): boolean {
         const user = game.user;

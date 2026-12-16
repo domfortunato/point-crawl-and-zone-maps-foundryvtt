@@ -417,14 +417,15 @@ export class DrawAreaTool extends Tool {
     }
 
     async onDeleteKey(event: any) {
-        if (this.gridActive) return this.brush.onDeleteKey();
         // Drawing corner by corner: take back the last corner.
         if (this.drafting) {
             this.corners.pop();
             this.drawDraft();
             return;
         }
-        this.selectedArea?.removeVertex(this.selectedAdjustmentPoint?.index);
+        // A corner picked: that corner. Otherwise what is selected.
+        if (this.gridActive || !this.selectedArea || !this.selectedAdjustmentPoint) return super.onDeleteKey(event);
+        this.selectedArea.removeVertex(this.selectedAdjustmentPoint.index);
         await this.layer.registerHistory();
         this.layer.redraw();
         this.updateIndicators();

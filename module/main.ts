@@ -55,6 +55,7 @@ Hooks.on("init", () => {
     Hooks.on("updateSetting", permissionsChanged);
     Hooks.on("updateUser", (user: any, changes: any) => { if (changes && "role" in changes) MapAccess.refresh(); });
     Hooks.once("ready", () => MapAccess.start());
+    Hooks.on("pauseGame", () => canvas.pczm?.gamePaused());
     // The guide (apps/guide.ts), from Configure Settings as well as the tools' Guide button.
     game.settings.registerMenu(MODULE_ID, "guide", {
         name: "pczm.guide.menuName",

@@ -5,6 +5,7 @@ import { FLAG_MAP, FLAG_OBJECTS } from "./constants.js";
 import type { LayerData } from "./map-data.js";
 import { buildObjects, colorOf, flagUpdate, haloColorOf, isOperator, readFlag, settingsOf, strayDeletions } from "./map-data.js";
 import { MapRelay, RelayFailed } from "./classes/relay.js";
+import { MapAccess } from "./classes/access.js";
 
 /** One object an edit touched: what it was (null: the edit made it) and where it stood. */
 export interface ObjectChange {
@@ -103,6 +104,8 @@ export class MapStore {
     async registerHistory() {
         if (!this._refuseUnloaded()) return;
         const entry = this._diff(this.baseline, this.serialized);
+        // An edit begun before the game was paused (a label's box still open): not a player's to make now.
+        if (entry.changes.length && MapAccess.refusePaused()) return this.layer.putBack();
         if (entry.changes.length) {
             this.undoHistory.push(entry);
             if (this.undoHistory.length > (this.layer.constructor as typeof MapLayer).MaxUndo) this.undoHistory.shift();

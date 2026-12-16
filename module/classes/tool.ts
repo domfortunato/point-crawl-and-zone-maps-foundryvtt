@@ -147,7 +147,12 @@ export class Tool {
     async onDragLeftDrop(event) {}
     /** A drag ended without a drop (MapLayer.cancelDrag): the tool lets go of its drag state. */
     onDragLeftCancel() {}
-    async onDeleteKey(event) {}
+    /** Delete deletes what is selected, in every tool: a right-click selects in all of them. */
+    async onDeleteKey(event) {
+        if (!this.layer.selection.length) return;
+        this.layer.deleteObjects(...this.layer.selection);
+        this.stateInvalidated();
+    }
 
     /** Whether hotkeyPressed edits on this key: only then is a drag under way cancelled first. */
     actsOn(key: ToolHotkey): boolean {

@@ -293,22 +293,21 @@ export class Text extends ObjectType {
 
     getAdjustmentPoints(): AdjustmentPoint[] {
         const anchor = this.point.point;
-        const [offset, orientation] = this._transformedProperties;
+        const [offset] = this._transformedProperties;
 
-        if (canvas.pczm.activeTool === canvas.pczm.tools['selectObject']) {
-            if (!this.point.sourceObject) {
-                return [new AdjustmentPoint(this.pointType, this, 2, anchor, !!this.point.sourceObject)];
-            } else {
-                return [new AdjustmentPoint(this.pointType, this, 2, add2(anchor, offset), !!this.point.sourceObject)]
-            }
-        } else {
-            const result = [new AdjustmentPoint(this.pointType, this, 0, anchor, !!this.point.sourceObject)];
-            if (length2(offset) > 0) {
-                result.push(new AdjustmentPoint(this.pointType, this, 1, add2(anchor, offset), !!this.point.sourceObject));
-            }
-            return result;
+        const result = [new AdjustmentPoint(this.pointType, this, 0, anchor, !!this.point.sourceObject)];
+        if (length2(offset) > 0) {
+            result.push(new AdjustmentPoint(this.pointType, this, 1, add2(anchor, offset), !!this.point.sourceObject));
         }
+        return result;
     }
+
+    /** Where it is drawn: moved, a linked label keeps its link and its offset changes. */
+    getSelectPoints(): AdjustmentPoint[] {
+        const anchor = this.point.point, linked = !!this.point.sourceObject;
+        return [new AdjustmentPoint(this.pointType, this, 2, linked ? add2(anchor, this._transformedProperties[0]) : anchor, linked)];
+    }
+
     setAdjustmentPoint(index: number, point: ConstrainedPoint, isFinal: boolean): boolean {
         if (index === 0) {
             if (isFinal) {

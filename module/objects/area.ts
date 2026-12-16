@@ -1,7 +1,7 @@
 import { ConstrainedPoint } from "../classes/constrained-point.js";
 import { ObjectData, ObjectDrawLayers, ObjectIdMapping, ObjectType, PointMover } from "../classes/object.js";
 import { AdjustmentPoint, ELLIPSE_HANDLES, PointType, Vec2 } from "../dto.js";
-import { add2, distanceToLine, dotProduct, lengthAndUnitVector, mult2, sub2 } from "../helpers/utils.js";
+import { add2, compareDistance, distanceToLine, dotProduct, lengthAndUnitVector, mult2, sub2 } from "../helpers/utils.js";
 
 export interface AreaData extends ObjectData {
     points: Vec2[];
@@ -49,10 +49,26 @@ export class Area extends ObjectType {
         });
     }
 
+    /**
+     * Whether points are the corners of the ellipse filling their bounds, give or take the rounding of a
+     * paste. An object's ellipse flag outlives its points: an older build that moves a corner does not know
+     * the flag, which stays saved, and a script can give an ellipse other points.
+     */
+    static isEllipse(points: Vec2[] | undefined): boolean {
+        if (points?.length !== Area.EllipseCorners) return false;
+        const box = Area.boxOf(points);
+        const slack = 1.5 + 0.015 * Math.max(box[2] - box[0], box[3] - box[1]);
+        return Area.ellipsePoints(box).every((pt, i) => compareDistance(pt, points[i], slack) <= 0);
+    }
+
+    static boxOf(points: Vec2[]): Box {
+        const xs = points.map(pt => pt[0]), ys = points.map(pt => pt[1]);
+        return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+    }
+
     /** The box its points fill. */
     get box(): Box {
-        const xs = this.points.map(pt => pt[0]), ys = this.points.map(pt => pt[1]);
-        return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+        return Area.boxOf(this.points);
     }
 
     /** A pattern's own fill opacity. */
@@ -87,7 +103,7 @@ export class Area extends ObjectType {
         );
         this.opacity = Area.clampOpacity(data.opacity);
         this.over = !!data.over;
-        this.ellipse = data.ellipse === true;
+        this.ellipse = data.ellipse === true && Area.isEllipse(data.points);
     }
 
     get colorable(): boolean {
@@ -95,7 +111,9 @@ export class Area extends ObjectType {
     }
 
     static moveData(data: AreaData, move: PointMover): AreaData {
-        return { ...data, points: data.points?.map(move) };
+        const points = data.points?.map(move);
+        // An ellipse is drawn again in its new box: rounded point by point, it would stray from one.
+        return { ...data, points: data.ellipse && Area.isEllipse(data.points) ? Area.ellipsePoints(Area.boxOf(points)) : points };
     }
 
     get serialized(): AreaData {
@@ -244,6 +262,11 @@ export class Area extends ObjectType {
 
     getHandles(): AdjustmentPoint[] {
         return this.shapeHandles();
+    }
+
+    /** An ellipse's handle stays on its side, which moves along one axis only, and not past the other side. */
+    handlePlace(index: number): Vec2 | undefined {
+        return ELLIPSE_HANDLES.includes(index) ? this.shapeHandles().find(pt => pt.index === index)?.original : undefined;
     }
 
     setAdjustmentPoint(index: number, point: ConstrainedPoint, isFinal: boolean): boolean {

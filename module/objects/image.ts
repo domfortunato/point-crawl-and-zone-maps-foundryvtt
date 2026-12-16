@@ -128,17 +128,17 @@ export class MapImage extends ObjectType {
         return pt1[0] >= x && pt1[0] <= x + w && pt1[1] >= y && pt1[1] <= y + h;
     }
 
+    /** The adjust tool resizes by the four corners. */
+    getAdjustmentPoints(): AdjustmentPoint[] {
+        return this.corners.map((pt, i) => new AdjustmentPoint(this.pointType, this, i, pt, false));
+    }
+
     /**
-     * The adjust tool resizes by the four corners; the select tool moves the selected image by its
-     * centre. Unselected, it offers the select tool nothing, so a point that happens to lie on its
+     * Selected, it moves by its centre. Unselected it offers nothing, so a point that happens to lie on its
      * centre does not drag it along.
      */
-    getAdjustmentPoints(): AdjustmentPoint[] {
-        const L = canvas.pczm;
-        if (L.activeTool === L.tools['selectObject']) {
-            return this.isSelected ? [new AdjustmentPoint(this.pointType, this, 4, this.centre, false)] : [];
-        }
-        return this.corners.map((pt, i) => new AdjustmentPoint(this.pointType, this, i, pt, false));
+    getSelectPoints(): AdjustmentPoint[] {
+        return this.isSelected ? [new AdjustmentPoint(this.pointType, this, 4, this.centre, false)] : [];
     }
 
     setAdjustmentPoint(index: number, point: ConstrainedPoint, isFinal: boolean): boolean {

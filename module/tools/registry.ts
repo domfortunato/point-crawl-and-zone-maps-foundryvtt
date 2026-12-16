@@ -10,6 +10,7 @@ import { DrawImageTool } from "./draw-image.js";
 import { SelectTool } from "./select-tool.js";
 import { AdjustTool } from "./adjust-tool.js";
 import { GM_KEYS } from "../constants.js";
+import { MapAccess } from "../classes/access.js";
 
 /** One of the layer's tools, with its scene-control button and the keybinding that selects it. */
 interface ToolRow {
@@ -95,7 +96,7 @@ export function keybindingSpecs(): [string, any][] {
             // Only while an area or a zone is being drawn corner by corner: Enter goes on to everything else otherwise.
             const tool = canvas.pczm?.active && game.activeTool === "drawZone" ? canvas.pczm.tools[game.activeTool] : null;
             if (!tool?.drafting) return false;
-            tool.finish();
+            if (!MapAccess.refusePaused()) tool.finish();
             return true;
         }),
         ...HOTKEYS_AFTER_FINISH.map(([action, key, hotkey]) => simple(action, key, () => sendHotkey(hotkey), true)),

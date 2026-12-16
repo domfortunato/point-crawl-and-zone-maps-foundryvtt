@@ -132,12 +132,6 @@ export class GridBrush {
         this.clear();
     }
 
-    /** Delete deletes the grid area or zone strokes paint into. */
-    onDeleteKey() {
-        const target = this.target();
-        if (target) this.layer.deleteObjects(target);
-    }
-
     /** Paint (or erase) cells, as one edit. */
     async apply(cells: Cell[], erase: boolean) {
         const s = this.snapshot;
