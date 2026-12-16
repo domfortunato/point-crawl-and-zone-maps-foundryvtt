@@ -164,7 +164,7 @@ try {
       const a = eval(api)
       const [town] = await a.add(a.symbol({ x: 2400, y: 300, symbol: 'major-settlement', size: 2 }))
       const [road] = await a.add(a.line({ from: [2000, 600], to: [2800, 900] }))
-      const [onTown, onRoad] = await a.add([a.label({ text: 'Townname', on: town, size: 2 }), a.label({ text: 'Roadname', on: road, size: 2 })])
+      const [onTown, onRoad] = await a.add([a.label({ text: 'Townname', on: town, size: 2, offset: [0, -130] }), a.label({ text: 'Roadname', on: road, size: 2 })])
       return { town, road, onTown, onRoad }
     }, API)
     await until(gm, (id) => !!canvas.pczm.objects.find(o => o.id === id)?.sprite, made.onRoad)
