@@ -3,6 +3,18 @@
 Release notes for Point Crawl and Zone Maps. `npm run release X.Y.Z` reads the `## X.Y.Z` section
 below and publishes it as the release's notes, so write it before releasing.
 
+## Unreleased
+
+- **A font for each label and zone.** Right-click labels or zones and pick a font from the menu. What
+  has none of its own still follows the map's label font. The scripting API's `label()`, `zone()` and
+  `gridZone()` take `font`.
+- **Bigger text.** A label can be twelve times its usual size (it stopped at four), and a zone's name
+  has its own size slider, with the tags growing with it. The scripting API's zones take `nameSize`.
+- Long labels at large sizes, and exports of them at four times, no longer make a picture larger than
+  some graphics cards can hold.
+- Builds before this one draw all text in the map's font and labels at most four times as big, and
+  drop the new choices from an object they change.
+
 ## 1.3.0
 
 - **A zone's name where you want it.** The adjust tool puts a handle on a zone's name: drag it to

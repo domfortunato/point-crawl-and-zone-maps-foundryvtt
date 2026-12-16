@@ -224,7 +224,7 @@ sit beneath the point crawl. (A tile can't do this: Foundry draws tiles above th
 ## Sizes
 
 Each symbol and waypoint can be drawn from one to four times its usual size, and each label from
-half to four times. Select them with the select tool (hotkey V) and use the size slider in the
+half to twelve times: big enough for a region's name across the map. Select them with the select tool (hotkey V) and use the size slider in the
 right-click menu, or press **]** and **[** to grow and shrink them half a size at a time. A big
 symbol stays sharp, lines still meet its edge, it is as easy to link to, and the labels linked to
 it move out to stay clear of it. The scene's icon scale (see [Other settings](#other-settings)) multiplies every
@@ -235,11 +235,27 @@ thick. The whole style grows: a road's width, a trail's dashes, a river's waves,
 dots, a barrier and its end ticks. A thick line is as easy to click as it looks, and the waypoints
 and labels on it stay where they are.
 
+A zone's name has a slider of its own in the same menu, from half to twelve times its usual size.
+Its tags grow with it, and the zone stays as it is. A long name that no longer fits the zone breaks
+between words, and one long word runs over the edge.
+
+A very long label at a very large size is drawn a little softer, so that its picture stays small
+enough for any graphics card.
+
 Zones and areas have their own slider in the same menu, **Area size**: it scales the selected ones
 around their middle, from a quarter to four times as big as they were when you opened the menu, and
 a double-click puts them back. **]** and **[** grow one by a quarter and shrink it back. To change
 its shape instead, move its corners with the adjust tool (hotkey A), or double-click its edge with
 the zone tool to add or take away a corner.
+
+## Fonts for labels and zones
+
+Labels, and zones' names and tags, are drawn in the scene's label font (see
+[Other settings](#other-settings)), and any label or zone can have another. Select labels or zones
+with the select tool (hotkey V), right-click, and pick a font from the row of names in the menu: the
+map's font first, then each label font, shown in itself. Everything selected changes together, as one
+edit for undo. A label or zone with a font of its own keeps it when the scene's font or theme changes.
+**The map's font** makes it follow the scene again.
 
 ## Colors
 
@@ -386,7 +402,8 @@ Access other scene specific settings using the settings layer control button.
 - Pick the content color, any color, for contrast with the scene background (objects can also have
   their own: see [Colors](#colors)). Selected objects show
   in Foundry's selection color, or in the content color's opposite when the two are close
-- Choose the label font: Alegreya (the default), IM Fell English, Orbitron or VT323
+- Choose the label font: Alegreya (the default), IM Fell English, Orbitron or VT323. A label or a
+  zone can have another (see [Fonts for labels and zones](#fonts-for-labels-and-zones))
 - Turn on the halo: an outline behind symbols, waypoints and labels that sets them apart from an
   image or a busy scene background under the map. It is the content color's opposite (white for a
   dark map) until you pick another color beside the switch. A symbol's halo also fills its gaps
@@ -478,7 +495,9 @@ await api.undo();
   takes, plus `name`, `tags` (a list), `link` and `namePoint` (`[x, y]`, where the name goes; the
   middle when left out). `area` still builds areas, though the tool is gone. Both take `ellipse:
   { x, y, rx, ry }` in place of `points`: the ellipse with that middle and those radii (`ry` left
-  out: a circle). Each builder takes an `id`: letters and digits,
+  out: a circle). `label` and `zone` take a `font`, a
+  name in `CONFIG.pczm.labelFonts` (the scene's label font when left out). A label's `size` and a
+  zone's `nameSize` go from 0.5 to 12. Each builder takes an `id`: letters and digits,
   not only digits (a new one is made when it is left out, or the map has it already).
 - **On the grid:** `gridArea` and `gridZone` take what `area` and `zone` take, with `cells` in place
   of points: a list of `[i, j]` grid offsets (row, column), or `points` turned into the cells they

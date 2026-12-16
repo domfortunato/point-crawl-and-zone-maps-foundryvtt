@@ -29,8 +29,8 @@ change as you make it. Hide what the party has not found yet, and reveal it when
   Hovering it shows the name, as Foundry's map notes do, and a double-click opens it.
 - **Travel routes:** select two places and the route between them is highlighted, with the number
   of waypoints, or days, it passes.
-- **Styling:** color, size and opacity for each object, a look that can be changed in place, and a
-  halo that sets the map apart from a busy background.
+- **Styling:** color, size and opacity for each object, a font for each label and zone, a look that
+  can be changed in place, and a halo that sets the map apart from a busy background.
 - **Themes:** fantasy (brown on parchment), sci-fi (stations, planets and jump lanes on a
   starfield) and terminal (phosphor green on a dark screen), each with its own symbols, lines and
   label font.
