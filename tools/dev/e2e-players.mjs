@@ -13,7 +13,7 @@
 //   Gamemaster online the control goes, and comes back when one joins. Foundry's Query Users permission,
 //   taken away and given back, takes and gives the control and the keys the same way.
 // - The relay's key in a Scene update by a user who is not a Gamemaster is not a relayed save.
-import { PROBE_TAG, clickAt, dragThrough, moduleWarnings, probe, probeScene, scaled, sweep, tool, until, viewScene } from './lib.mjs'
+import { PROBE_TAG, clickAt, dragThrough, moduleWarnings, probe, probeScene, scaled, sweep, tool, unpaused, until, viewScene } from './lib.mjs'
 
 const p = probe('dev:players', { watchdogMs: 540000 })
 const PLAYER = `${PROBE_TAG} Drawing Player`
@@ -49,6 +49,7 @@ try {
   const playerId = await gm.evaluate(async (name) => (await foundry.documents.User.create({ name, role: 1 })).id, PLAYER)
   p.cleanup(() => gmNow.evaluate(async (name) => { await game.users.getName(name)?.delete() }, PLAYER))
   p.cleanup(() => setEditors(gmNow, []))
+  await unpaused(p, () => gmNow)
   const pl = await p.pageAs(PLAYER)
   await pl.addStyleTag({ content: '#pause { display: none !important; }' })
   await viewScene(pl, sceneId)

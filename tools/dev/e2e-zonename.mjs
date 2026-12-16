@@ -12,7 +12,7 @@
 //   place a name too. The API builds a zone with namePoint and refuses one that is not two numbers.
 // - The Area tool is gone (no button, no key); an area drawn before, or built by the API, is still drawn
 //   and its corners still move.
-import { PROBE_TAG, clickAt, dragThrough, moduleWarnings, probe, probeScene, reload, scaled, sweep, tool, until, viewScene } from './lib.mjs'
+import { PROBE_TAG, clickAt, dragThrough, moduleWarnings, probe, probeScene, reload, scaled, sweep, tool, unpaused, until, viewScene } from './lib.mjs'
 
 const p = probe('dev:zonename', { watchdogMs: 480000 })
 const PLAYER = `${PROBE_TAG} Zone Name Player`
@@ -205,6 +205,7 @@ try {
   p.check(!api.error && near(api.namePoint, [1700, 450], 0.01) && api.bad === 'refused', 'the API builds a zone with namePoint, and refuses a namePoint that is not two numbers', api)
 
   // N12: a player picked to draw places a name too.
+  await unpaused(p, gm)
   await gm.evaluate(async ({ id, ids }) => { await game.settings.set(id, 'editors', ids) }, { id: MODULE_ID, ids: [playerId] })
   await until(pl, () => !!ui.controls.controls?.pczm, null, { timeout: 10000 }).catch(() => {})
   await tool(pl, 'adjustObject')

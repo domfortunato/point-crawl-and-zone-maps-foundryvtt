@@ -10,7 +10,7 @@
 //   for a group locked in the Layers window, or for a player's hidden object.
 // - Changing tool closes the menu. The next left click in a drawing tool lets go of what a right-click
 //   selected, and draws. The zone tool's corner handles follow the zone while the menu resizes it.
-import { PROBE_TAG, clickAt, moduleWarnings, probe, probeScene, scaled, screenAt, sweep, tool, until, viewScene } from './lib.mjs'
+import { PROBE_TAG, clickAt, moduleWarnings, probe, probeScene, scaled, screenAt, sweep, tool, unpaused, until, viewScene } from './lib.mjs'
 
 const p = probe('dev:rightclick', { watchdogMs: 480000 })
 const PLAYER = `${PROBE_TAG} Right Click Player`
@@ -209,6 +209,7 @@ try {
 
   // R9: a player picked to draw: a label they can see, and one they cannot.
   await gm.evaluate(async ({ id, playerId }) => { await game.settings.set(id, 'editors', [playerId]) }, { id: MODULE_ID, playerId })
+  await unpaused(p, gm)
   const pl = await p.pageAs(PLAYER)
   await pl.addStyleTag({ content: '#pause { display: none !important; }' })
   await viewScene(pl, sceneId)

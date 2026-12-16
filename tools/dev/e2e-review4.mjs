@@ -1,16 +1,19 @@
 #!/usr/bin/env node
-// dev:review4: the Foundry review's claims about what happens, each tried.
-// - An object saved by a build that knows nothing of namePoint or ellipse: the name stays with its zone, and
-//   a shape that is no ellipse any more is not edited as one. The same for points given to the API.
-// - Delete deletes what a right-click selected, in every tool.
+// dev:review4: what the fourth Foundry review found.
+// - An object saved by a build that knows nothing of namePoint or ellipse: those fields stay saved. A name
+//   left behind is put back by the menu, and a shape that is no ellipse any more is not edited as one. The
+//   same for points given to the API. A pasted and resized ellipse stays one.
+// - Delete deletes what a right-click selected, in every tool; with a zone's corner picked, that corner.
 // - The right-click menu stays on the screen as tags are added to a zone.
 // - The arrow keys walk the menu's list of fonts, and move nothing on the map.
 // - An emptied Size field in a label's box leaves its size as it was.
 // - The arrow keys move a right-click's selection as they do in the select tool, whatever the tool: a label
 //   on a symbol or a line keeps its link and takes nothing along, and a picture is moved, not resized.
 // - The adjust tool's handles follow what the menu changes, its name handle leaves a symbol under it within
-//   reach, and an ellipse's ring stays on the ellipse while it is dragged.
-import { PROBE_TAG, clickAt, dragThrough, moduleWarnings, probe, probeScene, scaled, sweep, tool, until, viewScene } from './lib.mjs'
+//   reach (a press nearer the name takes the name), and an ellipse's ring stays on the ellipse while dragged.
+// - While the game is paused a player picked to draw can select and look, and change nothing: no drawing, no
+//   move, no menu, no Delete or arrow, not from a label's box opened before. The Gamemaster can.
+import { PROBE_TAG, clickAt, dragThrough, moduleWarnings, pause, probe, probeScene, scaled, sweep, tool, unpaused, until, viewScene } from './lib.mjs'
 
 const p = probe('dev:review4', { watchdogMs: 420000 })
 const PLAYER = `${PROBE_TAG} Review Player`
@@ -52,9 +55,14 @@ try {
   await oldBuildSaves(gm, hall, (pts) => pts.map(([x, y]) => [x + 700, y]))
   await gm.waitForTimeout(scaled(600))
   const movedHall = await savedObj(gm, hall)
-  const np = movedHall?.namePoint
-  p.check(movedHall?.points[0][0] === 900 && (!np || (np[0] >= 900 && np[0] <= 1300)),
-    "a zone an older build moved does not leave its name behind", { points: movedHall?.points, namePoint: np })
+  await gm.evaluate(() => canvas.pczm.setSelection())
+  await clickAt(gm, { x: 1000, y: 450 }, { button: 'right' })
+  await gm.waitForTimeout(scaled(300))
+  await gm.locator('.pczm-menu [data-option="centreName"]').first().click({ timeout: 4000 }).catch(() => {})
+  await gm.waitForTimeout(scaled(700))
+  const centred = await savedObj(gm, hall)
+  p.check(movedHall?.points[0][0] === 900 && movedHall.namePoint?.[0] === 300 && centred?.namePoint === null,
+    "a zone an older build moved still has the name it was given a place for, and the menu puts it back in the middle", { left: movedHall?.namePoint, centred: centred?.namePoint })
 
   // V2: an ellipse an older build gave a corner of its own.
   const pond = await add(gm, (a) => a.zone({ ellipse: { x: 400, y: 900, rx: 200, ry: 150 }, name: 'Pond' }))
@@ -74,6 +82,23 @@ try {
   await gm.waitForTimeout(scaled(500))
   const lakeSaved = await savedObj(gm, lake)
   p.check(!!refused || lakeSaved?.ellipse !== true, "points given to the API for an ellipse make it a polygon, or are refused", { refused, ellipse: lakeSaved?.ellipse, points: lakeSaved?.points.length })
+  // A small one, pasted at an odd place (to whole pixels) and grown four times.
+  const puddle = await add(gm, (a) => a.zone({ ellipse: { x: 1200.4, y: 900.3, rx: 21.7, ry: 14.2 }, name: '' }))
+  await until(gm, (id) => !!canvas.pczm.objects.find(o => o.id === id), puddle)
+  const copy = await gm.evaluate(async ({ id, K }) => {
+    const L = canvas.pczm
+    const known = new Set(L.objects.map(o => o.id))
+    await L.pasteObjects([foundry.utils.deepClone(canvas.scene.flags[K].objects[id])], { at: [1400.7, 1100.2] })
+    const made = L.objects.find(o => !known.has(o.id))
+    made.scale(4)
+    await L.registerHistory()
+    L.fetchData()
+    return made.id
+  }, { id: puddle, K: MODULE_ID })
+  await gm.waitForTimeout(scaled(400))
+  const copySaved = await savedObj(gm, copy)
+  const copyHandles = await gm.evaluate((id) => canvas.pczm.objects.find(o => o.id === id)?.shapeHandles().length, copy)
+  p.check(copySaved?.ellipse === true && copyHandles === 4, 'a small ellipse, pasted and grown four times, is still an ellipse', { ellipse: copySaved?.ellipse, handles: copyHandles })
 
   // V4: Delete on what a right-click selected, in each tool.
   const gone = {}
@@ -94,6 +119,21 @@ try {
     await gm.waitForTimeout(scaled(200))
   }
   p.check(Object.values(gone).every(v => v === true), 'Delete deletes what a right-click selected, in every tool', gone)
+  // The zone tool: a corner picked goes alone, and the zone stays, down to three corners.
+  const plot = await add(gm, (a) => a.zone({ points: [[1300, 300], [1700, 300], [1700, 600], [1300, 600]], name: '' }))
+  await until(gm, (id) => !!canvas.pczm.objects.find(o => o.id === id), plot)
+  await tool(gm, 'drawZone')
+  await clickAt(gm, { x: 1500, y: 300 })
+  await clickAt(gm, { x: 1700, y: 300 })
+  const corners = []
+  for (let i = 0; i < 2; i++) {
+    await gm.keyboard.press('Delete')
+    await gm.waitForTimeout(scaled(500))
+    corners.push((await savedObj(gm, plot))?.points.length ?? 'gone')
+  }
+  p.check(corners[0] === 3 && corners[1] === 3, "in the zone tool, Delete with a corner picked takes that corner, and never the zone", corners)
+  await gm.evaluate(async ({ api, id }) => { await eval(api).delete(id) }, { api: API, id: plot })
+  await tool(gm, 'selectObject')
 
   // V5: a zone's menu, opened low, as its tags are added.
   await tool(gm, 'selectObject')
@@ -216,6 +256,25 @@ try {
   p.check(fit.corners[0][0] === 0 && JSON.stringify(fit.corners) === JSON.stringify(fit.handles), "after Fit to scene from the adjust tool's menu, the picture's handles are at its corners", fit)
   await gm.evaluate(async ({ api, id }) => { await eval(api).delete(id) }, { api: API, id: map })
   await gm.waitForTimeout(scaled(300))
+  // A zone named, then unnamed, from the adjust tool's menu.
+  const shed = await add(gm, (a) => a.zone({ points: [[2400, 1200], [2800, 1200], [2800, 1500], [2400, 1500]], name: '' }))
+  await until(gm, (id) => !!canvas.pczm.objects.find(o => o.id === id), shed)
+  await tool(gm, 'adjustObject')
+  await gm.evaluate(() => canvas.pczm.setSelection())
+  await clickAt(gm, { x: 2500, y: 1400 }, { button: 'right' })
+  await gm.waitForTimeout(scaled(300))
+  const nameHandles = () => gm.evaluate((id) => canvas.pczm.tools.adjustObject.adjustmentPoints.filter(pt => pt.object?.id === id && pt.index === -1).length, shed)
+  const named = [await nameHandles()]
+  for (const name of ['Shed', '']) {
+    await gm.fill('.pczm-menu input[name="zoneName"]', name, { timeout: 4000 }).catch(() => {})
+    await gm.keyboard.press('Enter')
+    await gm.waitForTimeout(scaled(500))
+    named.push(await nameHandles())
+  }
+  await closeMenu(gm)
+  p.check(JSON.stringify(named) === '[0,1,0]', "naming a zone from the adjust tool's menu brings its name's handle, and clearing the name takes it away", named)
+  await gm.evaluate(async ({ api, id }) => { await eval(api).delete(id) }, { api: API, id: shed })
+  await gm.waitForTimeout(scaled(300))
 
   // V11: a symbol in the middle of a zone, dragged with the adjust tool: in an unnamed zone, then a named one.
   const dragged = {}
@@ -235,6 +294,22 @@ try {
     await gm.waitForTimeout(scaled(300))
   }
   p.check(Math.abs(dragged.unnamed[0] - 2500) < 5 && Math.abs(dragged.Keep[0] - 2500) < 5, "the adjust tool drags a symbol at a zone's middle, whether the zone has a name or not", dragged)
+
+  // Nearer the name: the name.
+  const keep = await gm.evaluate(async (api) => {
+    const a = eval(api)
+    return a.add([a.zone({ points: [[2400, 200], [2800, 200], [2800, 600], [2400, 600]], name: 'Keep', namePoint: [2500, 300] }), a.symbol({ x: 2508, y: 300, symbol: 'minor-site' })])
+  }, API)
+  await until(gm, (id) => !!canvas.pczm.objects.find(o => o.id === id)?.sprite, keep[1])
+  await tool(gm, 'selectObject')
+  await tool(gm, 'adjustObject')
+  await dragThrough(gm, [{ x: 2499, y: 300 }, { x: 2560, y: 400 }, { x: 2649, y: 500 }])
+  await gm.waitForTimeout(scaled(500))
+  const keepZone = await savedObj(gm, keep[0]), keepSymbol = await savedObj(gm, keep[1])
+  p.check(Math.abs(keepZone.namePoint[0] - 2650) < 5 && Math.abs(keepZone.namePoint[1] - 500) < 5 && keepSymbol.point.point[0] === 2508,
+    "a press nearer a zone's name than the symbol beside it drags the name", { name: keepZone.namePoint, symbol: keepSymbol.point.point })
+  await gm.evaluate(async ({ api, list }) => { await eval(api).delete(list) }, { api: API, list: keep })
+  await gm.waitForTimeout(scaled(300))
 
   // V12: an ellipse's ring during a slanted drag of its right side.
   const disc = await add(gm, (a) => a.zone({ ellipse: { x: 2400, y: 500, rx: 200, ry: 150 }, name: '' }))
@@ -264,20 +339,69 @@ try {
   p.cleanup(() => gm.evaluate(async (name) => { await game.users.getName(name)?.delete() }, PLAYER))
   p.cleanup(() => gm.evaluate(async (id) => { await game.settings.set(id, 'editors', []) }, MODULE_ID).catch(() => {}))
   await gm.evaluate(async ({ id, playerId }) => { await game.settings.set(id, 'editors', [playerId]) }, { id: MODULE_ID, playerId })
-  const wasPaused = await gm.evaluate(() => game.paused)
-  await gm.evaluate(() => { if (!game.paused) game.togglePause(true, { broadcast: true }) })
+  await unpaused(p, gm)
   const pl = await p.pageAs(PLAYER)
   await pl.addStyleTag({ content: '#pause { display: none !important; }' })
   await viewScene(pl, sceneId)
   await until(pl, (id) => !!canvas.pczm?.objects?.find(o => o.id === id), inn, { timeout: 20000 })
+  const map0 = () => gm.evaluate(() => JSON.stringify(canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []))
+  const count = async () => JSON.parse(await map0()).length
+  const told = () => pl.evaluate(() => [...document.querySelectorAll('#notifications .notification')].filter(n => n.textContent.includes(game.i18n.localize('GAME.PausedWarning'))).length)
+  const shownAt = (id) => pl.evaluate((id) => canvas.pczm.objects.find(o => o.id === id)?.point.point.join(), id)
+  // Running: the player draws, and has a label's box open when the game is paused.
   await tool(pl, 'drawSymbol')
-  const count = () => gm.evaluate(() => (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).length)
   const n0 = await count()
   await clickAt(pl, { x: 1800, y: 600 })
+  await gm.waitForTimeout(scaled(1500))
+  const n1 = await count()
+  await tool(pl, 'drawText')
+  await clickAt(pl, { x: 2200, y: 1000 })
+  await pl.waitForSelector(TEXT, { timeout: scaled(10000) })
+  await pause(gm, true)
+  await until(pl, () => game.paused)
+  const was = await map0()
+  await pl.fill(TEXT, 'Too late')
+  await pl.focus(TEXT)
+  await pl.keyboard.press('Enter')
+  await gm.waitForTimeout(scaled(1500))
+  const late = { same: await map0() === was, shown: await pl.evaluate(() => canvas.pczm.objects.some(o => o.text === 'Too late')), told: await told() }
+  p.check(n1 === n0 + 1 && late.same && !late.shown && late.told > 0, "a label's box a player had open when the game was paused makes no label, and says why", { drew: n1 - n0, ...late })
+  // Paused: draw, move, menu, Delete, arrows, edit a label.
+  await tool(pl, 'drawSymbol')
+  await clickAt(pl, { x: 1900, y: 700 })
+  await tool(pl, 'selectObject')
+  await clickAt(pl, { x: 1200, y: 1400 })
+  const chosen = await pl.evaluate(() => canvas.pczm.selection.map(o => o.id))
+  await dragThrough(pl, [{ x: 1200, y: 1400 }, { x: 1260, y: 1450 }, { x: 1320, y: 1500 }])
+  const at0 = await shownAt(inn)
+  await clickAt(pl, { x: 1200, y: 1400 })
+  await pl.keyboard.press('ArrowRight')
+  await pl.keyboard.press('Delete')
+  await clickAt(pl, { x: 1200, y: 1400 }, { button: 'right' })
+  await pl.waitForTimeout(scaled(400))
+  const menu = await menuOpen(pl)
+  await closeMenu(pl)
+  await pl.waitForTimeout(scaled(400))
+  await clickAt(pl, { x: 1200, y: 1400 }, { clicks: 2 })
+  await pl.waitForTimeout(scaled(600))
+  const box = await pl.evaluate((TEXT) => !!document.querySelector(TEXT), TEXT)
   await gm.waitForTimeout(scaled(1200))
-  const paused = await pl.evaluate(() => game.paused), n1 = await count()
-  await gm.evaluate((was) => { if (game.paused !== was) game.togglePause(was, { broadcast: true }) }, wasPaused)
-  p.check(!paused || n1 === n0, 'a player picked to draw places nothing while the game is paused', { paused, placed: n1 - n0 })
+  const held = { same: await map0() === was, chosen: chosen.length === 1 && chosen[0] === inn, at: at0, now: await shownAt(inn), menu, box }
+  p.check(held.same && held.chosen && held.at === '1200,1400' && held.now === '1200,1400' && !menu && !box,
+    'while the game is paused a player picked to draw can select, and draws, moves, deletes and opens nothing', held)
+  // The Gamemaster still can, and so can the player once it goes on.
+  await tool(gm, 'drawSymbol')
+  const n2 = await count()
+  await clickAt(gm, { x: 2000, y: 700 })
+  await gm.waitForTimeout(scaled(800))
+  const n3 = await count()
+  await pause(gm, false)
+  await until(pl, () => !game.paused)
+  await tool(pl, 'drawSymbol')
+  await clickAt(pl, { x: 1900, y: 800 })
+  await gm.waitForTimeout(scaled(1500))
+  const n4 = await count()
+  p.check(n3 === n2 + 1 && n4 === n3 + 1, 'the Gamemaster draws while the game is paused, and the player again once it goes on', { gamemaster: n3 - n2, player: n4 - n3 })
 
   p.check(moduleWarnings(p.warnings).length === 0, 'no deprecation warning from this module in the whole probe', moduleWarnings(p.warnings))
 } catch (err) {

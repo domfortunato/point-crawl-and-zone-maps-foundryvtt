@@ -359,6 +359,21 @@ export async function onProbeScene (page) {
   if (!name?.startsWith(PROBE_TAG)) throw new Error(`refusing to draw: the canvas shows "${name}", not a probe's Scene`)
 }
 
+/** Pause the game or let it go on, for everyone; a player may not draw while it is paused, and a new world is. */
+export async function pause (page, on) {
+  await page.evaluate((on) => { if (game.paused !== on) game.togglePause(on, { broadcast: true }) }, on)
+  await until(page, (on) => game.paused === on, on)
+  await page.waitForTimeout(scaled(300))
+}
+
+/** The game goes on for this probe, and at its end is as it was. `page`: a Gamemaster's, or what gives it then. */
+export async function unpaused (p, page) {
+  const now = () => typeof page === 'function' ? page() : page
+  const was = await now().evaluate(() => game.paused)
+  p.cleanup(() => pause(now(), was))
+  await pause(now(), false)
+}
+
 /** Pick a Point Crawl and Zone Maps tool (or another control's, with `control`). */
 export async function tool (page, name, control = 'pczm') {
   await page.evaluate(({ control, name }) => ui.controls.activate({ control, tool: name }), { control, name })
