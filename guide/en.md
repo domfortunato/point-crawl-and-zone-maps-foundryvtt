@@ -7,8 +7,9 @@ Help is also at hand while you work:
 
 - **Tooltips:** hover over any tool, toggle or button in the tools column (or the floating palette)
   for what it does.
-- **The right-click menu:** select objects with the select tool and right-click them for everything
-  you can change about them: size, opacity, color, look, links and more.
+- **The right-click menu:** right-click an object, with any of the tools, for everything you can
+  change about it: size, font, opacity, color, look, links and more (see
+  [The right-click menu](#the-right-click-menu)).
 - **Keys:** every key the tools use is listed under [Keys](#keys), and can be changed in Configure
   Controls.
 
@@ -20,8 +21,9 @@ Help is also at hand while you work:
    bar along the top of the screen.
 3. Pick the **Line** tool (L) and drag from one symbol to another: the line links to both, and
    follows them when they move. Drop a **Waypoint** (W) on a line for each day of travel.
-4. Pick the **Text** tool (T) and click a symbol or a line to name it.
-5. Use the **Select** tool (V) to move things, and right-click a selection to change it.
+4. Pick the **Text** tool (T) and click a symbol or a line to name it. The box you type in has the
+   label's font and size too.
+5. Use the **Select** tool (V) to move things. Right-click anything, with any tool, to change it.
 6. Hide what the players have not found yet with **H**, and reveal it with **R** when they do.
 
 For a zone map instead, pick the **Zone** tool (Z), drag a box for each place and name it, then add
@@ -43,6 +45,22 @@ The different object types available are:
   tags (see [Zone maps](#zone-maps)), or, left unnamed, lakes, forests and other regions (see
   [Shapes and patterns](#shapes-and-patterns))
 
+## The right-click menu
+
+Right-click an object to change it. This works with every tool, so there is no need to go back to the
+select tool first; the tool you were using stays picked.
+
+- **One object:** right-click it. It becomes the selection, and its menu opens. Where objects overlap,
+  you get the one a click would select.
+- **Several objects:** select them with the select tool (hotkey V), holding shift or dragging a box
+  around them, then right-click one of them, or an empty place on the map: the menu changes them all.
+- **A picture under the map:** right-clicking it keeps what is selected. With nothing selected, it
+  opens the picture's own menu.
+- The menu closes when the pointer leaves it, and when you press Escape, click the map or change tool.
+  Each change is one edit for undo.
+- There is no menu while you draw a zone corner by corner. Dragging with the right button pans the map,
+  as everywhere in Foundry.
+
 ## Zone maps
 
 A zone map is a handful of named places drawn roughly, with no grid and no lines between them:
@@ -51,8 +69,9 @@ carries a few short tags that say what it is like right now ("slippery", "on fir
 the tags change as play goes.
 
 - **Drawing:** pick the **Zone** tool (Z) and drag a box, or click corner by corner and press
-  Enter (see [Shapes and patterns](#shapes-and-patterns)). Foundry asks for the zone's name; leave
-  it empty, or close the box, for a zone with no name: a lake, a forest or any other region. Zones
+  Enter (see [Shapes and patterns](#shapes-and-patterns)). Foundry asks for the zone's name, with its
+  font and size (the next zone starts with the ones you used last); leave the name empty, or close the
+  box, for a zone with no name: a lake, a forest or any other region. Zones
   are drawn with a light wash by default; any pattern, color and opacity can be used.
 - **Name and tags:** the name is drawn inside the zone, at the point furthest from its edges, so it
   stays inside an L-shaped or narrow zone; the tags go under it, smaller, and wrap between tags,
@@ -60,7 +79,7 @@ the tags change as play goes.
 - **Placing the name:** with the adjust tool (A), drag the handle on a zone's name to put the name
   and its tags anywhere, inside the zone or beside it. They then move with the zone. **Put the name
   back in the middle**, in the zone's right-click menu, undoes that.
-- **During play:** right-click a zone with the select tool. The menu has the name, the tags (click a
+- **During play:** right-click a zone, with any tool. The menu has the name, the tags (click a
   tag's × to remove it) and a field that adds a tag on Enter. Each change is one edit for undo, and
   players see it at once. Clear the name to take it off the map: the zone stays. A zone keeps up to 12 tags of up to 40 characters each; blanks and repeats
   are ignored.
@@ -166,15 +185,20 @@ zoomed-out map can still be read. Hidden labels are left out for players.
 
 Text objects that are linked to another object have two adjustment points. One is the point where they attach to the other object and another is the offset that makes the text not lie on top of the object it is labeling. These can be adjusted individually using the adjust tool (hotkey A). Text snapped to a line will orient itself to the line's direction.
 
-To turn a label to any angle, select it with the select tool (hotkey V) and use the rotation slider
-in the right-click menu, under the size slider. The label turns where it is; on a line, it turns from
+To turn a label to any angle, right-click it and use the rotation slider, under the size slider. The label turns where it is; on a line, it turns from
 the line's direction. Double-click a slider to put it back (rotation 0, size 1).
 
 To detach text from an object, deselect the preserve links option and move the text object using the select tool (hotkey V). To attach a separated text to an object, use the adjustment tool to snap the single adjustment handle to the target object.
 
-### Editing text
+### Writing and editing text
 
-Double click on a text object using the select tool to edit the text content. Shift-enter will insert a new line in the text editing dialog.
+Click with the text tool (hotkey T) to write a label. The box has the label's font, size, bold and
+italic under the text, and shows the text in that font and style as you type. **Enter** puts the label
+on the map; **Shift+Enter** starts a new line. The next label starts with the look you used last, until
+you reload the page, so a row of place names needs its look picked only once.
+
+Double-click a label with the select or the text tool to change its text and its look in the same box,
+as one edit for undo. To change only the look, right-click the label instead.
 
 ## Shapes and patterns
 
@@ -224,8 +248,9 @@ sit beneath the point crawl. (A tile can't do this: Foundry draws tiles above th
 ## Sizes
 
 Each symbol and waypoint can be drawn from one to four times its usual size, and each label from
-half to twelve times: big enough for a region's name across the map. Select them with the select tool (hotkey V) and use the size slider in the
-right-click menu, or press **]** and **[** to grow and shrink them half a size at a time. A big
+half to twelve times: big enough for a region's name across the map. Right-click one, or several you
+selected, and use the size slider, or press **]** and **[** to grow and shrink the selected ones half
+a size at a time. A label's size can also be set in the box you write it in. A big
 symbol stays sharp, lines still meet its edge, it is as easy to link to, and the labels linked to
 it move out to stay clear of it. The scene's icon scale (see [Other settings](#other-settings)) multiplies every
 symbol's size.
@@ -251,17 +276,20 @@ the zone tool to add or take away a corner.
 ## Fonts for labels and zones
 
 Labels, and zones' names and tags, are drawn in the scene's label font (see
-[Other settings](#other-settings)), and any label or zone can have another. Select labels or zones
-with the select tool (hotkey V), right-click, and pick a font from the row of names in the menu: the
-map's font first, then each label font, shown in itself. Everything selected changes together, as one
-edit for undo. A label or zone with a font of its own keeps it when the scene's font or theme changes.
-**The map's font** makes it follow the scene again.
+[Other settings](#other-settings)), and any label or zone can have another. Pick it from the list of
+fonts in the box you write the label or the zone's name in, or right-click a label or zone and pick it
+from the list in the menu. The menu stays open, so you can set the size in the same visit. With several
+labels or zones selected, all of them change together, as one edit for undo; the list says **Several
+fonts** when they differ.
+
+A label or zone with a font of its own keeps it when the scene's font or theme changes. **The map's
+font**, first in the list, makes it follow the scene again.
 
 ## Colors
 
 The scene's content color (see [Other settings](#other-settings)) colors the whole map, and any line, symbol,
 waypoint, area or label can have a color of its own: a brown road, a blue river, a red border, one
-place name picked out. Select objects with the select tool (hotkey V) and right-click: the row of
+place name picked out. Right-click an object, or several you selected: the row of
 colors at the bottom of the menu has the scene's color first (the object follows the scene again),
 eleven map colors, and a rainbow swatch for any other color. Several objects change together, as
 one edit for undo. Objects without a color of their own follow the scene's color when it changes;
@@ -271,8 +299,7 @@ in `CONFIG.pczm.colors`.
 
 ## Opacity
 
-Any symbol, waypoint, line, label or image can be see-through: select it with the select tool (hotkey
-V), right-click, and use the **Opacity** slider, from 5% to 100%. Several objects change together, as
+Any symbol, waypoint, line, label or image can be see-through: right-click it and use the **Opacity** slider, from 5% to 100%. Several objects change together, as
 one edit for undo, and a double-click on the slider puts them back to full. A line is faded as a
 whole, so where its strokes cross (a barrier's ticks) it is no darker, and a faint symbol lets the
 lines under it show through. Areas and zones keep their own slider (see [Shapes and patterns](#shapes-and-patterns)); in a
@@ -284,8 +311,7 @@ found.
 
 ## Changing a look
 
-To give an object another look without redrawing it, select it with the select tool (hotkey V) and
-right-click: under the menu is a row with a line's styles, a symbol's kinds, a waypoint's kinds or
+To give an object another look without redrawing it, right-click it: under the menu is a row with a line's styles, a symbol's kinds, a waypoint's kinds or
 an area's patterns, the current one marked. Pick another and the object changes in place, keeping
 its points, its links and everything linked to it, so a road can become a rough path and keep its
 waypoints and name. Several objects of one kind change together, as one edit for undo; a selection

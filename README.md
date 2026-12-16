@@ -61,8 +61,8 @@ Everything is explained inside Foundry, where you draw:
   Settings** opens it too: **Open the guide**, under Point Crawl and Zone Maps. You can also
   [read the guide here](guide/en.md) before installing.
 - **Tooltips:** hover over any tool, toggle or button to see what it does.
-- **The right-click menu:** select objects with the select tool and right-click them for everything
-  you can change about them.
+- **The right-click menu:** right-click an object, with any of the tools, for everything you can
+  change about it.
 - **Keys:** **Configure Controls** lists every key the tools use, and lets you change them.
 
 To begin, open a scene, click the map tools button (a route) in the scene controls, and read the
