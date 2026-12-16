@@ -57,7 +57,8 @@
         "dev:ellipse": "node tools/dev/e2e-ellipse.mjs",
         "dev:fonts": "node tools/dev/e2e-fonts.mjs",
         "dev:rightclick": "node tools/dev/e2e-rightclick.mjs",
-        "dev:textbox": "node tools/dev/e2e-textbox.mjs"
+        "dev:textbox": "node tools/dev/e2e-textbox.mjs",
+        "dev:review4": "node tools/dev/e2e-review4.mjs"
     },
     "private": true,
     "devDependencies": {
