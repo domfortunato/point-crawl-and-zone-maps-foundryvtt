@@ -58,7 +58,8 @@
         "dev:fonts": "node tools/dev/e2e-fonts.mjs",
         "dev:rightclick": "node tools/dev/e2e-rightclick.mjs",
         "dev:textbox": "node tools/dev/e2e-textbox.mjs",
-        "dev:review4": "node tools/dev/e2e-review4.mjs"
+        "dev:review4": "node tools/dev/e2e-review4.mjs",
+        "dev:tips": "node tools/dev/e2e-tips.mjs"
     },
     "private": true,
     "devDependencies": {
