@@ -152,7 +152,8 @@ try {
   const switched = await state(gm)
   p.check(opened.menu && !switched.menu, 'changing tool closes the menu', { opened: opened.menu, switched: switched.menu })
   const again = await rightClick(gm, A)
-  await gm.keyboard.press('Escape')
+  // Only with the menu open: Escape opens core's main menu otherwise.
+  if (again.menu) await gm.keyboard.press('Escape')
   await gm.waitForTimeout(scaled(300))
   await clickAt(gm, EMPTY)
   const placed = await state(gm)
