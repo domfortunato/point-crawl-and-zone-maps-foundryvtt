@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // dev:sizes: a size per symbol, waypoint and label (ROADMAP step 4).
-// - A symbol or waypoint has a size from 1 to 4, saved as null at 1; a label has one from 0.5 to 4.
+// - A symbol or waypoint has a size from 1 to 4, saved as null at 1; a label has one from 0.5 to 12.
 // - The right-click menu has a size slider; ] and [ grow and shrink the selection.
 // - A symbol at size 4 is four times as wide in pixels, and sharp: its texture is rasterised for the
 //   size, so its edges are no softer than its own art's at that size.

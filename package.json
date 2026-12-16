@@ -54,7 +54,8 @@
         "dev:gridlines": "node tools/dev/e2e-gridlines.mjs",
         "dev:players": "node tools/dev/e2e-players.mjs",
         "dev:zonename": "node tools/dev/e2e-zonename.mjs",
-        "dev:ellipse": "node tools/dev/e2e-ellipse.mjs"
+        "dev:ellipse": "node tools/dev/e2e-ellipse.mjs",
+        "dev:fonts": "node tools/dev/e2e-fonts.mjs"
     },
     "private": true,
     "devDependencies": {
