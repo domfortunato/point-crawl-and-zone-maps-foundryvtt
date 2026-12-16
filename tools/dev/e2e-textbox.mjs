@@ -1,0 +1,206 @@
+#!/usr/bin/env node
+// dev:textbox: the box a label is written in, and the one a zone is named in, with the text's look.
+// - The text tool's box has the font (a dropdown), the size (0.5 to 12), bold and italic, plain the first
+//   time. The text being written is shown in them. Enter makes the label with them, as one undo step;
+//   Shift+Enter is a new line.
+// - The next new label starts with the last one's look, until the page is reloaded; a closed box changes
+//   nothing. A label written on a symbol sits clear of it at its own font and size.
+// - A double-click on a label opens the box with that label's look; changing text and look is one undo step
+//   (none when nothing changed), and does not change what the next new label starts with.
+// - A new zone's box has the font and the size of its name, and no bold or italic; zones remember their own
+//   last look. A grid zone's is the same. Closing the box keeps the zone, unnamed and plain.
+import { clickAt, dragThrough, moduleWarnings, probe, probeScene, reload, scaled, sweep, tool, until, viewScene } from './lib.mjs'
+
+const p = probe('dev:textbox', { watchdogMs: 480000 })
+const API = "game.modules.get('point-crawl-and-zone-maps').api"
+const TEXT = 'textarea.pczm-text-content'
+const TOWN = { x: 1500, y: 500 }
+
+const all = (page) => page.evaluate(() => canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? [])
+const savedObj = async (page, id) => (await all(page)).find(o => o.id === id) ?? null
+const edits = (page) => page.evaluate(() => canvas.pczm.undoHistory.length)
+/** What the open box shows, or null when there is none. */
+const box = (page) => page.evaluate((TEXT) => {
+  const t = document.querySelector(TEXT), form = t?.closest('form')
+  if (!form) return null
+  const font = form.querySelector('select[name="font"]'), size = form.querySelector('[name="size"]')
+  const check = (name) => form.querySelector(`input[name="${name}"]`)?.checked ?? null
+  const css = getComputedStyle(t)
+  return {
+    text: t.value,
+    font: font ? font.value : null,
+    fonts: font ? [...font.options].map(o => o.value) : null,
+    size: size ? Number(size.value) : null,
+    range: size ? [Number(size.getAttribute('min')), Number(size.getAttribute('max'))] : null,
+    bold: check('bold'),
+    italic: check('italic'),
+    labels: [...form.querySelectorAll('label')].map(l => l.textContent.trim()).filter(s => s),
+    shown: { face: css.fontFamily.replaceAll('"', '').split(',')[0].trim(), weight: Number(css.fontWeight), style: css.fontStyle }
+  }
+}, TEXT)
+const waitBox = (page) => page.waitForSelector(TEXT, { timeout: scaled(10000) }).then(() => page.waitForTimeout(scaled(300)))
+/** Set what is given of the open box's fields, as a user does (those that are not there are left). */
+const setLook = async (page, { text, font, size, bold, italic }) => {
+  if (text !== undefined) await page.fill(TEXT, text)
+  const list = page.locator(`form:has(${TEXT}) select[name="font"]`)
+  if (font !== undefined && await list.count()) await list.selectOption(font)
+  const number = page.locator(`form:has(${TEXT}) [name="size"] input[type="number"]`)
+  if (size !== undefined && await number.count()) { await number.fill(String(size)); await number.press('Tab') }
+  for (const [name, on] of [['bold', bold], ['italic', italic]]) {
+    const field = page.locator(`form:has(${TEXT}) input[name="${name}"]`)
+    if (on !== undefined && await field.count()) await field.setChecked(on, { force: true })
+  }
+  await page.waitForTimeout(scaled(150))
+}
+const enter = async (page) => { await page.focus(TEXT); await page.keyboard.press('Enter'); await page.waitForTimeout(scaled(900)) }
+const escape = async (page) => { await page.focus(TEXT).catch(() => {}); await page.keyboard.press('Escape'); await page.waitForTimeout(scaled(700)) }
+/** Open the text tool's box at a point; the newest object afterwards. */
+const openAt = async (page, point) => { await tool(page, 'drawText'); await page.evaluate(() => canvas.pczm.setSelection()); await clickAt(page, point); await waitBox(page) }
+const fresh = async (page, known) => (await all(page)).filter(o => !known.includes(o.id))
+const idsOf = async (page) => (await all(page)).map(o => o.id)
+const is = (b, font, size, bold, italic) => !!b && b.font === font && b.size === size && b.bold === bold && b.italic === italic
+const styleOf = (page, id) => page.evaluate((id) => {
+  const s = canvas.pczm.objects.find(o => o.id === id)?.sprite?.style
+  return s ? { font: [].concat(s.fontFamily)[0].replaceAll('"', ''), px: s.fontSize, weight: s.fontWeight, style: s.fontStyle } : null
+}, id)
+
+try {
+  const gm = await p.gmPage()
+  await sweep(gm)
+  await gm.addStyleTag({ content: '#pause { display: none !important; }' })
+  const sceneId = await probeScene(p, gm, 'textbox', { grid: { type: 1, size: 100 } })
+  const fonts = await gm.evaluate(() => [...CONFIG.pczm.labelFonts])
+  const [town] = await gm.evaluate(async ({ api, TOWN }) => { const a = eval(api); return a.add(a.symbol({ x: TOWN.x, y: TOWN.y, symbol: 'minor-site' })) }, { api: API, TOWN })
+
+  // T1: the box, plain, and the text shown as it will be.
+  await openAt(gm, { x: 500, y: 300 })
+  const b0 = await box(gm)
+  await setLook(gm, { text: 'Greyhaven', font: 'Orbitron', size: 3, bold: true })
+  const b1 = await box(gm)
+  await p.shot(gm, 'label-box')
+  p.check(is(b0, '', 1, false, false) && JSON.stringify(b0.fonts) === JSON.stringify(['', ...fonts]) && JSON.stringify(b0.range) === '[0.5,12]' && b0.labels.length >= 4 && !b0.labels.some(l => l.includes('pczm.')),
+    "the text tool's box has the font, the size from 0.5 to 12, bold and italic, all plain the first time", b0)
+  p.check(b1?.shown.face === 'Orbitron' && b1.shown.weight >= 600 && b1.shown.style === 'normal', 'the text being written is shown in the font and style picked', b1?.shown)
+
+  // T2: Enter makes the label, one undo step.
+  let known = await idsOf(gm)
+  const e0 = await edits(gm)
+  await enter(gm)
+  const [first] = await fresh(gm, known)
+  const e1 = await edits(gm), s1 = first && await styleOf(gm, first.id)
+  p.check(first?.text === 'Greyhaven' && first.font === 'Orbitron' && first.size === 3 && first.style === 'bold' && s1?.font === 'Orbitron' && s1.px === 108 && s1.weight === 'bold' && e1 === e0 + 1,
+    'Enter makes the label in the font, size and style picked, as one undo step', { saved: first && [first.text, first.font, first.size, first.style], drawn: s1, edits: e1 - e0 })
+
+  // T3: the next one starts with that look; a closed box changes nothing; Shift+Enter is a new line.
+  await openAt(gm, { x: 500, y: 700 })
+  const b2 = await box(gm)
+  await setLook(gm, { text: 'Not this', font: 'VT323', size: 5, italic: true })
+  known = await idsOf(gm)
+  await escape(gm)
+  const none = (await fresh(gm, known)).length
+  await openAt(gm, { x: 500, y: 700 })
+  const b3 = await box(gm)
+  await gm.focus(TEXT)
+  await gm.keyboard.type('Far')
+  await gm.keyboard.press('Shift+Enter')
+  await gm.keyboard.type('Mill')
+  await enter(gm)
+  const [second] = await fresh(gm, known)
+  p.check(is(b2, 'Orbitron', 3, true, false) && none === 0 && is(b3, 'Orbitron', 3, true, false) && second?.font === 'Orbitron' && second.size === 3 && second.style === 'bold' && second.text === 'Far\nMill',
+    'the next new label starts with the last look, a box closed without one changes nothing, and Shift+Enter makes a new line', { b2, none, b3, second: second && [second.text, second.font, second.size, second.style] })
+
+  // T4: on a symbol, clear of it at its own font and size.
+  known = await idsOf(gm)
+  await openAt(gm, TOWN)
+  await setLook(gm, { text: 'Town', font: 'VT323', size: 4, bold: false })
+  await enter(gm)
+  const [named] = await fresh(gm, known)
+  const gap = named && await gm.evaluate(({ id, town }) => {
+    const o = canvas.pczm.objects.find(o => o.id === id), t = canvas.pczm.objects.find(o => o.id === town)
+    const s = new foundry.canvas.containers.PreciseText(o.text, { fontFamily: ['VT323', 'serif'], fontSize: 36, align: 'center' })
+    const h = s.getLocalBounds().height
+    s.destroy(true)
+    return { offset: o.offset[1], want: -(t.textAscent + h * 4 / 2), plain: -(t.textAscent + h / 2) }
+  }, { id: named.id, town })
+  p.check(named?.point.sourceId === town && named.size === 4 && Math.abs(gap.offset - gap.want) < 0.6, 'a label written on a symbol sits clear of it at its own font and size', { named: named && [named.point.sourceId, named.font, named.size], gap })
+
+  // T5: a double-click opens the label's own look, and a change is one edit.
+  const firstAt = { x: 500, y: 300 }
+  await tool(gm, 'selectObject')
+  await clickAt(gm, firstAt, { clicks: 2 })
+  await waitBox(gm)
+  const b4 = await box(gm)
+  const e2 = await edits(gm)
+  await setLook(gm, { text: 'Greyhaven II', font: '', size: 2, bold: false, italic: true })
+  await enter(gm)
+  const e3 = await edits(gm), changed = first && await savedObj(gm, first.id)
+  await gm.evaluate(async () => { await canvas.pczm.undo() })
+  await gm.waitForTimeout(scaled(600))
+  const back = first && await savedObj(gm, first.id)
+  p.check(b4?.text === 'Greyhaven' && is(b4, 'Orbitron', 3, true, false) && changed?.text === 'Greyhaven II' && changed.font === null && changed.size === 2 && changed.style === 'italic' && e3 === e2 + 1 &&
+    back?.text === 'Greyhaven' && back.font === 'Orbitron' && back.size === 3 && back.style === 'bold',
+  "a double-click on a label opens the box with its own look; its text and look change as one edit, and one undo puts both back",
+  { box: b4, changed: changed && [changed.text, changed.font, changed.size, changed.style], back: back && [back.text, back.font, back.size, back.style], edits: e3 - e2 })
+  await clickAt(gm, firstAt, { clicks: 2 })
+  await waitBox(gm)
+  const e4 = await edits(gm)
+  await enter(gm)
+  const e5 = await edits(gm)
+  await openAt(gm, { x: 2500, y: 300 })
+  const b5 = await box(gm)
+  await escape(gm)
+  p.check(e5 === e4 && is(b5, 'VT323', 4, false, false), 'Enter with nothing changed is no edit, and editing a label leaves the next new one starting as the last new one', { edits: e5 - e4, next: b5 })
+
+  // T6: the zone's box.
+  await tool(gm, 'drawZone')
+  known = await idsOf(gm)
+  await dragThrough(gm, [{ x: 300, y: 1000 }, { x: 600, y: 1200 }, { x: 900, y: 1400 }])
+  await waitBox(gm)
+  const z0 = await box(gm)
+  await setLook(gm, { text: 'Hall', font: 'IM Fell English', size: 2 })
+  await p.shot(gm, 'zone-box')
+  const e6 = await edits(gm)
+  await enter(gm)
+  const [hall] = await fresh(gm, known)
+  const e7 = await edits(gm)
+  p.check(is(z0, '', 1, null, null) && hall?.name === 'Hall' && hall.font === 'IM Fell English' && hall.nameSize === 2 && e7 === e6 + 1,
+    "a new zone's box has the font and size of its name, plain at first whatever the labels have, and no bold or italic; Enter makes the zone with them, as one edit",
+    { box: z0, hall: hall && [hall.name, hall.font, hall.nameSize], edits: e7 - e6 })
+
+  // T7: the next zone starts with them; closed, it is kept unnamed and plain. A grid zone.
+  known = await idsOf(gm)
+  await gm.evaluate(() => canvas.pczm.setSelection())
+  await dragThrough(gm, [{ x: 1100, y: 1000 }, { x: 1300, y: 1200 }, { x: 1500, y: 1400 }])
+  await waitBox(gm)
+  const z1 = await box(gm)
+  await escape(gm)
+  const [plain] = await fresh(gm, known)
+  p.check(z1?.font === 'IM Fell English' && z1.size === 2 && plain?.type === 'zone' && plain.name === '' && plain.font === null && plain.nameSize === null,
+    "the next zone's box starts with the last zone's look; closed, the zone is kept, unnamed and plain", { box: z1, plain: plain && [plain.type, plain.name, plain.font, plain.nameSize] })
+  known = await idsOf(gm)
+  await gm.evaluate(() => canvas.pczm.setSelection())
+  await gm.locator('#pczm-tool-options [data-action="toggle-grid"]').first().click()
+  await dragThrough(gm, [{ x: 1850, y: 1050 }, { x: 1950, y: 1050 }, { x: 2050, y: 1050 }])
+  await waitBox(gm)
+  const z2 = await box(gm)
+  await setLook(gm, { text: 'Cells', size: 1.5 })
+  await enter(gm)
+  const [cells] = await fresh(gm, known)
+  await gm.locator('#pczm-tool-options [data-action="toggle-grid"]').first().click()
+  p.check(z2?.font === 'IM Fell English' && z2.size === 2 && cells?.type === 'gridZone' && cells.name === 'Cells' && cells.font === 'IM Fell English' && cells.nameSize === 1.5,
+    "a grid zone's box has them too, and makes the zone with them", { box: z2, cells: cells && [cells.type, cells.name, cells.font, cells.nameSize] })
+
+  // T8: plain again after a reload; the labels keep theirs.
+  await reload(gm)
+  await viewScene(gm, sceneId)
+  await openAt(gm, { x: 2500, y: 300 })
+  const b6 = await box(gm)
+  await escape(gm)
+  const kept = named && await savedObj(gm, named.id)
+  p.check(is(b6, '', 1, false, false) && kept?.font === 'VT323' && kept.size === 4, 'after a reload a new label starts plain again, and the labels written keep their look', { box: b6, kept: kept && [kept.font, kept.size] })
+
+  p.check(moduleWarnings(p.warnings).length === 0, 'no deprecation warning from this module in the whole probe', moduleWarnings(p.warnings))
+} catch (err) {
+  await p.threw(err)
+}
+await p.finish()

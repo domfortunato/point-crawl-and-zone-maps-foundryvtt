@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 // dev:fonts: a font per label and per zone, bigger labels, and a size for a zone's name.
 // - A label and a zone have a font of their own, saved as null while they use the map's. The right-click
-//   menu has a row of fonts: the map's first, then every label font, the one in use marked; a symbol's
-//   menu has none. Picking one changes everything selected that has text (a zone's name and its tags), as
-//   one edit. The map's font changing leaves them alone, and the first choice gives them back to it.
+//   menu has a dropdown of fonts by name: the map's first, then every label font, showing the one in use
+//   ("Several fonts" when they differ); a symbol's menu has none. Picking one changes everything selected
+//   that has text (a zone's name and its tags), as one edit, and the menu stays open. It stays open too
+//   while the list has the focus and the pointer is off it (over the open list), and closes once the pointer
+//   is well away. The map's font changing leaves them alone, and the first choice gives them back to it.
 // - A label's size goes up to 12 (it stopped at 4). A zone's name has a size of its own, 0.5 to 12, with
 //   its own slider; the tags keep their proportion to it and the zone's shape does not change, nor the
 //   name's size when ] grows the shape.
@@ -50,17 +52,27 @@ const closeMenu = async (page) => {
   await page.waitForTimeout(scaled(300))
 }
 const slider = (page, name) => page.locator(`.pczm-menu input[type="range"][name="${name}"]`)
-/** The menu's fonts: each one's key, name, the font it is shown in, and whether it is the one in use. */
-const fontRow = (page) => page.evaluate(() => [...document.querySelectorAll('.pczm-menu [data-action="selectFont"]')].map(a => ({
-  key: a.dataset.font, label: a.getAttribute('aria-label') || a.textContent.trim(), face: getComputedStyle(a).fontFamily, pressed: a.getAttribute('aria-pressed')
-})))
-/** Pick a font in the open menu ('' for the map's); whether there was one to pick. */
+const FONT = '.pczm-menu select[name="font"]'
+/** The menu's dropdown of fonts: the ones to pick (value and name), and what it shows now. */
+const fontList = (page) => page.evaluate((FONT) => {
+  const s = document.querySelector(FONT)
+  return s && {
+    label: s.getAttribute('aria-label'),
+    picks: [...s.options].filter(o => !o.disabled).map(o => [o.value, o.textContent.trim()]),
+    shown: s.selectedOptions[0]?.textContent.trim() ?? null,
+    value: s.selectedOptions[0]?.disabled ? null : s.value
+  }
+}, FONT)
+const menuOpen = (page) => page.evaluate(() => !!document.querySelector('#pczm-context-menu'))
+/** Pick a font in the open menu ('' for the map's), and whether the menu stayed open for the next choice. */
 const pickFont = async (page, key) => {
-  const option = page.locator(`.pczm-menu [data-action="selectFont"][data-font="${key}"]`)
-  const there = await option.count() > 0
-  if (there) await option.click()
+  const list = page.locator(FONT)
+  if (!await list.count()) { await closeMenu(page); return null }
+  await list.selectOption(key)
+  await page.waitForTimeout(scaled(300))
+  const open = await menuOpen(page)
   await closeMenu(page)
-  return there
+  return { open }
 }
 const edits = (page) => page.evaluate(() => canvas.pczm.undoHistory.length)
 const undo = async (page) => { await page.evaluate(async () => { await canvas.pczm.undo() }); await page.waitForTimeout(scaled(600)) }
@@ -93,19 +105,36 @@ try {
   p.check(l0 && 'font' in l0 && l0.font === null && z0 && 'font' in z0 && z0.font === null && 'nameSize' in z0 && z0.nameSize === null,
     "a label and a zone are saved with font null while they use the map's, and a zone with nameSize null", { label: l0 && l0.font, zone: z0 && [z0.font, z0.nameSize] })
 
-  // F2: the row of fonts in the menu.
+  // F2: the dropdown of fonts in the menu.
   const d0 = await drawn(gm, ids.free), h0 = await drawn(gm, ids.hall)
   await menuOn(gm, [ids.free], FREE)
-  const row = await fontRow(gm)
+  const list = await fontList(gm)
   await p.shot(gm, 'menu-label')
   await closeMenu(gm)
   await menuOn(gm, [ids.town], TOWN)
-  const townRow = await fontRow(gm)
+  const townList = await fontList(gm)
   await closeMenu(gm)
   const fonts = await gm.evaluate(() => [...CONFIG.pczm.labelFonts])
-  p.check(row.length === fonts.length + 1 && row[0].key === '' && row[0].pressed === 'true' && !row[0].label.startsWith('pczm.') &&
-    fonts.every((f, i) => row[i + 1].key === f && row[i + 1].label === f && row[i + 1].face.includes(f) && row[i + 1].pressed === 'false') && townRow.length === 0,
-  "a label's menu has the map's font, in use, and then each label font shown in itself; a symbol's menu has no fonts", { row, townRow: townRow.length })
+  p.check(list && list.label && !list.label.startsWith('pczm.') && list.picks.length === fonts.length + 1 && list.picks[0][0] === '' && !list.picks[0][1].startsWith('pczm.') && list.value === '' &&
+    fonts.every((f, i) => list.picks[i + 1][0] === f && list.picks[i + 1][1] === f) && townList === null,
+  "a label's menu has a dropdown of fonts by name: the map's first, the one in use, then each label font; a symbol's menu has none", { list, townList })
+
+  // F2b: the menu stays while the list has the focus (its open list reaches past the menu), then closes.
+  await menuOn(gm, [ids.free], FREE)
+  let focused = null
+  if (await gm.locator(FONT).count()) {
+    const box = await gm.locator(FONT).boundingBox()
+    await gm.mouse.move(box.x + 20, box.y + box.height / 2, { steps: 4 })
+    await gm.locator(FONT).focus()
+    await gm.mouse.move(box.x + box.width / 2, box.y + 110, { steps: 8 })
+    await gm.waitForTimeout(scaled(300))
+    const below = await menuOpen(gm)
+    await gm.mouse.move(60, 900, { steps: 12 })
+    await gm.waitForTimeout(scaled(400))
+    focused = { below, away: await menuOpen(gm) }
+  }
+  await closeMenu(gm)
+  p.check(focused?.below === true && focused.away === false, 'with the focus in the dropdown the menu stays open when the pointer goes below it, and closes once the pointer is well away', focused)
 
   // F3: one label changes, as one edit.
   const e0 = await edits(gm)
@@ -114,8 +143,8 @@ try {
   await savedIs(gm, ids.free, 'font', 'VT323')
   const d1 = await drawn(gm, ids.free), plain1 = await drawn(gm, ids.plain), s1 = await savedObj(gm, ids.free)
   const e1 = await edits(gm)
-  p.check(picked && s1?.font === 'VT323' && d1?.text?.font === 'VT323' && Math.abs(d1.text.width - d0.text.width) > 5 && plain1?.text?.font === d0?.text?.font && e1 === e0 + 1,
-    'picking VT323 draws that label in it and saves it, as one edit; the other label keeps the map\'s font', { saved: s1?.font, before: d0?.text, after: d1?.text, other: plain1?.text?.font, edits: e1 - e0 })
+  p.check(picked?.open && s1?.font === 'VT323' && d1?.text?.font === 'VT323' && Math.abs(d1.text.width - d0.text.width) > 5 && plain1?.text?.font === d0?.text?.font && e1 === e0 + 1,
+    'picking VT323 draws that label in it and saves it, as one edit, the menu still open; the other label keeps the map\'s font', { picked, saved: s1?.font, before: d0?.text, after: d1?.text, other: plain1?.text?.font, edits: e1 - e0 })
   let undone = null, redone = null
   if (e1 > e0) {
     await undo(gm)
@@ -128,13 +157,13 @@ try {
   // F4: a label and a zone together, the zone's name and tags both.
   const e2 = await edits(gm)
   await menuOn(gm, [ids.free, ids.hall], IN_HALL)
-  const mixedRow = await fontRow(gm)
+  const mixed = await fontList(gm)
   await pickFont(gm, 'Orbitron')
   await savedIs(gm, ids.hall, 'font', 'Orbitron')
   const h1 = await drawn(gm, ids.hall), d2 = await drawn(gm, ids.free), e3 = await edits(gm)
-  p.check(mixedRow.length > 0 && mixedRow.every(f => f.pressed === 'false') && h1?.name?.font === 'Orbitron' && h1.tags?.font === 'Orbitron' && d2?.text?.font === 'Orbitron' && e3 === e2 + 1,
-    "with a label and a zone selected, whose fonts differ, none is marked; picking one changes the label and the zone's name and tags, as one edit",
-    { marked: mixedRow.filter(f => f.pressed === 'true').map(f => f.key), zone: [h1?.name?.font, h1?.tags?.font], label: d2?.text?.font, edits: e3 - e2 })
+  p.check(mixed && mixed.value === null && mixed.shown && !mixed.shown.startsWith('pczm.') && !fonts.includes(mixed.shown) && mixed.shown !== list?.picks[0][1] && h1?.name?.font === 'Orbitron' && h1.tags?.font === 'Orbitron' && d2?.text?.font === 'Orbitron' && e3 === e2 + 1,
+    "with a label and a zone selected, whose fonts differ, the dropdown says so; picking one changes the label and the zone's name and tags, as one edit",
+    { mixed, zone: [h1?.name?.font, h1?.tags?.font], label: d2?.text?.font, edits: e3 - e2 })
 
   // F5: the map's font changes the ones that use it, and only them.
   await gm.evaluate(async () => { const L = canvas.pczm; L.labelFont = 'IM Fell English'; L.redraw(); await L.dataChanged() })
@@ -144,12 +173,12 @@ try {
 
   // F6: back to the map's.
   await menuOn(gm, [ids.hall], IN_HALL)
-  const ownRow = await fontRow(gm)
+  const own = await fontList(gm)
   const backPicked = await pickFont(gm, '')
   await gm.waitForTimeout(scaled(500))
   const back = { saved: (await savedObj(gm, ids.hall))?.font, font: (await drawn(gm, ids.hall))?.name?.font }
-  p.check(ownRow.find(f => f.pressed === 'true')?.key === 'Orbitron' && backPicked && back.saved === null && back.font === 'IM Fell English',
-    "the zone's font is the one marked, and the first choice gives it back to the map's", { marked: ownRow.filter(f => f.pressed === 'true').map(f => f.key), back })
+  p.check(own?.value === 'Orbitron' && backPicked && back.saved === null && back.font === 'IM Fell English',
+    "the dropdown shows the zone's own font, and its first choice gives the zone back to the map's", { own, back })
 
   // F7: the zone's name has a size of its own.
   const h2 = await drawn(gm, ids.hall)
@@ -284,7 +313,12 @@ try {
     await new Promise(r => setTimeout(r, 500))
     return { font, map: canvas.pczm.labelFont, saved: canvas.pczm.constructor.readFlag(canvas.scene).objects.find(o => o.id === id).font }
   }, { api: API, id: ids.plain })
-  p.check(unknown.font === unknown.map && unknown.saved === 'Papyrus of Elsewhere', "a font this build does not know is drawn in the map's font, and kept when the label is edited", unknown)
+  await tool(gm, 'selectObject')
+  await menuOn(gm, [ids.plain], { x: FREE.x, y: FREE.y + 120 })
+  unknown.list = await fontList(gm)
+  await closeMenu(gm)
+  p.check(unknown.font === unknown.map && unknown.saved === 'Papyrus of Elsewhere' && unknown.list?.value === 'Papyrus of Elsewhere',
+    "a font this build does not know is drawn in the map's font, kept when the label is edited, and shown by its name in the dropdown", unknown)
 
   // F13: the API.
   const api = await gm.evaluate(async ({ api, free, hall }) => {
