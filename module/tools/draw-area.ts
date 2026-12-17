@@ -17,6 +17,8 @@ export class DrawAreaTool extends Tool {
 
     /** An area being drawn corner by corner: the corners placed so far. */
     corners: Vec2[] = [];
+    /** Whether the last click closed the shape (at its first corner): a second one just after it edits nothing. */
+    justClosed = false;
 
     get drafting(): boolean {
         return this.corners.length > 0;
@@ -244,6 +246,7 @@ export class DrawAreaTool extends Tool {
     onClickLeft(event: any) {
         if (this.gridActive) return void this.brush.onClickLeft(event);
         const eventPt: Vec2 = [event.interactionData.origin.x, event.interactionData.origin.y];
+        this.justClosed = false;
 
         // Drawing corner by corner: every click is a corner, except that with only the first one down, a
         // click on an area's edge selects that area instead (so "click away, then pick an area" works).
@@ -251,6 +254,7 @@ export class DrawAreaTool extends Tool {
             const onArea = this.corners.length === 1 && (this.layer.pickable.filter(o => o instanceof Area) as Area[]).some(a => a.lineHitTest(eventPt));
             if (!onArea) {
                 this._addCorner(eventPt);
+                this.justClosed = !this.drafting;
                 return;
             }
             this.cancel();
@@ -297,6 +301,9 @@ export class DrawAreaTool extends Tool {
             this.finish();
             return;
         }
+        // A double-click on the first corner: its first click closed the shape, and this one would take
+        // that corner off it.
+        if (this.justClosed) return;
 
         const area = this.selectedArea;
         const adjPts = area?.shapeHandles() ?? [];
