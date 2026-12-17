@@ -53,13 +53,6 @@ const slide = async (page, name, value) => {
   return true
 }
 const sliderValue = (page, name) => page.evaluate((name) => document.querySelector(`.pczm-menu input[type="range"][name="${name}"]`)?.value ?? null, name)
-/** Finishing a zone asks for its name: type it (empty leaves the zone unnamed), then Enter. */
-const nameBox = async (page, name = '') => {
-  await page.waitForSelector('textarea.pczm-text-content', { timeout: scaled(10000) })
-  await page.fill('textarea.pczm-text-content', name)
-  await page.keyboard.press('Enter')
-  await page.waitForTimeout(scaled(800))
-}
 
 try {
   const gm = await p.gmPage()
@@ -292,7 +285,6 @@ try {
   await gm.mouse.move(far.x, far.y, { steps: 12 })
   await gm.mouse.up()
   await gm.waitForTimeout(scaled(800))
-  await nameBox(gm).catch(() => {})
   const handles = async () => gm.evaluate(() => {
     const L = canvas.pczm
     const sel = L.selection[0]

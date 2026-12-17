@@ -6,7 +6,7 @@
 // know only those, and survives a reload. A player is shown the same color, and a change reaches the
 // player without a reload. A map saved before the setting existed keeps its black or white. When the
 // color is the selection color, selection shows in another.
-import { PROBE_TAG, at, clickAt, dragThrough, moduleWarnings, probe, probeScene, reload, scaled, sweep, tool, until, viewScene, writeLabel } from './lib.mjs'
+import { PROBE_TAG, at, clickAt, dragThrough, moduleWarnings, probe, probeScene, reload, sweep, tool, until, viewScene, writeLabel } from './lib.mjs'
 
 const p = probe('dev:color', { watchdogMs: 400000 })
 const FORM = '#pczm-scene-properties'
@@ -68,13 +68,6 @@ const pickColor = (page, color) => page.evaluate(({ FORM, color }) => {
   return true
 }, { FORM, color })
 const savedAs = (page, color) => until(page, (c) => canvas.pczm.constructor.readFlag(canvas.scene)?.color === c, color)
-/** Finishing a zone asks for its name: type it (empty leaves the zone unnamed), then Enter. */
-const nameBox = async (page, name = '') => {
-  await page.waitForSelector('textarea.pczm-text-content', { timeout: scaled(10000) })
-  await page.fill('textarea.pczm-text-content', name)
-  await page.keyboard.press('Enter')
-  await page.waitForTimeout(scaled(800))
-}
 
 try {
   const gm = await p.gmPage()
@@ -90,8 +83,6 @@ try {
   await writeLabel(gm, await at(gm, 0.3, 0.6), 'Tealwater')
   await tool(gm, 'drawZone')
   await dragThrough(gm, [await at(gm, 0.55, 0.55), await at(gm, 0.65, 0.65), await at(gm, 0.8, 0.8)])
-  // Unnamed: a zone's name is drawn as text of its own, which is not what is sampled here.
-  await nameBox(gm).catch(() => {})
   await until(gm, () => (canvas.pczm.constructor.readFlag(canvas.scene)?.objects?.length ?? 0) === 4)
 
   let r = await rendered(gm, '#000000')

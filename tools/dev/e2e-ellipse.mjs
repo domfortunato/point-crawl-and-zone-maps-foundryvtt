@@ -2,7 +2,7 @@
 // dev:ellipse: ellipses and circles, drawn with the zone tool.
 // - The zone tool's bar has an Ellipse toggle, named; it and Grid exclude each other (turning one on turns
 //   the other off).
-// - With Ellipse on, a drag draws an ellipse filling the box dragged, named as any zone: saved as a zone
+// - With Ellipse on, a drag draws an ellipse filling the box dragged: saved as a zone
 //   with ellipse true and 64 points on that ellipse, as one undo step. It is drawn round (the box's
 //   corner stays empty, its middle is filled); a click inside picks it and one in the box's corner does
 //   not; its name sits in its middle. Shift makes the box square: a circle. A click on the empty map
@@ -43,12 +43,6 @@ const onEllipse = (o) => {
   return { ok: o.ellipse === true && o.points.length === 64 && worst < 0.01, ellipse: o.ellipse ?? null, n: o.points.length, worst: Math.round(worst * 1e4) / 1e4, box: b }
 }
 const boxOf = (o) => o?.points?.length ? bounds(o.points) : null
-const nameBox = async (page, name) => {
-  await page.waitForSelector('textarea.pczm-text-content', { timeout: scaled(10000) })
-  await page.fill('textarea.pczm-text-content', name)
-  await page.keyboard.press('Enter')
-  await page.waitForTimeout(scaled(800))
-}
 const optionsButton = (page, action) => page.locator(`#pczm-tool-options [data-action="${action}"]`).first()
 const buttonState = (page, action) => page.evaluate((action) => {
   const el = document.querySelector(`#pczm-tool-options [data-action="${action}"]`)
@@ -118,12 +112,11 @@ try {
   await gm.evaluate(() => canvas.pczm.setSelection())
   let before = await zoneIds(gm)
   await dragThrough(gm, [xy([600, 500]), xy([800, 650]), xy([1000, 800])])
-  await nameBox(gm, 'Pond').catch(() => {})
   const pond0 = await newZone(gm, before)
   const pondId = pond0?.id
   const e2 = onEllipse(pond0)
-  p.check(e2.ok && near([e2.box.x, e2.box.y], [600, 500]) && near([e2.box.w, e2.box.h], [400, 300]) && pond0?.name === 'Pond',
-    'with Ellipse on, a drag draws an ellipse filling the box dragged: a zone saved with ellipse true and 64 points on it, named', { ...e2, name: pond0?.name })
+  p.check(e2.ok && near([e2.box.x, e2.box.y], [600, 500]) && near([e2.box.w, e2.box.h], [400, 300]),
+    'with Ellipse on, a drag draws an ellipse filling the box dragged: a zone saved with ellipse true and 64 points on it', e2)
   await gm.evaluate(async () => { await canvas.pczm.undo() })
   await gm.waitForTimeout(scaled(600))
   const undone = pondId ? await savedObj(gm, pondId) : 'none'
@@ -133,6 +126,7 @@ try {
   p.check(undone === null && onEllipse(redone).ok, 'one undo takes the ellipse away, and redo puts it back', { undone: undone && (undone.id ?? undone), redone: onEllipse(redone) })
 
   // E3: drawn round, picked round, its name in the middle.
+  await gm.evaluate(async ({ api, id }) => { await eval(api).update({ id, name: 'Pond' }) }, { api: API, id: pondId }).catch(() => {})
   await gm.evaluate(() => canvas.pczm.setSelection())
   await gm.waitForTimeout(scaled(400))
   const r3 = await roundness(gm, redone)
@@ -160,7 +154,6 @@ try {
   await gm.keyboard.down('Shift')
   await dragThrough(gm, [xy([1500, 500]), xy([1600, 540]), xy([1740, 580])])
   await gm.keyboard.up('Shift')
-  await nameBox(gm, '').catch(() => {})
   const circle = await newZone(gm, before)
   const e5 = onEllipse(circle)
   p.check(e5.ok && near([e5.box.x, e5.box.y], [1500, 500]) && near([e5.box.w, e5.box.h], [240, 240]),

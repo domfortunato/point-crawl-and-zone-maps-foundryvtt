@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 // dev:corners: a zone drawn corner by corner. With the zone tool, a click on empty map places the
 // first corner and each click the next, with a preview to the pointer; a double-click, Enter or a click
-// on the first corner finishes (3 corners at least; the zone's name is then asked, and left empty here),
-// even a double-click whose second press slips a few pixels, and an API edit made while that press is
-// held goes on once it is let go; Backspace takes back a corner; Escape cancels.
+// on the first corner finishes (3 corners at least), even a double-click whose second press slips a few
+// pixels, and an API edit made while that press is held goes on once it is let go; a double-click on the
+// first corner finishes too, and its second press takes no corner off the new zone; Backspace takes back a
+// corner; Escape cancels.
 // A drag still draws a rectangle, and an existing zone's corners are edited as before.
 import { clickAt, dragThrough, moduleWarnings, probe, probeScene, reload, scaled, screenAt, sweep, tool, until, viewScene } from './lib.mjs'
 
@@ -20,13 +21,6 @@ const newZone = async (page, before) => {
 }
 const previewCount = (page) => page.evaluate(() => canvas.pczm.preview?.children?.length ?? 0)
 const clicks = async (page, points) => { for (const pt of points) await clickAt(page, pt) }
-/** Finishing a zone asks for its name: type it (empty leaves the zone unnamed), then Enter. */
-const nameBox = async (page, name = '') => {
-  await page.waitForSelector('textarea.pczm-text-content', { timeout: scaled(10000) })
-  await page.fill('textarea.pczm-text-content', name)
-  await page.keyboard.press('Enter')
-  await page.waitForTimeout(scaled(800))
-}
 
 try {
   const gm = await p.gmPage()
@@ -52,7 +46,6 @@ try {
   await gm.waitForTimeout(scaled(200))
   await p.shot(gm, 'drafting')
   await clickAt(gm, { x: trapezoid[3][0], y: trapezoid[3][1] }, { clicks: 2 })
-  await nameBox(gm).catch(() => {})
   const trap = await newZone(gm, n)
   p.check(drafting > 0, 'after two clicks the tool shows a preview', drafting)
   p.check(!!trap && JSON.stringify(round(trap.points)) === JSON.stringify(trapezoid) && trap.pattern === (pattern ?? trap.pattern),
@@ -65,7 +58,6 @@ try {
   await gm.evaluate(() => canvas.pczm.setSelection())
   await clicks(gm, [{ x: 2000, y: 500 }, { x: 2400, y: 500 }, { x: 2200, y: 800 }])
   await gm.keyboard.press('Enter')
-  await nameBox(gm).catch(() => {})
   const tri = await newZone(gm, n)
   p.check(!!tri && tri.points.length === 3, 'three clicks and Enter draw a triangle', tri && round(tri.points))
 
@@ -73,9 +65,19 @@ try {
   n = (await zones(gm)).length
   await gm.evaluate(() => canvas.pczm.setSelection())
   await clicks(gm, [{ x: 700, y: 1300 }, { x: 1100, y: 1300 }, { x: 900, y: 1600 }, { x: 702, y: 1302 }])
-  await nameBox(gm).catch(() => {})
   const closed = await newZone(gm, n)
   p.check(!!closed && closed.points.length === 3, 'a click on the first corner closes the shape', closed && round(closed.points))
+
+  // So does a double-click on it: the second press lands on the new zone's corner, and leaves it.
+  n = (await zones(gm)).length
+  await gm.evaluate(() => canvas.pczm.setSelection())
+  const four = [[1200, 1300], [1500, 1300], [1500, 1700], [1200, 1700]]
+  await clicks(gm, four.map(([x, y]) => ({ x, y })))
+  await clickAt(gm, { x: 1201, y: 1301 }, { clicks: 2 })
+  await gm.waitForTimeout(scaled(600))
+  const twice = await newZone(gm, n)
+  p.check(!!twice && JSON.stringify(round(twice.points)) === JSON.stringify(four) && (await zones(gm)).length === n + 1,
+    'a double-click on the first corner closes the shape too, with all its corners kept', twice && round(twice.points))
 
   // Escape cancels.
   n = (await zones(gm)).length
@@ -92,7 +94,6 @@ try {
   await gm.keyboard.press('Backspace')
   await gm.waitForTimeout(scaled(200))
   await gm.keyboard.press('Enter')
-  await nameBox(gm).catch(() => {})
   const back = await newZone(gm, n)
   p.check(!!back && back.points.length === 3 && !round(back.points).some(([x, y]) => x === 2300 && y === 1900), 'Backspace takes back the last corner', back && round(back.points))
 
@@ -100,7 +101,6 @@ try {
   n = (await zones(gm)).length
   await gm.evaluate(() => canvas.pczm.setSelection())
   await dragThrough(gm, [{ x: 2500, y: 400 }, { x: 2700, y: 600 }, { x: 2900, y: 800 }])
-  await nameBox(gm).catch(() => {})
   const rect = await newZone(gm, n)
   const isRect = !!rect && rect.points.length === 4 && new Set(rect.points.map(pt => Math.round(pt[0]))).size === 2 && new Set(rect.points.map(pt => Math.round(pt[1]))).size === 2
   p.check(isRect, 'a drag still draws a rectangle', rect && round(rect.points))
@@ -165,7 +165,6 @@ try {
     return canvas.pczm.interactionData?.isDragging === true
   })
   await gm.mouse.up()
-  await nameBox(gm).catch(() => {})
   const slipped = await newZone(gm, n)
   const slipEdit = await until(gm, () => window.__pczmSlipEdit !== 'waiting' && window.__pczmSlipEdit, null, { timeout: 8000 }).catch(() => 'waiting')
   p.check(!!slipped && JSON.stringify(round(slipped.points)) === JSON.stringify(square),

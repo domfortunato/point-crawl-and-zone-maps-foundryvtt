@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // dev:zones: zone maps, as in "Using Zones instead of Battlemaps": loosely drawn regions, each with a
 // name and short tags the GM adds and removes during play.
-// - The Zone tool (Z) draws as the area tool does, a dragged rectangle or corner by corner; finishing a
-//   shape asks for the zone's name. A zone is saved as type "zone" with its points, name and tags. A
-//   drag only a few pixels high (a wobble) makes no zone and asks nothing.
+// - The Zone tool (Z) draws as the area tool does, a dragged rectangle or corner by corner; a finished
+//   shape goes on the map unnamed, and a right-click names it, with the Zone tool still picked. A zone is
+//   saved as type "zone" with its points, name and tags. A drag only a few pixels high (a wobble) makes no zone.
 // - The name is drawn inside the zone (inside an L-shaped one too), the tags under it.
 // - The right-click menu renames a zone and adds and removes tags, each one undo step. A name typed
 //   without Enter is kept when the pointer leaves the menu and it closes. A tag the zone has already
@@ -28,13 +28,6 @@ const newZone = (page, before) => until(page, (n) => {
   const z = (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).filter(o => o.type === 'zone')
   return z.length > n ? z[z.length - 1] : null
 }, before, { timeout: 10000 }).catch(() => null)
-/** Type a zone's name into the box finishing a shape opens. */
-const nameBox = async (page, name) => {
-  await page.waitForSelector('textarea.pczm-text-content', { timeout: scaled(10000) })
-  await page.fill('textarea.pczm-text-content', name)
-  await page.keyboard.press('Enter')
-  await page.waitForTimeout(scaled(800))
-}
 /** What a zone draws, on this client: its name and tags text, whether they are inside it, their alpha. */
 const drawn = (page, id) => page.evaluate((id) => {
   const z = canvas.pczm.objects.find(o => o.id === id)
@@ -68,6 +61,13 @@ const menuEnter = async (page, name, text) => {
   await input.fill(text)
   await input.press('Enter')
   await page.waitForTimeout(scaled(700))
+}
+/** Name the zone at a point from its right-click menu, with the tool in use, and leave the menu. */
+const nameFromMenu = async (page, pt, name) => {
+  await clickAt(page, pt, { button: 'right' })
+  await menuEnter(page, 'zoneName', name)
+  await page.mouse.move(5, 5, { steps: 4 })
+  await page.waitForTimeout(scaled(300))
 }
 const screenOf = async (page, pt) => {
   await page.evaluate((pt) => canvas.pan({ x: pt.x, y: pt.y, scale: 1 }), pt)
@@ -114,24 +114,29 @@ try {
   if (!control) throw new Error('there is no Zone tool')
   await tool(gm, 'drawZone')
 
-  // 2. A dragged zone and one drawn corner by corner, each named as it is finished.
+  // 2. A dragged zone and one drawn corner by corner, each named from its right-click menu, in the Zone tool.
   let n = (await zones(gm)).length
   await dragThrough(gm, [{ x: 300, y: 300 }, { x: 700, y: 550 }, { x: 1100, y: 800 }])
-  await nameBox(gm, 'Market Square')
   const market = await newZone(gm, n)
   const isRect = !!market && market.points.length === 4 && new Set(market.points.map(pt => Math.round(pt[0]))).size === 2
-  p.check(isRect && market.name === 'Market Square' && market.pattern === 'solid',
-    'a dragged zone is saved as a "zone" rectangle with its name, solid by default', market && { points: round(market.points), name: market.name, pattern: market.pattern })
+  p.check(isRect && market.name === '' && market.pattern === 'solid',
+    'a dragged zone is saved as a "zone" rectangle, unnamed, solid by default', market && { points: round(market.points), name: market.name, pattern: market.pattern })
+  await nameFromMenu(gm, { x: 700, y: 650 }, 'Market Square')
+  const marketName = (await saved(gm, market?.id))?.name
 
   n = (await zones(gm)).length
   const pentagon = [[1400, 300], [2300, 300], [2400, 600], [1900, 850], [1400, 700]]
   await gm.evaluate(() => canvas.pczm.setSelection())
   for (const [x, y] of pentagon.slice(0, 4)) await clickAt(gm, { x, y })
   await clickAt(gm, { x: pentagon[4][0], y: pentagon[4][1] }, { clicks: 2 })
-  await nameBox(gm, 'The Alley')
   const alley = await newZone(gm, n)
-  p.check(!!alley && JSON.stringify(round(alley.points)) === JSON.stringify(pentagon) && alley.name === 'The Alley',
-    'a zone drawn corner by corner is saved with exactly those corners and its name', alley && { points: round(alley.points), name: alley.name })
+  p.check(!!alley && JSON.stringify(round(alley.points)) === JSON.stringify(pentagon) && alley.name === '',
+    'a zone drawn corner by corner is saved with exactly those corners, unnamed', alley && { points: round(alley.points), name: alley.name })
+  await nameFromMenu(gm, { x: 1800, y: 650 }, 'The Alley')
+  const alleyName = (await saved(gm, alley?.id))?.name
+  const toolAfter = await gm.evaluate(() => game.activeTool)
+  p.check(marketName === 'Market Square' && alleyName === 'The Alley' && toolAfter === 'drawZone',
+    'a right-click on each, with the Zone tool still picked, names it', { marketName, alleyName, toolAfter })
   const undoSteps = await gm.evaluate(() => canvas.pczm.undoHistory?.length ?? null)
 
   // 3. The name is drawn inside the zone, an L-shaped one included.
@@ -380,17 +385,14 @@ try {
   p.check(JSON.stringify(refused.tags) === JSON.stringify(['muddy']) && refused.field === 'MUDDY' && refused.warnings.length === 1,
     'a tag the zone has already is refused with a warning, its text left in the field', refused)
 
-  // 13. A drag only a few pixels high makes no zone, and asks for no name.
+  // 13. A drag only a few pixels high makes no zone.
   await tool(gm, 'drawZone')
   await gm.evaluate(() => canvas.pczm.setSelection())
   const zonesBefore = (await zones(gm)).length
   await dragThrough(gm, [{ x: 300, y: 1960 }, { x: 500, y: 1962 }, { x: 700, y: 1963 }])
   await gm.waitForTimeout(scaled(1000))
-  const thinBox = (await gm.locator('textarea.pczm-text-content').count()) > 0
-  if (thinBox) await gm.keyboard.press('Escape')
-  await gm.waitForTimeout(scaled(500))
   const zonesAfter = (await zones(gm)).length
-  p.check(!thinBox && zonesAfter === zonesBefore, 'a drag only a few pixels high makes no zone and asks for no name', { thinBox, zonesBefore, zonesAfter })
+  p.check(zonesAfter === zonesBefore, 'a drag only a few pixels high makes no zone', { zonesBefore, zonesAfter })
   await tool(gm, 'selectObject')
 
   p.check(moduleWarnings(p.warnings).length === 0, 'no deprecation warning from this module in the whole probe', moduleWarnings(p.warnings))

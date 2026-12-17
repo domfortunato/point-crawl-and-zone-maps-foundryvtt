@@ -3,7 +3,7 @@
 // - Hovering one of the eight tools, or Keep links, on the left bar shows Foundry's tool card: its name with the
 //   key that picks it now (a changed key shows), and its main actions. The floating palette shows the same cards.
 //   With Foundry's Show Toolclips off, both show the plain name. A player's select card leaves out R and H.
-// - The box a zone is named in says what its right-click menu has and how its name is moved; the menu has them.
+// - The zone tool's card says that a zone's name and tags are in its right-click menu; a zone just drawn has them there.
 // - The right-click menu's tooltips name a key only while the tool in use acts on it: R, H, ] and [ with the
 //   select tool, ] and [ with the text tool, none with the symbol tool.
 // - Keep links on: moving a symbol takes its line and its label along. Off: a moved symbol leaves its line, a
@@ -53,7 +53,7 @@ const menuTips = async (page, point) => {
     return {
       hide: tip(m.querySelector('[data-option="left"]')), reveal: tip(m.querySelector('[data-option="right"]')),
       size: tip(m.querySelector('input[name="size"]')), scale: tip(m.querySelector('input[name="scale"]')),
-      tags: !!m.querySelector('input[name="zoneTag"]'), color: m.querySelectorAll('[data-action="selectColor"]').length, pattern: m.querySelectorAll('[data-action="selectLook"]').length
+      name: !!m.querySelector('input[name="zoneName"]'), tags: !!m.querySelector('input[name="zoneTag"]'), color: m.querySelectorAll('[data-action="selectColor"]').length, pattern: m.querySelectorAll('[data-action="selectLook"]').length
     }
   })
   if (tips) { await page.keyboard.press('Escape'); await page.waitForTimeout(scaled(400)) }
@@ -117,28 +117,16 @@ try {
   const name = await gm.evaluate(() => game.i18n.localize('pczm.tools.drawText'))
   p.check(plainPalette.heading === null && plainPalette.text === name && plainBar.heading === null && plainBar.text === name, "with Foundry's Show Toolclips off, both show the tool's plain name", { palette: plainPalette.text, bar: plainBar.text })
 
-  // I4: the zone's box, and the menu it tells of.
+  // I4: a new zone, and the menu the tool's card tells of.
+  const told = cards.drawZone.items.find(i => /right-click/i.test(i)) ?? null
   await tool(gm, 'drawZone')
   await dragThrough(gm, [{ x: 1400, y: 300 }, { x: 1700, y: 500 }, { x: 2000, y: 700 }])
-  await gm.waitForSelector(TEXT, { timeout: scaled(10000) })
-  await gm.waitForTimeout(scaled(300))
-  const line = await gm.evaluate((TEXT) => {
-    const form = document.querySelector(TEXT).closest('form'), hint = form.querySelector('.hint'), app = form.closest('.application')
-    if (!hint) return null
-    const width = app.offsetWidth
-    hint.style.display = 'none'
-    const without = app.offsetWidth
-    hint.style.display = ''
-    return { text: hint.textContent.trim(), width, without }
-  }, TEXT)
-  await gm.fill(TEXT, 'Yard')
-  await p.shot(gm, 'zone-box')
-  await gm.keyboard.press('Enter')
   await gm.waitForTimeout(scaled(900))
+  if (await gm.locator(TEXT).count()) await gm.locator(TEXT).press('Escape')
   await tool(gm, 'selectObject')
   const zoneMenu = await menuTips(gm, { x: 1500, y: 400 })
-  p.check(['right-click', 'tags', 'color', 'pattern', '(A)'].every(w => line?.text.toLowerCase().includes(w.toLowerCase())) && !raw(line.text) && Math.abs(line.width - line.without) <= 1 && zoneMenu?.tags && zoneMenu.color > 1 && zoneMenu.pattern > 1,
-    "a zone's box says its right-click menu has tags, color and pattern, which it has, and that the adjust tool moves its name, in the box's own width", { line, zoneMenu })
+  p.check(/name/i.test(told ?? '') && /tags/i.test(told ?? '') && zoneMenu?.name && zoneMenu.tags && zoneMenu.color > 1 && zoneMenu.pattern > 1,
+    "the zone tool's card says that a right-click on the zone names and tags it, and a new zone's menu has both, with its color and pattern", { told, zoneMenu })
   p.check(zoneMenu?.scale?.includes(']') && zoneMenu.scale.includes('[') && zoneMenu.hide?.endsWith('(H)') && zoneMenu.reveal?.endsWith('(R)'), "a zone's menu names the keys for its size, hiding and revealing", zoneMenu)
 
   // I5: the menu's keys, tool by tool.

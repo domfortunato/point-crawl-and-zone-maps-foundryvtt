@@ -87,13 +87,6 @@ const closeMenu = async (page) => {
 const slider = (page) => page.locator('.pczm-menu input[type="range"][name="opacity"]')
 const savedField = (page, id, field, value) => until(page, ({ id, field, value }) =>
   (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).find(o => o.id === id)?.[field] === value, { id, field, value }, { timeout: 10000 })
-/** Finishing a zone asks for its name: type it (empty leaves the zone unnamed), then Enter. */
-const nameBox = async (page, name = '') => {
-  await page.waitForSelector('textarea.pczm-text-content', { timeout: scaled(10000) })
-  await page.fill('textarea.pczm-text-content', name)
-  await page.keyboard.press('Enter')
-  await page.waitForTimeout(scaled(800))
-}
 
 try {
   const gm = await p.gmPage()
@@ -113,7 +106,6 @@ try {
   await gm.waitForTimeout(scaled(300))
   await button.click()
   await dragThrough(gm, [{ x: 600, y: 500 }, { x: 900, y: 700 }, { x: 1100, y: 900 }])
-  await nameBox(gm).catch(() => {})
   const drawnId = await until(gm, () => (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).find(o => o.type === 'zone')?.id)
   p.check((await saved(gm, drawnId))?.pattern === 'solid', 'a zone drawn after picking Solid is saved with pattern "solid"', await saved(gm, drawnId))
   await tool(gm, 'selectObject')

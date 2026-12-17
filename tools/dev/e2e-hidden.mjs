@@ -7,20 +7,10 @@
 //
 // It checks only what is drawn. The hidden objects' data is still in the Scene's flag, which every
 // client can read: whether it must not be is an open design question, not asserted here.
-import { PROBE_TAG, at, clickAt, dragThrough, probe, probeScene, scaled, sweep, tool, until, viewScene, writeLabel } from './lib.mjs'
+import { PROBE_TAG, at, clickAt, dragThrough, probe, probeScene, sweep, tool, until, viewScene, writeLabel } from './lib.mjs'
 
 const PLAYER = `${PROBE_TAG} Player`
 const p = probe('dev:hidden', { watchdogMs: 300000 })
-/**
- * Finishing a zone asks for its name: type it (empty leaves the zone unnamed), then Enter. Answered at
- * once: the zone is made, revealed or not, only when the box is.
- */
-const nameBox = async (page, name = '') => {
-  await page.waitForSelector('textarea.pczm-text-content', { timeout: scaled(10000) })
-  await page.fill('textarea.pczm-text-content', name)
-  await page.keyboard.press('Enter')
-  await page.waitForTimeout(scaled(800))
-}
 
 /** On a page: per type, how many objects there are and how many are drawn. */
 const shown = (page) => page.evaluate(() => {
@@ -53,7 +43,6 @@ try {
   await writeLabel(gm, await at(gm, 0.25, 0.45), 'Shown Label')
   await tool(gm, 'drawZone')
   await dragThrough(gm, [await at(gm, 0.15, 0.6), await at(gm, 0.25, 0.7), await at(gm, 0.35, 0.85)])
-  await nameBox(gm).catch(() => {})
 
   await gm.locator('#scene-controls [data-tool="newObjectsRevealed"]').first().click()
   await gm.waitForTimeout(400)
@@ -64,7 +53,6 @@ try {
   await writeLabel(gm, await at(gm, 0.65, 0.45), 'Secret Label')
   await tool(gm, 'drawZone')
   await dragThrough(gm, [await at(gm, 0.55, 0.6), await at(gm, 0.65, 0.7), await at(gm, 0.75, 0.85)])
-  await nameBox(gm).catch(() => {})
   await gm.locator('#scene-controls [data-tool="newObjectsRevealed"]').first().click()
   await gm.waitForTimeout(400)
 

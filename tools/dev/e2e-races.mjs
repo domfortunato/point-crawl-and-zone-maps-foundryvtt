@@ -2,7 +2,7 @@
 // dev:races: an edit that lands while the map is not in a state to diff against must never save the
 // map away (review #1 of 2026-12-02, findings 1 and 3).
 // - The same Scene drawn again (a theme, a level, another module's canvas.draw): between the layer's
-//   tear-down and its reload the layer holds no objects. A zone's name box confirmed then, the scene
+//   tear-down and its reload the layer holds no objects. A label's text box confirmed then, the scene
 //   settings saved then, or an API edit then, must not delete the saved objects.
 // - An export with hidden objects asked for draws them as if revealed. A save made while the export is
 //   still running (an edit through the API, another window) must save them still hidden.
@@ -11,7 +11,7 @@
 //   to the Scene), are each taken in by the canvas once answered. But not over a newer save of the
 //   same object made since: the canvas keeps the newer one, as the Scene does. Nor when such a save is
 //   answered during a drag, and so taken in after the drop, which saved the same object again.
-import { dragThrough, moduleWarnings, probe, probeScene, scaled, sweep, tool, until } from './lib.mjs'
+import { clickAt, moduleWarnings, probe, probeScene, scaled, sweep, tool, until } from './lib.mjs'
 
 const p = probe('dev:races', { watchdogMs: 300000 })
 const API = "game.modules.get('point-crawl-and-zone-maps').api"
@@ -42,8 +42,8 @@ try {
   p.check(before.length === 4, 'the map starts with four saved objects', before)
 
   // 1. The same Scene drawn again, held between the layer's tear-down and its reload.
-  await tool(gm, 'drawZone')
-  await dragThrough(gm, [{ x: 1300, y: 900 }, { x: 1600, y: 1100 }, { x: 1900, y: 1300 }])
+  await tool(gm, 'drawText')
+  await clickAt(gm, { x: 1600, y: 1100 })
   await gm.waitForSelector('textarea.pczm-text-content', { timeout: scaled(10000) })
   await gm.fill('textarea.pczm-text-content', 'Mid-redraw')
   const held = await gm.evaluate(() => {
@@ -62,7 +62,7 @@ try {
   const inGate = await until(gm, () => window.__gate === true && canvas.pczm.objects.length === 0, null, { timeout: 20000 })
   p.check(held && inGate, 'the redraw is held after the tear-down (the layer holds no objects)', inGate)
 
-  // The zone's name confirmed now, the scene settings saved now, an API edit now.
+  // The label's text confirmed now, the scene settings saved now, an API edit now.
   await gm.keyboard.press('Enter')
   await gm.waitForTimeout(scaled(800))
   await gm.evaluate(async () => { await canvas.pczm.dataChanged().catch(() => {}) })

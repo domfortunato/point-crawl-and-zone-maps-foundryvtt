@@ -6,7 +6,7 @@
 //   outer border only), with an area's pattern, opacity and color and a zone's name and tags. No points.
 // - The zone tool has a Grid toggle (disabled on a gridless Scene, where it says why on hover
 //   and to a screen reader, and shows off though left on elsewhere), an Outline toggle and an Eraser. With Grid on, a drag paints the cells it crosses: into the selected grid object of the tool's
-//   kind, or a new one (the zone tool asks its name); Alt or the Eraser erases (Alt as the pointer event
+//   kind, or a new one; Alt or the Eraser erases (Alt as the pointer event
 //   has it, not Foundry's key state), and erasing the last cell deletes it. A click on another grid object of the kind selects it; a click elsewhere paints one cell.
 //   Escape lets the target go, so the next stroke starts a new one. Each stroke is one undo step.
 // - The outline: "outer" leaves the edges between painted cells undrawn; "cells" draws them. The bar's
@@ -40,12 +40,6 @@ const count = async (page, type) => (await gridObjs(page)).filter(o => o.type ==
 /** A cell's centre on a square grid of SIZE. */
 const c = (i, j) => ({ x: j * SIZE + SIZE / 2, y: i * SIZE + SIZE / 2 })
 const key = (cells) => JSON.stringify(cells ?? null)
-const nameBox = async (page, name) => {
-  await page.waitForSelector('textarea.pczm-text-content', { timeout: scaled(10000) })
-  await page.fill('textarea.pczm-text-content', name)
-  await page.keyboard.press('Enter')
-  await page.waitForTimeout(scaled(800))
-}
 const optionsButton = (page, action) => page.locator(`#pczm-tool-options [data-action="${action}"]`).first()
 const buttonState = (page, action) => page.evaluate((action) => {
   const el = document.querySelector(`#pczm-tool-options [data-action="${action}"]`)
@@ -197,11 +191,10 @@ try {
   await gridMode(gm, true)
   const before = await count(gm, 'gridZone')
   await dragThrough(gm, [c(2, 2), c(2, 3), c(2, 4), c(2, 5)])
-  await nameBox(gm, 'Hall').catch(() => {})
   const hall = await newest(gm, 'gridZone', before)
   p.check(hall && key(hall.cells) === key([[2, 2], [2, 3], [2, 4], [2, 5]]) && hall.grid?.type === 1 && hall.grid?.size === SIZE &&
-    hall.name === 'Hall' && hall.outline === null && !('points' in hall),
-    'a drag with Grid on paints a named zone of exactly the cells it crossed, with its grid and no points', hall)
+    hall.outline === null && !('points' in hall),
+    'a drag with Grid on paints a zone of exactly the cells it crossed, with its grid and no points', hall)
   const hallId = hall?.id
   await gm.evaluate(async () => { await canvas.pczm.undo() })
   await gm.waitForTimeout(scaled(500))
@@ -210,6 +203,7 @@ try {
   await gm.waitForTimeout(scaled(500))
   const redone = await savedObj(gm, hallId)
   p.check(hallId && !undone && key(redone?.cells) === key(hall?.cells), 'one undo takes the painted zone back, and redo paints it again', { undone: !!undone, redone: redone?.cells })
+  await gm.evaluate(async ({ api, id }) => { await eval(api).update({ id, name: 'Hall' }) }, { api: API, id: hallId }).catch(() => {})
 
   await tool(gm, 'drawZone')
   await gridMode(gm, true)
@@ -231,9 +225,8 @@ try {
   const afterEscape = await selection(gm)
   const zonesNow = await count(gm, 'gridZone')
   await dragThrough(gm, [c(10, 10), c(10, 11), c(10, 12)])
-  await nameBox(gm, 'Yard').catch(() => {})
   const yard = await newest(gm, 'gridZone', zonesNow)
-  p.check(afterEscape.length === 0 && yard?.cells?.length === 3 && yard.name === 'Yard', 'Escape lets the zone go, and the next stroke paints a new one', { afterEscape, yard })
+  p.check(afterEscape.length === 0 && yard?.cells?.length === 3, 'Escape lets the zone go, and the next stroke paints a new one', { afterEscape, yard })
 
   // G5: erasing.
   await select(gm, hallId)
@@ -266,13 +259,12 @@ try {
   }
   p.check(paintedStale, 'a click paints though Foundry still has Alt down: the click itself says whether to erase', { cells: staleAlt?.cells })
 
-  // G4: the outline. The zones painted here are left unnamed: a name would be drawn on the edge read.
+  // G4: the outline.
   await tool(gm, 'drawZone')
   await gridMode(gm, true)
   await gm.evaluate(() => { canvas.pczm.tools.drawZone.activePattern = 'barrier'; canvas.pczm.setSelection() })
   const wallsBefore = await count(gm, 'gridZone')
   await dragThrough(gm, [c(2, 20), c(2, 21)])
-  await nameBox(gm, '').catch(() => {})
   const wall = await newest(gm, 'gridZone', wallsBefore)
   const mid = { x: 21 * SIZE - 3, y: 2 * SIZE + 30, w: 6, h: 40 }
   const outer = { x: 20 * SIZE - 3, y: 2 * SIZE + 30, w: 6, h: 40 }
@@ -295,7 +287,6 @@ try {
   await gm.evaluate(() => canvas.pczm.setSelection())
   const wallsNow = await count(gm, 'gridZone')
   await dragThrough(gm, [c(5, 20), c(5, 21)])
-  await nameBox(gm, '').catch(() => {})
   const second = await newest(gm, 'gridZone', wallsNow)
   p.check(unswitched === null && second?.outline === 'cells', 'the outline change is one undo step, and the toggle sets the outline of zones painted next', { unswitched, second: second?.outline })
 
@@ -307,7 +298,6 @@ try {
   await gm.keyboard.down('Shift')
   await dragThrough(gm, [c(5, 24), c(6, 26), c(7, 27)])
   await gm.keyboard.up('Shift')
-  await nameBox(gm, '').catch(() => {})
   const box = await newest(gm, 'gridZone', boxBefore)
   const boxCells = []
   for (let i = 5; i <= 7; i++) for (let j = 24; j <= 27; j++) boxCells.push([i, j])
@@ -486,7 +476,6 @@ try {
   await gm.evaluate(() => canvas.pczm.setSelection())
   const hexStart = await gm.evaluate(() => { const g = canvas.grid; return [g.getCenterPoint({ i: 4, j: 4 }), g.getCenterPoint({ i: 4, j: 7 }), g.getCenterPoint({ i: 6, j: 9 })] })
   await dragThrough(gm, hexStart)
-  await nameBox(gm, '').catch(() => {})
   const hexArea = await newest(gm, 'gridZone', 0)
   const connected = await gm.evaluate((cells) => {
     if (!cells?.length) return false

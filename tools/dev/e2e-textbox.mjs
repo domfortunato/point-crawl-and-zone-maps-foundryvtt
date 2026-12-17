@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// dev:textbox: the box a label is written in, and the one a zone is named in, with the text's look.
+// dev:textbox: the box a label is written in, with the text's look; a new zone opens none.
 // - The text tool's box has the font (a dropdown), the size (0.5 to 12), bold and italic, plain the first
 //   time. The text being written is shown in them. Enter makes the label with them, as one undo step;
 //   Shift+Enter is a new line. A line under them says that a right-click on the text has more, and names what
@@ -8,8 +8,9 @@
 //   nothing. A label written on a symbol sits clear of it at its own font and size.
 // - A double-click on a label opens the box with that label's look; changing text and look is one undo step
 //   (none when nothing changed), and does not change what the next new label starts with.
-// - A new zone's box has the font and the size of its name, and no bold or italic; zones remember their own
-//   last look. A grid zone's is the same. Closing the box keeps the zone, unnamed and plain.
+// - A new zone goes straight on the map with no box to answer, however it is drawn (a drag, corner by corner,
+//   an ellipse, cells of the grid): one, unnamed and plain, selected, one undo step, the zone tool still
+//   picked. A right-click names it, tags it and sets its font and name size there; the next zone is plain again.
 import { clickAt, dragThrough, moduleWarnings, probe, probeScene, reload, scaled, sweep, tool, until, viewScene } from './lib.mjs'
 
 const p = probe('dev:textbox', { watchdogMs: 480000 })
@@ -176,44 +177,60 @@ try {
   await escape(gm)
   p.check(e5 === e4 && is(b5, 'VT323', 4, false, false), 'Enter with nothing changed is no edit, and editing a label leaves the next new one starting as the last new one', { edits: e5 - e4, next: b5 })
 
-  // T6: the zone's box.
+  // T6: a new zone goes straight on the map, however it is drawn.
+  const option = (name) => gm.locator(`#pczm-tool-options [data-action="${name}"]`).first().click()
+  /** What drawing a zone comes to: whether a box opened (closed here), and what it put on the map. */
+  const drawn = async (draw) => {
+    known = await idsOf(gm)
+    await gm.evaluate(() => canvas.pczm.setSelection())
+    const was = await edits(gm)
+    await draw()
+    await gm.waitForTimeout(scaled(900))
+    const opened = await box(gm) !== null
+    const shown = await gm.evaluate(() => ({ selection: canvas.pczm.selection.map(o => o.id), tool: game.activeTool }))
+    if (opened) await escape(gm)
+    const made = await fresh(gm, known), z = made[0]
+    return { opened, made: made.length, type: z?.type, look: z && [z.name, z.tags?.length ?? 0, z.font, z.nameSize], edits: await edits(gm) - was, selected: !!z && shown.selection.join() === z.id, tool: shown.tool, id: z?.id }
+  }
+  const straight = (d, type) => !d.opened && d.made === 1 && d.type === type && JSON.stringify(d.look) === '["",0,null,null]' && d.edits === 1 && d.selected && d.tool === 'drawZone'
   await tool(gm, 'drawZone')
-  known = await idsOf(gm)
-  await dragThrough(gm, [{ x: 300, y: 1000 }, { x: 600, y: 1200 }, { x: 900, y: 1400 }])
-  await waitBox(gm)
-  const z0 = await box(gm)
-  await setLook(gm, { text: 'Hall', font: 'IM Fell English', size: 2 })
-  await p.shot(gm, 'zone-box')
-  const e6 = await edits(gm)
-  await enter(gm)
-  const [hall] = await fresh(gm, known)
-  const e7 = await edits(gm)
-  p.check(is(z0, '', 1, null, null) && hall?.name === 'Hall' && hall.font === 'IM Fell English' && hall.nameSize === 2 && e7 === e6 + 1,
-    "a new zone's box has the font and size of its name, plain at first whatever the labels have, and no bold or italic; Enter makes the zone with them, as one edit",
-    { box: z0, hall: hall && [hall.name, hall.font, hall.nameSize], edits: e7 - e6 })
+  const rectangle = await drawn(() => dragThrough(gm, [{ x: 300, y: 1000 }, { x: 600, y: 1200 }, { x: 900, y: 1400 }]))
+  await p.shot(gm, 'new-zone')
+  const corners = await drawn(async () => {
+    for (const pt of [{ x: 1000, y: 1000 }, { x: 1400, y: 1000 }, { x: 1200, y: 1400 }]) await clickAt(gm, pt)
+    await gm.keyboard.press('Enter')
+  })
+  await option('toggle-ellipse')
+  const ellipse = await drawn(() => dragThrough(gm, [{ x: 1500, y: 1000 }, { x: 1700, y: 1200 }, { x: 1900, y: 1400 }]))
+  await option('toggle-ellipse')
+  await option('toggle-grid')
+  const cells = await drawn(() => dragThrough(gm, [{ x: 2150, y: 1050 }, { x: 2250, y: 1050 }, { x: 2350, y: 1050 }]))
+  await option('toggle-grid')
+  p.check(straight(rectangle, 'zone') && straight(corners, 'zone') && straight(ellipse, 'zone') && straight(cells, 'gridZone'),
+    'a zone goes straight on the map, with no box to answer, as a rectangle, corner by corner, an ellipse or cells: one, unnamed and plain, selected, one undo step, the zone tool still picked',
+    { rectangle, corners, ellipse, cells })
 
-  // T7: the next zone starts with them; closed, it is kept unnamed and plain. A grid zone.
-  known = await idsOf(gm)
-  await gm.evaluate(() => canvas.pczm.setSelection())
-  await dragThrough(gm, [{ x: 1100, y: 1000 }, { x: 1300, y: 1200 }, { x: 1500, y: 1400 }])
-  await waitBox(gm)
-  const z1 = await box(gm)
-  await escape(gm)
-  const [plain] = await fresh(gm, known)
-  p.check(z1?.font === 'IM Fell English' && z1.size === 2 && plain?.type === 'zone' && plain.name === '' && plain.font === null && plain.nameSize === null,
-    "the next zone's box starts with the last zone's look; closed, the zone is kept, unnamed and plain", { box: z1, plain: plain && [plain.type, plain.name, plain.font, plain.nameSize] })
-  known = await idsOf(gm)
-  await gm.evaluate(() => canvas.pczm.setSelection())
-  await gm.locator('#pczm-tool-options [data-action="toggle-grid"]').first().click()
-  await dragThrough(gm, [{ x: 1850, y: 1050 }, { x: 1950, y: 1050 }, { x: 2050, y: 1050 }])
-  await waitBox(gm)
-  const z2 = await box(gm)
-  await setLook(gm, { text: 'Cells', size: 1.5 })
-  await enter(gm)
-  const [cells] = await fresh(gm, known)
-  await gm.locator('#pczm-tool-options [data-action="toggle-grid"]').first().click()
-  p.check(z2?.font === 'IM Fell English' && z2.size === 2 && cells?.type === 'gridZone' && cells.name === 'Cells' && cells.font === 'IM Fell English' && cells.nameSize === 1.5,
-    "a grid zone's box has them too, and makes the zone with them", { box: z2, cells: cells && [cells.type, cells.name, cells.font, cells.nameSize] })
+  // T7: named and tagged from its right-click menu, in the zone tool; the next one is plain again.
+  const e6 = await edits(gm)
+  await clickAt(gm, { x: 600, y: 1300 }, { button: 'right' })
+  const field = (name) => gm.locator(`.pczm-menu [name="${name}"]`).first()
+  await field('zoneName').waitFor({ timeout: scaled(8000) })
+  for (const [name, text] of [['zoneName', 'Hall'], ['zoneTag', 'dark']]) {
+    await field(name).fill(text)
+    await field(name).press('Enter')
+    await gm.waitForTimeout(scaled(700))
+  }
+  await field('font').selectOption('IM Fell English')
+  await gm.waitForTimeout(scaled(700))
+  await p.shot(gm, 'named-zone')
+  await gm.mouse.move(5, 5, { steps: 4 })
+  await gm.waitForTimeout(scaled(400))
+  const hall = rectangle.id && await savedObj(gm, rectangle.id), e7 = await edits(gm)
+  const still = await gm.evaluate(() => ({ tool: game.activeTool, menu: !!document.querySelector('.pczm-menu') }))
+  const next = await drawn(() => dragThrough(gm, [{ x: 300, y: 1500 }, { x: 600, y: 1600 }, { x: 900, y: 1800 }]))
+  p.check(hall?.name === 'Hall' && hall.tags.join() === 'dark' && hall.font === 'IM Fell English' && e7 === e6 + 3 && still.tool === 'drawZone' && !still.menu && straight(next, 'zone'),
+    'a right-click on the new zone names it, tags it and sets its font, each one undo step, with the zone tool still picked; the next zone is plain again',
+    { hall: hall && [hall.name, hall.tags, hall.font], edits: e7 - e6, still, next })
 
   // T8: plain again after a reload; the labels keep theirs.
   await reload(gm)
