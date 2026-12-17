@@ -3,6 +3,11 @@
 Release notes for Point Crawl and Zone Maps. `npm run release X.Y.Z` reads the `## X.Y.Z` section
 below and publishes it as the release's notes, so write it before releasing.
 
+## Unreleased
+
+- **No box when you draw a zone.** A new zone goes straight on the map, unnamed. Right-click it, with
+  any tool, to give it a name, tags, a font and a size.
+
 ## 1.4.0
 
 - **Right-click in every tool.** Right-click an object with any tool picked and its menu opens, with no

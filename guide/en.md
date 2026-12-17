@@ -27,8 +27,8 @@ Help is also at hand while you work:
 5. Use the **Select** tool (V) to move things. Right-click anything, with any tool, to change it.
 6. Hide what the players have not found yet with **H**, and reveal it with **R** when they do.
 
-For a zone map instead, pick the **Zone** tool (Z), drag a box for each place and name it, then add
-tags to it during play from its right-click menu (see [Zone maps](#zone-maps)).
+For a zone map instead, pick the **Zone** tool (Z) and drag a box for each place. Right-click a zone
+to name it, and to add tags to it during play (see [Zone maps](#zone-maps)).
 
 **Ctrl+Z** takes back your last edit, and the **Scene settings** button (a cog) picks a theme, the
 map's color and its label font.
@@ -70,11 +70,11 @@ carries a few short tags that say what it is like right now ("slippery", "on fir
 the tags change as play goes.
 
 - **Drawing:** pick the **Zone** tool (Z) and drag a box, or click corner by corner and press
-  Enter (see [Shapes and patterns](#shapes-and-patterns)). Foundry asks for the zone's name, with its
-  font and size (the next zone starts with the ones you used last); leave the name empty, or close the
-  box, for a zone with no name: a lake, a forest or any other region. Zones
-  are drawn with a light wash by default; any pattern, color and opacity can be used.
-- **Name and tags:** the name is drawn inside the zone, at the point furthest from its edges, so it
+  Enter (see [Shapes and patterns](#shapes-and-patterns)). Zones are drawn with a light wash by
+  default; any pattern, color and opacity can be used.
+- **Name and tags:** a new zone has neither, which is all a lake, a forest or another plain region
+  needs. Right-click it to give it a name, tags, a font and a size, now or at any time later; you can
+  stay in the zone tool. The name is drawn inside the zone, at the point furthest from its edges, so it
   stays inside an L-shaped or narrow zone; the tags go under it, smaller, and wrap between tags,
   never inside one.
 - **Placing the name:** with the adjust tool (A), drag the handle on a zone's name to put the name
@@ -102,10 +102,10 @@ On a scene with a square or hex grid, zones and lines can be drawn on the grid i
 gridless scene the Grid buttons are greyed out.
 
 - **Painting cells:** with the zone tool (Z), turn on **Grid** (the grid button in the options bar)
-  and drag: every cell the drag crosses is painted. The first stroke makes a new zone (Foundry asks
-  for its name), and while it stays selected the next strokes paint into it. A click paints one cell, and a drag with **Shift** paints a box of cells. A click on another
-  grid zone or area paints into that one instead; **Escape** lets it go, so the next stroke starts a
-  new one.
+  and drag: every cell the drag crosses is painted. The first stroke makes a new zone, and while it
+  stays selected the next strokes paint into it. A click paints one cell, and a drag with **Shift**
+  paints a box of cells. A click on another grid zone or area paints into that one instead;
+  **Escape** lets it go, so the next stroke starts a new one.
 - **Erasing:** hold **Alt** while you drag or click, or turn on the **Eraser** button. Erasing the
   last cell deletes the zone or area.
 - **Outline:** a grid zone or area is outlined along its outer border, or around every cell with
@@ -283,11 +283,11 @@ the zone tool to add or take away a corner.
 ## Fonts for labels and zones
 
 Labels, and zones' names and tags, are drawn in the scene's label font (see
-[Other settings](#other-settings)), and any label or zone can have another. Pick it from the list of
-fonts in the box you write the label or the zone's name in, or right-click a label or zone and pick it
-from the list in the menu. The menu stays open, so you can set the size in the same visit. With several
-labels or zones selected, all of them change together, as one edit for undo; the list says **Several
-fonts** when they differ.
+[Other settings](#other-settings)), and any label or zone can have another. Right-click a label or
+zone and pick it from the list of fonts in the menu; for a label, the box you write it in has the list
+too. The menu stays open, so you can set the size in the same visit. With several labels or zones
+selected, all of them change together, as one edit for undo; the list says **Several fonts** when they
+differ.
 
 A label or zone with a font of its own keeps it when the scene's font or theme changes. **The map's
 font**, first in the list, makes it follow the scene again.
