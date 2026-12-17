@@ -1,17 +1,17 @@
 import type { Vec2 } from "../dto.js";
 import { Cell, CellGeometry, GridSnapshot, MAX_CELLS, cellAt, cellKey, gridFor, sameGrid, snapshotOf } from "../helpers/grid-cells.js";
-import type { GridArea, GridZone } from "../objects/grid-shape.js";
+import { GridArea, GridZone, isGridShape } from "../objects/grid-shape.js";
 import type { DrawAreaTool } from "./draw-area.js";
 
 /** How many cells a stroke's preview draws one by one; past that, its outline only. */
 const PREVIEW_CELLS = 1500;
 
 /**
- * The area and zone tools with their Grid toggle on: a stroke paints the cells of the Scene's grid it
- * crosses, into the grid area or zone selected (of the tool's kind), or into a new one; with Alt held or
- * the Eraser on it erases them, and erasing the last cell deletes the object. A click on another grid
- * object of the tool's kind selects it; a click elsewhere paints (or erases) one cell. A drag with Shift
- * paints a box of cells. Each stroke is one edit; its preview is drawn while it goes, and nothing changes
+ * The zone tool with its Grid toggle on: a stroke paints the cells of the Scene's grid it crosses, into
+ * the grid zone selected (or a grid area, from before zones took over), or into a new zone; with Alt held
+ * or the Eraser on it erases them, and erasing the last cell deletes the object. A click on another grid
+ * zone or area selects it; a click elsewhere paints (or erases) one cell. A drag with Shift paints a box
+ * of cells. Each stroke is one edit; its preview is drawn while it goes, and nothing changes
  * until the drop, so a stroke cut short leaves the map as it was.
  */
 export class GridBrush {
@@ -28,11 +28,10 @@ export class GridBrush {
         return snapshotOf(canvas.grid);
     }
 
-    /** The grid area or zone strokes paint into: the one selected, alone, when it is of the tool's kind. */
+    /** The grid area or zone strokes paint into: the one selected, alone. */
     target(): GridArea | GridZone | undefined {
-        const sel = this.layer.selection;
-        const o: any = sel.length === 1 ? sel[0] : undefined;
-        return o && o.constructor === this.tool.gridClass ? o : undefined;
+        const sel = this.layer.selection, o: any = sel[0];
+        return sel.length === 1 && isGridShape(o) ? o : undefined;
     }
 
     clear() {
@@ -50,9 +49,9 @@ export class GridBrush {
         return this.tool.eraser || !!event?.altKey;
     }
 
-    /** The topmost grid area or zone of the tool's kind under a point. */
+    /** The topmost grid area or zone under a point. */
     _hit(pt: Vec2): GridArea | GridZone | undefined {
-        const list = this.layer.pickable.filter(o => (o.constructor as any) === this.tool.gridClass && o.testSelection(pt));
+        const list = this.layer.pickable.filter(o => isGridShape(o) && o.testSelection(pt));
         return list[list.length - 1] as any;
     }
 

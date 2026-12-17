@@ -17,10 +17,6 @@ export class DrawZoneTool extends DrawAreaTool {
         return zone;
     }
 
-    get gridClass(): typeof GridZone {
-        return GridZone;
-    }
-
     createGridShape(): GridZone {
         return new GridZone();
     }

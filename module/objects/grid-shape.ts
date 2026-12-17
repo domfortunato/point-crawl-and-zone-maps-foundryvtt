@@ -152,6 +152,12 @@ export function withCells<TBase extends AreaClass>(Base: TBase) {
             return o ? [np[0] + o[0], np[1] + o[1]] : np;
         }
 
+        /** Its cells stay where they are until a drag is dropped, while its name moves along: looked up without the drag. */
+        get _nameInside(): boolean {
+            const [x, y] = this.namePlace, [ox, oy] = this._dragOffset ?? [0, 0];
+            return this.testSelection([x - ox, y - oy]);
+        }
+
         /** A grid zone's placed name moved as its cells move, from one cell to another. */
         _shiftName(from: Cell, to: Cell) {
             const np: Vec2 | null = (this as any).namePoint ?? null;

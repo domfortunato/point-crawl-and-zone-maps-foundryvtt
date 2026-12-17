@@ -8,6 +8,8 @@ export interface PointerPress {
     origin: any;
     destination: any;
     isDragging?: boolean;
+    /** Pressed within a double click's time and distance of the last click, whatever it becomes. */
+    second?: boolean;
     timer?: any;
 }
 
@@ -71,10 +73,12 @@ export class PointerInput {
         if (game.activeTool !== "selectObject" && MapAccess.refusePaused()) return;
         // What a right-click selected for its menu, in a tool that selects nothing itself.
         if (!this.layer.tools[game.activeTool]?.keepsSelection && this.layer.selection.length) this.layer.setSelection();
+        const last = this.lastInteractionData?.screenOrigin;
         this.interactionData = {
             screenOrigin: { x: event.global.x, y: event.global.y },
             origin: pt,
-            destination: pt
+            destination: pt,
+            second: !!last && Math.hypot(event.global.x - last.x, event.global.y - last.y) <= 3
         };
     }
     

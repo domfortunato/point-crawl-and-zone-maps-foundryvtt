@@ -6,7 +6,12 @@ below and publishes it as the release's notes, so write it before releasing.
 ## Unreleased
 
 - **No box when you draw a zone.** A new zone goes straight on the map, unnamed. Right-click it, with
-  any tool, to give it a name, tags, a font and a size.
+  any tool, to give it a name, tags, a font and a size. Every new zone starts with the map's font at
+  the usual size.
+- **Grid areas can be painted again.** The zone tool, with Grid on, paints into and erases grid areas
+  made in 1.2.0, as the guide says.
+- **Small fixes.** In the zone tool, Delete takes an ellipse also after a click on one of its handles,
+  and a solid grid zone's name stays readable while you drag the zone.
 
 ## 1.4.0
 

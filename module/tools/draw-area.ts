@@ -6,7 +6,7 @@ import { Area, Box } from "../objects/area.js";
 import { AdjustTool } from "./adjust-tool.js";
 import { templatePath } from "../constants.js";
 import { snapshotOf } from "../helpers/grid-cells.js";
-import { GridArea, GridOutline, GridZone } from "../objects/grid-shape.js";
+import { GridArea, GridOutline, GridZone, isGridShape } from "../objects/grid-shape.js";
 import { GridBrush } from "./grid-brush.js";
 
 export class DrawAreaTool extends Tool {
@@ -46,11 +46,6 @@ export class DrawAreaTool extends Tool {
     /** Whether strokes paint cells: the Grid toggle on, on a Scene with a grid. */
     get gridActive(): boolean {
         return this.grid && !!snapshotOf(canvas.grid);
-    }
-
-    /** The kind of grid shape this tool paints. */
-    get gridClass(): typeof GridArea | typeof GridZone {
-        return GridArea;
     }
 
     /** A new grid shape to paint. */
@@ -225,6 +220,14 @@ export class DrawAreaTool extends Tool {
         this.layer.preview.addChild(gfx);
     }
 
+    /**
+     * Whether a press is the second of a double-click on the first corner, whose first closed the shape: it
+     * leaves the new zone alone, where it would take that corner off it, or drag the corner when it slips.
+     */
+    _afterClosing(event: any): boolean {
+        return this.justClosed && !!event.interactionData.second;
+    }
+
     /** Place a corner (rounded to the pixel), or close the shape at the first one. */
     _addCorner(pt: Vec2) {
         const corner: Vec2 = [Math.round(pt[0]), Math.round(pt[1])];
@@ -301,9 +304,7 @@ export class DrawAreaTool extends Tool {
             this.finish();
             return;
         }
-        // A double-click on the first corner: its first click closed the shape, and this one would take
-        // that corner off it.
-        if (this.justClosed) return;
+        if (this._afterClosing(event)) return;
 
         const area = this.selectedArea;
         const adjPts = area?.shapeHandles() ?? [];
@@ -330,7 +331,7 @@ export class DrawAreaTool extends Tool {
     onDragLeftStart(event: any): void {
         if (this.gridActive) return this.brush.onDragLeftStart(event);
         const pt1: Vec2 = [event.interactionData.origin.x, event.interactionData.origin.y];
-        if (this.drafting) return;
+        if (this.drafting || this._afterClosing(event)) return;
 
         const adjPts = this.selectedArea?.shapeHandles() ?? [];
         const adjPt = adjPts.find(pt => compareDistance(pt.original, pt1, AdjustTool.PointRadius) <= 0);
@@ -340,6 +341,7 @@ export class DrawAreaTool extends Tool {
 
     onDragLeftMove(event: any) {
         if (this.gridActive) return this.brush.onDragLeftMove(event);
+        if (this._afterClosing(event)) return;
         const pt1: Vec2 = [event.interactionData.origin.x, event.interactionData.origin.y];
         const pt2: Vec2 = [event.interactionData.destination.x, event.interactionData.destination.y];
         const d = sub2(pt2, pt1);
@@ -390,6 +392,7 @@ export class DrawAreaTool extends Tool {
 
     async onDragLeftDrop(event: any) {
         if (this.gridActive) return this.brush.onDragLeftDrop(event);
+        if (this._afterClosing(event)) return;
         const pt1: Vec2 = [event.interactionData.origin.x, event.interactionData.origin.y];
         const pt2: Vec2 = [event.interactionData.destination.x, event.interactionData.destination.y];
         const d = sub2(pt2, pt1);
@@ -429,9 +432,11 @@ export class DrawAreaTool extends Tool {
             this.drawDraft();
             return;
         }
-        // A corner picked: that corner. Otherwise what is selected.
-        if (this.gridActive || !this.selectedArea || !this.selectedAdjustmentPoint) return super.onDeleteKey(event);
-        this.selectedArea.removeVertex(this.selectedAdjustmentPoint.index);
+        // A corner picked: that corner. Otherwise what is selected, as with a side of an ellipse or a shape
+        // of cells, which have no corner to take.
+        const area = this.selectedArea;
+        if (!area || !this.selectedAdjustmentPoint || area.ellipse || isGridShape(area)) return super.onDeleteKey(event);
+        area.removeVertex(this.selectedAdjustmentPoint.index);
         await this.layer.registerHistory();
         this.layer.redraw();
         this.updateIndicators();

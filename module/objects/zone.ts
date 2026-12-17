@@ -202,9 +202,14 @@ export class Zone extends Area {
         return this._pole;
     }
 
+    /** Whether its name is on the zone, not placed beside it. */
+    get _nameInside(): boolean {
+        return this.testSelection(this.namePlace);
+    }
+
     /** Whether its name stands on a fill too strong to show it in the zone's color (not one placed beside the zone). */
     get _onStrongFill(): boolean {
-        return !!CONFIG.pczm.patterns[this.pattern]?.even && this.fillAlpha >= Zone.StrongFill && this.testSelection(this.namePlace);
+        return !!CONFIG.pczm.patterns[this.pattern]?.even && this.fillAlpha >= Zone.StrongFill && this._nameInside;
     }
 
     _textOptions(scale: number, width: number): any {
