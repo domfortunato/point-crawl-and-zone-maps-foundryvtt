@@ -168,10 +168,7 @@ export class GridBrush {
             this.layer.redraw();
             return;
         }
-        // A new one: the zone tool asks its name first.
-        const scene = canvas.scene;
-        const shape = await this.tool.createGridShape();
-        if (!shape || scene !== canvas.scene) return;
+        const shape = this.tool.createGridShape();
         shape.points = [];
         shape.setCells(add, s);
         shape.pattern = this.tool.activePattern;

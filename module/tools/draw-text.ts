@@ -10,18 +10,17 @@ import { MapAccess } from "../classes/access.js";
 
 const { renderTemplate } = foundry.applications.handlebars;
 
-const isBold = (style?: TextStyle) => style === TextStyle.bold || style === TextStyle.bolditalic;
-const isItalic = (style?: TextStyle) => style === TextStyle.italic || style === TextStyle.bolditalic;
+const isBold = (style: TextStyle) => style === TextStyle.bold || style === TextStyle.bolditalic;
+const isItalic = (style: TextStyle) => style === TextStyle.italic || style === TextStyle.bolditalic;
 const styleOf = (bold: boolean, italic: boolean) =>
     bold ? (italic ? TextStyle.bolditalic : TextStyle.bold) : (italic ? TextStyle.italic : TextStyle.normal);
 
-/** How a text is drawn, as picked in the box it is written in. */
+/** How a label is drawn, as picked in the box it is written in. */
 export interface TextLook {
     /** A label font's name, or null for the map's. */
     font: string | null;
     size: number;
-    /** A label's bold and italic; a zone's name has neither. */
-    style?: TextStyle;
+    style: TextStyle;
 }
 
 export class DrawTextTool extends Tool {
@@ -46,15 +45,13 @@ export class DrawTextTool extends Tool {
         }
     }
 
-    /** Ask for a text (a label's, a zone's name) and its look; undefined when the box is closed. `hint`: the line under the fields. */
-    static async promptText(initial: string, look: TextLook, { title = 'pczm.ui.enterTextTitle', button, hint = 'pczm.ui.textHint' }: { title?: string, button?: string, hint?: string } = {}): Promise<{ text: string, look: TextLook } | undefined> {
-        const styled = look.style !== undefined;
+    /** Ask for a label's text and its look; undefined when the box is closed. */
+    static async promptText(initial: string, look: TextLook): Promise<{ text: string, look: TextLook } | undefined> {
         const [min, max] = Text.SizeRange;
         // An element, which core shows as it is: a string's range-picker could be cleaned away.
         const content = document.createElement("div");
         content.innerHTML = await renderTemplate(templatePath("text-entry"), {
-            initial, styled, min, max,
-            hint,
+            initial, min, max,
             fonts: fontChoices(look.font),
             size: look.size,
             bold: isBold(look.style),
@@ -62,7 +59,7 @@ export class DrawTextTool extends Tool {
         });
         try {
             return await foundry.applications.api.DialogV2.prompt({
-                window: { title: game.i18n.localize(title) },
+                window: { title: game.i18n.localize('pczm.ui.enterTextTitle') },
                 content,
                 render: (event, dialog) => {
                     const textarea = dialog.element.querySelector("textarea");
@@ -80,14 +77,14 @@ export class DrawTextTool extends Tool {
                         if (!Number.isFinite(size.value)) size.value = look.size;
                         const options = Text.baseOptions(form.elements.font.value || null);
                         textarea.style.fontFamily = options.fontFamily.map((f: string) => f === "serif" ? f : `"${f}"`).join(", ");
-                        textarea.style.fontWeight = form.elements.bold?.checked ? "bold" : "normal";
-                        textarea.style.fontStyle = form.elements.italic?.checked ? "italic" : "normal";
+                        textarea.style.fontWeight = form.elements.bold.checked ? "bold" : "normal";
+                        textarea.style.fontStyle = form.elements.italic.checked ? "italic" : "normal";
                     };
                     form.addEventListener("change", show);
                     show();
                 },
                 ok: {
-                    label: game.i18n.localize(button ?? (initial ? 'pczm.ui.updateTextButton' : 'pczm.ui.enterTextButton')),
+                    label: game.i18n.localize(initial ? 'pczm.ui.updateTextButton' : 'pczm.ui.enterTextButton'),
                     callback: (event, button, dialog) => {
                         const { content, font, size, bold, italic } = button.form.elements;
                         return {
@@ -95,7 +92,7 @@ export class DrawTextTool extends Tool {
                             look: {
                                 font: font.value || null,
                                 size: ObjectType.sizeWithin(Text.SizeRange, size.value),
-                                ...(styled ? { style: styleOf(bold.checked, italic.checked) } : {})
+                                style: styleOf(bold.checked, italic.checked)
                             }
                         };
                     }

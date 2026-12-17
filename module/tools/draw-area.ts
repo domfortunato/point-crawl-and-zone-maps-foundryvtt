@@ -51,8 +51,8 @@ export class DrawAreaTool extends Tool {
         return GridArea;
     }
 
-    /** A new grid shape to paint (the zone tool asks its name first; null: none). */
-    async createGridShape(): Promise<GridArea | GridZone | null> {
+    /** A new grid shape to paint. */
+    createGridShape(): GridArea | GridZone {
         return new GridArea();
     }
 
@@ -186,17 +186,16 @@ export class DrawAreaTool extends Tool {
         this.place(corners);
     }
 
-    /** The object a finished shape becomes: an area here; the zone tool asks for a name first (null: none). */
-    async createShape(points: Vec2[]): Promise<Area | null> {
+    /** The object a finished shape becomes: an area here, a zone in the zone tool. */
+    createShape(points: Vec2[]): Area {
         const area = new Area();
         area.construct(points, this.activePattern);
         return area;
     }
 
     /** Put a finished shape on the map, as one edit, and select it; an ellipse's points are its corners. */
-    async place(points: Vec2[], ellipse = false) {
-        const shape = await this.createShape(points);
-        if (!shape) return;
+    place(points: Vec2[], ellipse = false) {
+        const shape = this.createShape(points);
         shape.ellipse = ellipse;
         this.layer.addObject(shape);
         this.layer.setSelection(shape);
@@ -407,12 +406,12 @@ export class DrawAreaTool extends Tool {
             if (this.ellipse) {
                 const box = this._ellipseBox(pt1, pt2, !!event?.shiftKey);
                 if (Math.min(box[2] - box[0], box[3] - box[1]) < DrawAreaTool.MinDragSize) return;
-                await this.place(Area.ellipsePoints(box), true);
+                this.place(Area.ellipsePoints(box), true);
                 return;
             }
-            // A drag only a few pixels wide or high (a wobble) is no shape: nothing to place or name.
+            // A drag only a few pixels wide or high (a wobble) is no shape: nothing to place.
             if (Math.min(Math.abs(d[0]), Math.abs(d[1])) < DrawAreaTool.MinDragSize) return;
-            await this.place([pt1, [pt2[0], pt1[1]], pt2, [pt1[0], pt2[1]]]);
+            this.place([pt1, [pt2[0], pt1[1]], pt2, [pt1[0], pt2[1]]]);
         }
     }
 

@@ -10,11 +10,9 @@
         <span>{{localize "pczm.ui.textSize"}}</span>
         <range-picker name="size" min="{{min}}" max="{{max}}" step="0.25" value="{{size}}"></range-picker>
     </label>
-    {{#if styled}}
-        <div class="pczm-text-style">
-            <label><input type="checkbox" name="bold" {{#if bold}}checked{{/if}}><span>{{localize "pczm.ui.textBold"}}</span></label>
-            <label><input type="checkbox" name="italic" {{#if italic}}checked{{/if}}><span>{{localize "pczm.ui.textItalic"}}</span></label>
-        </div>
-    {{/if}}
-    <p class="hint pczm-text-hint">{{localize hint}}</p>
+    <div class="pczm-text-style">
+        <label><input type="checkbox" name="bold" {{#if bold}}checked{{/if}}><span>{{localize "pczm.ui.textBold"}}</span></label>
+        <label><input type="checkbox" name="italic" {{#if italic}}checked{{/if}}><span>{{localize "pczm.ui.textItalic"}}</span></label>
+    </div>
+    <p class="hint pczm-text-hint">{{localize "pczm.ui.textHint"}}</p>
 </div>

@@ -30,7 +30,7 @@ const ITEMS: Record<string, string[]> = {
     drawLine: ["draw", "attach", "more"],
     drawSymbol: ["place", "kind", "options"],
     drawWaypoint: ["place", "flip", "route"],
-    drawZone: ["rectangle", "corners", "reshape", "more", "unnamed"],
+    drawZone: ["rectangle", "corners", "name", "reshape", "more"],
     drawText: ["write", "newLine", "edit", "style", "options"],
     drawImage: ["place", "resize", "fit"],
     adjustLinked: ["on", "off"]

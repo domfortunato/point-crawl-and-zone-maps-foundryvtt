@@ -6,7 +6,7 @@
             "drawLine": "Draw lines",
             "drawSymbol": "Draw symbols",
             "drawWaypoint": "Draw waypoints",
-            "drawZone": "Draw zones: drag a rectangle, or click corner by corner (double-click or Enter to finish). Name one for a zone map, or leave the name empty for a plain area",
+            "drawZone": "Draw zones: drag a rectangle, or click corner by corner (double-click or Enter to finish). Right-click a zone to name it and tag it",
             "drawText": "Draw text",
             "drawImage": "Place images",
             "trash": "Delete all objects",
@@ -59,9 +59,9 @@
                 "title": "Draw zones",
                 "rectangle": { "what": "Rectangle", "how": "<span class=\"reference\">Click + Drag</span>" },
                 "corners": { "what": "Corner by corner", "how": "<span class=\"reference\">Click</span> each corner; <span class=\"reference\">Double Click</span> or <span class=\"reference\">{finish}</span> finishes" },
+                "name": { "what": "Name and tags", "how": "<span class=\"reference\">Right-Click</span> the zone, with any tool" },
                 "reshape": { "what": "Add or remove a corner", "how": "<span class=\"reference\">Double Click</span> an edge or a corner" },
-                "more": { "what": "Ellipses and grid cells", "how": "Ellipse and Grid, in the bar at the top" },
-                "unnamed": { "what": "No name", "how": "Leave it empty for a lake, a forest or any plain area" }
+                "more": { "what": "Ellipses and grid cells", "how": "Ellipse and Grid, in the bar at the top" }
             },
             "drawText": {
                 "title": "Draw text",
@@ -196,9 +196,6 @@
             "confirmDelete": "Delete all scene content?",
             "confirmDeleteTitle": "Delete all objects",
             "freehand": "Freehand: draw a curve as you drag",
-            "zoneNameTitle": "Zone name",
-            "zoneNameButton": "Name the zone",
-            "zoneHint": "Right-click the zone for tags, color and pattern. To move its name, drag it with the Adjust tool ({adjust}).",
             "ellipse": "Ellipse: a drag draws an ellipse in the box, Shift-drag a circle",
             "gridMode": "Grid: paint cells of the scene's grid (drag to paint, click to pick one to paint into or to paint a cell, Shift-drag for a box)",
             "gridModeNone": "Grid: this scene has no grid",
