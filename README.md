@@ -60,7 +60,8 @@ Everything is explained inside Foundry, where you draw:
   search: getting started, every tool, key and setting, and the scripting API. **Configure
   Settings** opens it too: **Open the guide**, under Point Crawl and Zone Maps. You can also
   [read the guide here](guide/en.md) before installing.
-- **Tooltips:** hover over any tool, toggle or button to see what it does.
+- **Tooltips:** hover over any tool to see its key and its main actions, and over any toggle or button to
+  see what it does.
 - **The right-click menu:** right-click an object, with any of the tools, for everything you can
   change about it.
 - **Keys:** **Configure Controls** lists every key the tools use, and lets you change them.

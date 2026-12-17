@@ -3,35 +3,27 @@
 Release notes for Point Crawl and Zone Maps. `npm run release X.Y.Z` reads the `## X.Y.Z` section
 below and publishes it as the release's notes, so write it before releasing.
 
-## Unreleased
+## 1.4.0
 
-- **Right-click in every tool.** A right-click on an object opens its menu with any tool picked, with no
-  trip to the select tool first. In the select tool, a right-click on an object that is not selected
-  now switches to it.
-- **The look in the text box.** The box a label is written in has its font, size, bold and italic, and
-  the next label starts with the same look; a line under them says that right-clicking the text has more.
-  The box for a zone's name has font and size.
-- **Tips where you need them.** Hovering a tool shows a card with its key and its main actions, also in the
-  floating palette. The box for a zone's name says what a right-click on the zone offers, and the
-  right-click menu's tooltips name the keys that do the same. The link toggle is now called Keep links,
-  and its card says what on and off do.
-- **A font for each label and zone.** Pick one from the list in the text box or in the right-click menu.
-  What has none of its own still follows the map's label font. The scripting API's `label()`, `zone()` and
-  `gridZone()` take `font`.
-- **Bigger text.** A label can be twelve times its usual size (it stopped at four), and a zone's name
-  has its own size slider, with the tags growing with it. The scripting API's zones take `nameSize`.
-- Long labels at large sizes, and exports of them at four times, no longer make a picture larger than
-  some graphics cards can hold.
-- A solid zone's name and tags stay readable at any opacity: on a strong fill they turn white, or black
-  on a light color. They were drawn in the fill's own color and vanished.
-- The right-click menu, opened low on the screen, moves up so that all of it can be reached.
-- **Delete and the arrow keys work in every tool,** on what a right-click selected. In the zone tool, a
-  corner you picked goes first.
+- **Right-click in every tool.** Right-click an object with any tool picked and its menu opens, with no
+  trip to the select tool first. Delete and the arrow keys then act on it in every tool too. In the
+  select tool, right-clicking an object that is not selected now switches to it.
+- **Fonts and bigger text.** Each label and zone can have a font of its own, and a label can be twelve
+  times its usual size (it stopped at four). A zone's name and tags have their own size slider.
+- **The look in the text box.** The box you write a label in has its font, size, bold and italic, and the
+  next label starts with the same look. The box for a zone's name has font and size.
+- **Tips where you need them.** Hovering a tool shows a card with its key and its main actions, also in
+  the floating palette, and the right-click menu names the keys that do the same. The link toggle is now
+  called Keep links, and its card says what on and off do.
+- **Solid zones keep their names.** On a strong solid fill a zone's name and tags turn white, or black on
+  a light color. They were drawn in the fill's own color and vanished.
 - **A paused game.** While the game is paused, players who may draw can select and look, and change
   nothing, as on Foundry's own layers.
-- **Fixes:** the adjust tool's handles follow what the right-click menu changes, and an ellipse's ring
-  stays on the ellipse while you drag it; a symbol or corner close to a zone's name can be dragged again;
-  an ellipse given other points by a script, or a moved corner by an older build, is edited as a polygon.
+- **Scripting:** `label()`, `zone()` and `gridZone()` take `font`, and zones take `nameSize`. An
+  ellipse given other points becomes a polygon.
+- **Fixes:** the adjust tool's handles follow what the right-click menu changes; a symbol or corner close
+  to a zone's name can be dragged again; the right-click menu stays on the screen; very large labels no
+  longer outgrow what some graphics cards can hold.
 - Builds before this one draw all text in the map's font, and labels at most four times as big. Your
   choices stay saved and show again in this build, except that a larger label changed there is saved at
   four times.
