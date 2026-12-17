@@ -1,4 +1,4 @@
-![Point Crawls & Zone Maps](pczm-logo.png)
+![Point Crawl & Zone Maps](https://raw.githubusercontent.com/domfortunato/point-crawl-and-zone-maps-foundryvtt/main/pczm-logo.png)
 
 # Point Crawl and Zone Maps
 
