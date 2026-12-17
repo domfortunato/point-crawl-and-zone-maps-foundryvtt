@@ -3,7 +3,7 @@
 // first corner and each click the next, with a preview to the pointer; a double-click, Enter or a click
 // on the first corner finishes (3 corners at least), even a double-click whose second press slips a few
 // pixels, and an API edit made while that press is held goes on once it is let go; a double-click on the
-// first corner finishes too, and its second press takes no corner off the new zone; Backspace takes back a
+// first corner finishes too, and its second press, also one that slips, leaves the new zone as it is; Backspace takes back a
 // corner; Escape cancels.
 // A drag still draws a rectangle, and an existing zone's corners are edited as before.
 import { clickAt, dragThrough, moduleWarnings, probe, probeScene, reload, scaled, screenAt, sweep, tool, until, viewScene } from './lib.mjs'
@@ -171,6 +171,26 @@ try {
     'a double-click whose second press slips 6 px before it is let go still finishes the shape, with no corner added', slipped && round(slipped.points))
   p.check(held && waiting && slipEdit === 'done',
     'an API edit made while the slipped press is held goes on once it is let go', { held, waiting, slipEdit })
+
+  // The same on the first corner, which the first click closes the shape at: the second press, slipped,
+  // neither moves the new zone's corner nor draws.
+  await gm.evaluate(() => canvas.pczm.setSelection())
+  n = (await zones(gm)).length
+  const kite = [[2450, 1550], [2850, 1550], [2850, 1850], [2450, 1850]]
+  const steps = await gm.evaluate(() => canvas.pczm.undoHistory.length)
+  await clicks(gm, kite.map(([x, y]) => ({ x, y })))
+  const ks = await screenAt(gm, { x: kite[0][0], y: kite[0][1] })
+  await gm.mouse.move(ks.x, ks.y, { steps: 3 })
+  await gm.mouse.down()
+  await gm.mouse.up()
+  await gm.mouse.down()
+  await gm.mouse.move(ks.x + 12, ks.y + 14, { steps: 4 })
+  await gm.mouse.up()
+  await gm.waitForTimeout(scaled(800))
+  const slid = await newZone(gm, n)
+  const after = await gm.evaluate(() => ({ steps: canvas.pczm.undoHistory.length, live: canvas.pczm.selection[0]?.points?.[0]?.map(Math.round) ?? null, preview: canvas.pczm.tools.drawZone.drafting }))
+  p.check(!!slid && JSON.stringify(round(slid.points)) === JSON.stringify(kite) && (await zones(gm)).length === n + 1 && after.steps === steps + 1 && JSON.stringify(after.live) === JSON.stringify(kite[0]),
+    "a double-click on the first corner whose second press slips leaves the new zone as drawn, one undo step", { points: slid && round(slid.points), steps: after.steps - steps, live: after.live })
 
   p.check(moduleWarnings(p.warnings).length === 0, 'no deprecation warning from this module in the whole probe', moduleWarnings(p.warnings))
 } catch (err) {

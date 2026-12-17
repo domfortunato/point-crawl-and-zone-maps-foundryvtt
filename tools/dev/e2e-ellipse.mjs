@@ -9,7 +9,8 @@
 //   starts no corner-by-corner shape while Ellipse is on.
 // - The adjust tool shows four handles on it (its right, bottom, left and top), not its 64 corners;
 //   dragging one moves that side and leaves the opposite one, still an ellipse, one undo step. The zone
-//   tool shows the same four, resizes it by them, and a double-click on its edge adds no corner.
+//   tool shows the same four, resizes it by them, and a double-click on its edge adds no corner. It has no
+//   corner to take, so Delete takes the ellipse, also with one of the four picked.
 // - It stays an ellipse when moved (a drag, the arrows), grown with ], duplicated and after a reload; a
 //   player sees it drawn round.
 // - The API's zone() and area() take ellipse: { x, y, rx, ry } in place of points (ry left out: a circle)
@@ -263,6 +264,19 @@ try {
   p.check(!api.error && lakeE.ok && near([lakeE.box.x, lakeE.box.y], [1900, 1250]) && near([lakeE.box.w, lakeE.box.h], [600, 300]) && api.lake?.name === 'Lake' &&
     ringE.ok && api.ring?.type === 'area' && near([ringE.box.w, ringE.box.h], [240, 240]) && api.badRadius && api.badNumber && api.badFlag,
   "the API's zone() and area() take ellipse: { x, y, rx, ry } (ry left out: a circle), and refuse a bad one", { error: api.error, lake: lakeE, ring: ringE, badRadius: api.badRadius, badNumber: api.badNumber, badFlag: api.badFlag })
+
+  // E12: Delete in the zone tool, with a side handle picked.
+  const drop = await gm.evaluate(async (api) => { const a = eval(api); return (await a.add(a.zone({ ellipse: { x: 400, y: 1600, rx: 200, ry: 120 }, name: '' })))[0] }, API)
+  await until(gm, (id) => !!canvas.pczm.objects.find(o => o.id === id), drop)
+  await tool(gm, 'drawZone')
+  await select(gm, drop)
+  await gm.evaluate(() => canvas.pczm.tools.drawZone.updateIndicators())
+  await clickAt(gm, xy([600, 1600]))
+  const pickedSide = await gm.evaluate(() => canvas.pczm.tools.drawZone.selectedAdjustmentPoint?.index ?? null)
+  await gm.keyboard.press('Delete')
+  await gm.waitForTimeout(scaled(700))
+  const dropLeft = await savedObj(gm, drop)
+  p.check(pickedSide !== null && dropLeft === null, 'in the zone tool, Delete with one of its side handles picked takes the ellipse', { pickedSide, left: !!dropLeft })
 
   p.check(moduleWarnings(p.warnings).length === 0, 'no deprecation warning from this module', moduleWarnings(p.warnings))
 } catch (err) {

@@ -5,16 +5,17 @@
 //   they were painted on ({ type, size }), and the outline ("cells": a line around every cell; null: the
 //   outer border only), with an area's pattern, opacity and color and a zone's name and tags. No points.
 // - The zone tool has a Grid toggle (disabled on a gridless Scene, where it says why on hover
-//   and to a screen reader, and shows off though left on elsewhere), an Outline toggle and an Eraser. With Grid on, a drag paints the cells it crosses: into the selected grid object of the tool's
-//   kind, or a new one; Alt or the Eraser erases (Alt as the pointer event
-//   has it, not Foundry's key state), and erasing the last cell deletes it. A click on another grid object of the kind selects it; a click elsewhere paints one cell.
+//   and to a screen reader, and shows off though left on elsewhere), an Outline toggle and an Eraser. With Grid on, a drag paints the cells it crosses: into the selected grid
+//   zone, or area from before zones took over, or a new zone; Alt or the Eraser erases (Alt as the pointer event
+//   has it, not Foundry's key state), and erasing the last cell deletes it. A click on another grid object selects it; a click elsewhere paints one cell.
 //   Escape lets the target go, so the next stroke starts a new one. Each stroke is one undo step.
 // - The outline: "outer" leaves the edges between painted cells undrawn; "cells" draws them. The bar's
 //   toggle changes the selected object (one undo step) and the objects drawn next.
 // - A zone's name sits inside its cells (inside an L, in the larger of two parts); a click in a ring's
 //   hole does not pick it. The select tool moves it by whole cells (drag, arrow keys, on hex too, the
 //   shape kept); it has no scale slider, ] leaves it, the adjust tool shows no corner handles (a named
-//   zone's name has its own, dev:zonename). Duplicate and
+//   zone's name has its own, dev:zonename). On a solid fill the name keeps its white or black while the
+//   zone is dragged. Duplicate and
 //   paste land on whole cells. It survives a reload, a player sees it, a hidden one is not drawn for them.
 // - The API builds both (cells, or points turned into cells) and refuses bad cells; tags work on a grid
 //   zone. A build that does not know the types keeps them byte-for-byte.
@@ -452,6 +453,47 @@ try {
     'the API builds grid zones and areas (from cells, or points turned into cells, on the Scene asked for), and tags work on a grid zone', api)
   p.check(!api.error && api.empty === 'refused' && api.fraction === 'refused' && api.outline === 'refused' && api.tooMany === 'refused' && api.gridless === 'refused',
     'the API refuses no cells, more than 10000, a fractional cell, an unknown outline, and a gridless Scene', api)
+
+  // G15: a grid area, which no tool makes any more: the zone tool still picks it, paints into it and erases it.
+  const old = await gm.evaluate(async (api) => { const a = eval(api); return (await a.add(a.gridArea({ cells: [[11, 20], [11, 21]], pattern: 'dots' })))[0] }, API)
+  await until(gm, (id) => !!canvas.pczm.objects.find(o => o.id === id), old)
+  await tool(gm, 'drawZone')
+  await gridMode(gm, true)
+  await gm.evaluate(() => canvas.pczm.setSelection())
+  const zonesThen = await count(gm, 'gridZone')
+  await clickAt(gm, c(11, 20))
+  const oldPicked = await selection(gm)
+  await dragThrough(gm, [c(12, 20), c(12, 21)])
+  const oldPainted = (await savedObj(gm, old))?.cells
+  await gm.keyboard.down('Alt')
+  await dragThrough(gm, [c(11, 20), c(11, 21)])
+  await gm.keyboard.up('Alt')
+  const oldErased = (await savedObj(gm, old))?.cells
+  const zonesMade = await count(gm, 'gridZone') - zonesThen
+  await gridMode(gm, false)
+  p.check(key(oldPicked) === key([old]) && key(oldPainted) === key([[11, 20], [11, 21], [12, 20], [12, 21]]) && key(oldErased) === key([[12, 20], [12, 21]]) && zonesMade === 0,
+    'the zone tool picks a grid area, paints into it and erases its cells, and makes no zone over it', { oldPicked, oldPainted, oldErased, zonesMade })
+
+  // G16: a solid grid zone's name, dragged well off the cells it came from.
+  const keep = await gm.evaluate(async (api) => { const a = eval(api); return (await a.add(a.gridZone({ cells: [[15, 20], [15, 21]], name: 'Keep', pattern: 'solid', opacity: 1 })))[0] }, API)
+  await until(gm, (id) => !!canvas.pczm.objects.find(o => o.id === id)?.nameSprite, keep)
+  await tool(gm, 'selectObject')
+  await clickAt(gm, c(15, 20))
+  const nameFill = () => gm.evaluate((id) => { const z = canvas.pczm.objects.find(o => o.id === id); return { fill: String(z?.nameSprite?.style?.fill), offset: z?._dragOffset ? Math.round(z._dragOffset[0]) : 0 } }, keep)
+  const still = await nameFill()
+  const spot = await gm.evaluate((pt) => canvas.clientCoordinatesFromCanvas(pt), c(15, 20))
+  await gm.mouse.move(spot.x, spot.y)
+  await gm.mouse.down()
+  await gm.mouse.move(spot.x - 200, spot.y, { steps: 12 })
+  await gm.mouse.move(spot.x - 420, spot.y, { steps: 12 })
+  await gm.waitForTimeout(scaled(300))
+  const midDrag = await nameFill()
+  await p.shot(gm, 'solid-dragged')
+  await gm.mouse.up()
+  await gm.waitForTimeout(scaled(600))
+  const dropped = await nameFill()
+  p.check(Math.abs(midDrag.offset) > 250 && midDrag.fill === still.fill && dropped.fill === still.fill,
+    "a solid grid zone's name keeps its white or black while the zone is dragged", { still, midDrag, dropped })
 
   // G12 (guard): a build that does not know the types keeps them as they were.
   const kept = await gm.evaluate(() => {
