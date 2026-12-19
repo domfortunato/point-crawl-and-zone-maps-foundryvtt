@@ -16,7 +16,8 @@
  *   7. commits "Release X.Y.Z", makes an annotated tag whose body is the notes, and
  *      pushes the branch and the tag to `origin` in one atomic push
  *   8. waits for the mirror to carry the tag to GitHub and starts the release workflow there
- *      with `gh`, since GitHub starts no run for a mirrored tag
+ *      with `gh`, since GitHub starts no run for a mirrored tag; that workflow publishes the
+ *      release and then adds the version to the package's page on foundryvtt.com
  *
  * Running it again after a deleted tag (a failed build, a refused push) is a REDO: when
  * module.json already reads X.Y.Z, the bump and commit are skipped and the tag goes on HEAD.
@@ -184,7 +185,8 @@ if (!mirrored) {
 
 console.log(`
 Next:
-  1. Watch the "Release Creation" run build and publish the release:
+  1. Watch the "Release Creation" run build and publish the release, then list it on Foundry
+     (its "foundry" job; it needs the FOUNDRY_RELEASE_TOKEN secret on GitHub):
          gh run watch --repo ${REPO} $(gh run list --repo ${REPO} --workflow main.yml --limit 1 --json databaseId --jq ".[0].databaseId")
   2. Check the install manifest answers 200 with version ${version}:
      https://github.com/domfortunato/point-crawl-and-zone-maps-foundryvtt/releases/latest/download/module.json

@@ -1,0 +1,104 @@
+name: List on Foundry
+
+# Adds a published release to the package's page on foundryvtt.com through Foundry's Package
+# Release API (https://foundryvtt.com/article/package-release-api/), so a new version shows up
+# there without filling in the "Add Version" form by hand.
+#
+# main.yml calls this once it has published the highest release. Run it from the Actions tab to
+# try a dry run (Foundry checks the request and saves nothing), or to list a version again if the
+# call failed. A version Foundry already lists is reported and left alone.
+#
+# Needs the repository secret FOUNDRY_RELEASE_TOKEN: the "Package Release Token" from the package's
+# edit page on foundryvtt.com. It is sent to Foundry only, and never printed.
+on:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+      dry_run:
+        type: boolean
+        default: false
+    secrets:
+      FOUNDRY_RELEASE_TOKEN:
+        required: false
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Published release tag to list, e.g. v1.6.0"
+        type: string
+        required: true
+      dry_run:
+        description: "Dry run: Foundry checks the request and saves nothing"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+
+      # The release's own module.json gives the id and compatibility, so Foundry gets what the
+      # package says about itself. The manifest URL sent is the one pinned to this tag: Foundry
+      # keeps it as this version's manifest, and "latest" would move on with the next release.
+      - name: Send the release to Foundry
+        env:
+          FOUNDRY_RELEASE_TOKEN: ${{ secrets.FOUNDRY_RELEASE_TOKEN }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          node --input-type=module -e '
+            const { REPO, TAG, DRY_RUN, FOUNDRY_RELEASE_TOKEN: token } = process.env;
+            const fail = (msg) => { console.error(`::error::${msg}`); process.exit(1); };
+            const dryRun = DRY_RUN === "true";
+            if (!token) fail("the repository has no FOUNDRY_RELEASE_TOKEN secret, so Foundry was not told about this release");
+            if (!/^v\d+\.\d+\.\d+$/.test(TAG)) fail(`${TAG} is not a release tag (vX.Y.Z)`);
+
+            const version = TAG.slice(1);
+            const manifest = `https://github.com/${REPO}/releases/download/${TAG}/module.json`;
+            const res = await fetch(manifest);
+            if (!res.ok) fail(`release ${TAG} has no module.json (HTTP ${res.status}): publish the release first`);
+            const m = await res.json();
+            if (m.version !== version) fail(`the module.json of ${TAG} says version ${m.version}`);
+
+            const c = m.compatibility ?? {};
+            const compatibility = { minimum: String(c.minimum ?? ""), verified: String(c.verified ?? "") };
+            if (c.maximum) compatibility.maximum = String(c.maximum);
+            const body = {
+              id: m.id,
+              release: { version, manifest, notes: `https://github.com/${REPO}/releases/tag/${TAG}`, compatibility },
+            };
+            if (dryRun) body["dry-run"] = true;
+            console.log(`${dryRun ? "dry run: " : ""}${m.id} ${version}, compatibility ${JSON.stringify(compatibility)}`);
+
+            const send = () => fetch("https://foundryvtt.com/_api/packages/release_version/", {
+              method: "POST",
+              headers: { "Content-Type": "application/json", Authorization: token },
+              body: JSON.stringify(body),
+            });
+            let r = await send();
+            if (r.status === 429) {
+              const wait = Number(r.headers.get("retry-after")) || 60;
+              console.log(`Foundry asks to wait ${wait} s (one release per package a minute): retrying once`);
+              await new Promise((done) => setTimeout(done, wait * 1000));
+              r = await send();
+            }
+            const text = await r.text();
+            let data = null;
+            try { data = JSON.parse(text); } catch {}
+
+            if (r.ok && data?.status === "success") {
+              console.log(dryRun ? `Foundry accepted the dry run: ${data.message}` : `Listed ${version} on Foundry: ${data.page}`);
+            } else if (data?.errors?.__all__?.some((e) => e.code === "unique_together")) {
+              console.log(`::notice::Foundry already lists ${version}: nothing to do`);
+            } else {
+              fail(`Foundry refused ${version} (HTTP ${r.status}): ${text.slice(0, 1500)}`);
+            }
+          '
