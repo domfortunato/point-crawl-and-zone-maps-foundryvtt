@@ -2,8 +2,8 @@
 
 # Point Crawl and Zone Maps
 
-A Foundry VTT module for drawing minimalist maps for old school games. It needs Foundry 14 and works
-with any system.
+A Foundry VTT module for drawing minimalist maps for old school games. It needs Foundry 14.368 or
+later and works with any system.
 
 For a point crawl, put down symbols for the towns and ruins, join them with roads, and mark off the
 days of travel. If you move a town, its roads come along.

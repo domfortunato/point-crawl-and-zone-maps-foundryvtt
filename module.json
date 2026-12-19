@@ -10,7 +10,7 @@
     ],
     "version": "1.5.0",
     "compatibility": {
-        "minimum": 14,
+        "minimum": "14.368",
         "verified": "14.371"
     },
     "esmodules": [
