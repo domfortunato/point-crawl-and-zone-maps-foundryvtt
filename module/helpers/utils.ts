@@ -33,6 +33,12 @@ export function normalize(v: Vec2): Vec2 {
     return [v[0]/l, v[1]/l];
 }
 
+/** The box points fill: [left, top, right, bottom] (infinite for none). */
+export function boundsOf(points: Vec2[]): [number, number, number, number] {
+    const xs = points.map(pt => pt[0]), ys = points.map(pt => pt[1]);
+    return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+}
+
 export function lengthAndUnitVector(v: Vec2): [number, Vec2] {
     const l = length2(v);
     return [l, [v[0]/l, v[1]/l]];
@@ -256,8 +262,7 @@ export function signedDistanceToPolygon(pt: Vec2, polygon: Vec2[]): number {
  * `precision` pixels.
  */
 export function poleOfInaccessibility(polygon: Vec2[], precision = 1): { point: Vec2, distance: number } {
-    const xs = polygon.map(pt => pt[0]), ys = polygon.map(pt => pt[1]);
-    const minX = Math.min(...xs), minY = Math.min(...ys), maxX = Math.max(...xs), maxY = Math.max(...ys);
+    const [minX, minY, maxX, maxY] = boundsOf(polygon);
     const width = maxX - minX, height = maxY - minY;
     const size = Math.min(width, height);
     if (!polygon.length || !(size > 0)) return { point: polygon[0] ? [...polygon[0]] as Vec2 : [0, 0], distance: 0 };

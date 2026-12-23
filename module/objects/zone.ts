@@ -1,7 +1,7 @@
 import type { ConstrainedPoint } from "../classes/constrained-point.js";
 import { ObjectDrawLayers, ObjectIdMapping, ObjectType, PointMover } from "../classes/object.js";
 import { AdjustmentPoint, NAME_HANDLE, PointType, Vec2 } from "../dto.js";
-import { poleOfInaccessibility } from "../helpers/utils.js";
+import { boundsOf, poleOfInaccessibility } from "../helpers/utils.js";
 import { isLight } from "../map-data.js";
 import { Area, AreaData } from "./area.js";
 import { Text } from "./text.js";
@@ -156,8 +156,8 @@ export class Zone extends Area {
 
     static _bounds(points: Vec2[]): { x: number, y: number, w: number, h: number } | null {
         if (!points?.length) return null;
-        const xs = points.map(pt => pt[0]), ys = points.map(pt => pt[1]);
-        const b = { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
+        const [x0, y0, x1, y1] = boundsOf(points);
+        const b = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
         return b.w > 0 && b.h > 0 ? b : null;
     }
 
@@ -187,8 +187,8 @@ export class Zone extends Area {
     get pole(): { point: Vec2, distance: number } {
         const key = JSON.stringify(this.points);
         if (this._poleKey !== key) {
-            const xs = this.points.map(pt => pt[0]), ys = this.points.map(pt => pt[1]);
-            const size = Math.min(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+            const [x0, y0, x1, y1] = boundsOf(this.points);
+            const size = Math.min(x1 - x0, y1 - y0);
             this._pole = poleOfInaccessibility(this.points, Math.max(1, size / 100));
             this._poleKey = key;
         }

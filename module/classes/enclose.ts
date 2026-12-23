@@ -67,11 +67,8 @@ export function zoneOfRing(layer: MapLayer, ring: Ring): Zone {
     const zone = new Zone();
     zone.construct(ring.corners.map(c => [...c] as Vec2), Object.keys(CONFIG.pczm.patterns)[0]);
     zone.color = ring.lines[0].color ?? null;
-    zone.isRevealed = ring.lines.every(l => l.isRevealed);
-    // Above everything already there, as a new drawing is; areas are drawn under lines whatever their order.
-    zone.sort = layer.objects.reduce((m, o) => Math.max(m, o.sort ?? 0), 0) + 1;
-    layer.objects.push(zone);
-    layer.commitEdit();
+    // Revealed when its lines all are; zones are drawn under lines whatever their order.
+    layer.addObject(zone, ring.lines.every(l => l.isRevealed));
     layer.setSelection(zone);
     return zone;
 }

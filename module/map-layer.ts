@@ -24,10 +24,10 @@ import { GROUPS, groupOf, groups, groupsChanged, setGroup } from "./classes/grou
 import { MapClipboard } from "./classes/clipboard.js";
 import { MODULE_ID } from "./constants.js";
 import type { LayerData, MapKind } from "./map-data.js";
-import { DEFAULT_COLOR, announceChanges, buildObjects, colorOf, haloColorOf, isLight, readFlag } from "./map-data.js";
+import { DEFAULT_COLOR, announceChanges, buildObjects, colorOf, haloColorOf, isLight, readFlag, topSort } from "./map-data.js";
 import { readSnapshot, sameGrid, snapshotOf } from "./helpers/grid-cells.js";
 import { MapAccess } from "./classes/access.js";
-import { toolCard } from "./classes/tips.js";
+import { keyOf, toolCard } from "./classes/tips.js";
 import { MapRelay } from "./classes/relay.js";
 
 const { layers } = foundry.canvas;
@@ -389,11 +389,11 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
         }
     }
 
-    addObject(obj: ObjectType) {
-        // A player's drawings are always revealed: hiding is the Gamemaster's.
-        obj.isRevealed = game.user.isGM ? this.revealNewObjects : true;
+    /** Put a new object on the map, as one edit. A player's drawings are always revealed: hiding is the Gamemaster's. */
+    addObject(obj: ObjectType, revealed = game.user.isGM ? this.revealNewObjects : true) {
+        obj.isRevealed = revealed;
         // Drawn above everything already there; kept for good, so other objects never shift.
-        obj.sort = this.objects.reduce((m, o) => Math.max(m, o.sort ?? 0), 0) + 1;
+        obj.sort = topSort(this.objects) + 1;
         this.objects.push(obj);
 
         this.commitEdit();
@@ -429,8 +429,7 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
         if (!selection.length) return false;
         MapClipboard.objects = MapClipboard.copyOf(this, selection);
         // The Paste key as bound (core's; Cmd on a Mac, or rebound).
-        const binding = game.keybindings.get("core", "paste")?.[0];
-        const key = binding ? foundry.applications.sidebar.apps.ControlsConfig.humanizeBinding(binding) : game.i18n.localize("pczm.ui.pasteKey");
+        const key = keyOf("paste", "core") ?? game.i18n.localize("pczm.ui.pasteKey");
         ui.notifications.info(selection.length === 1
             ? game.i18n.format("pczm.ui.copiedOne", { key })
             : game.i18n.format("pczm.ui.copied", { count: selection.length, key }));
@@ -448,7 +447,7 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
     /** Add copied objects (MapClipboard) as one edit, with new ids, above everything, selected. */
     async pasteObjects(objects: ObjectData[], where: { at?: Vec2, offset?: Vec2 }) {
         this._beforeOwnEdit();
-        const sort = this.objects.reduce((m, o) => Math.max(m, o.sort ?? 0), 0) + 1;
+        const sort = topSort(this.objects) + 1;
         const pasted = MapClipboard.place(objects, { ...where, sort });
         // A player pastes revealed objects, without document links (both the Gamemaster's).
         if (!game.user.isGM) for (const o of pasted) Object.assign(o, { isRevealed: true }, "link" in o ? { link: null } : {});

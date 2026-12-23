@@ -6,7 +6,7 @@ import { Area } from "./objects/area.js";
 import { Line } from "./objects/line.js";
 import { Zone } from "./objects/zone.js";
 import { cellAt, normalizeCells, snapshotOf } from "./helpers/grid-cells.js";
-import { ZONE_TYPES, buildObjects, checkObject, flagUpdate, readFlag, settingsOf, validId } from "./map-data.js";
+import { ZONE_TYPES, buildObjects, checkObject, flagUpdate, readFlag, settingsOf, topSort, validId } from "./map-data.js";
 
 /** Where an edit or a read applies: a Scene document or its id. The viewed Scene when left out. */
 interface SceneOption {
@@ -102,7 +102,7 @@ export class MapApi {
         const ids: string[] = [];
         await this._edit(options, (objects) => {
             const taken = new Set(objects.map(o => o.id));
-            let sort = objects.reduce((m, o) => Math.max(m, o.sort ?? 0), 0);
+            let sort = topSort(objects);
             for (const d of list) {
                 if (!d || typeof d !== "object") throw new Error("Point Crawl and Zone Maps: add takes an object's data");
                 if (d.id != null && d.id !== "" && !MapApi.validId(d.id)) throw new Error(`Point Crawl and Zone Maps: an object's id is letters and digits, not only digits (got ${JSON.stringify(d.id)})`);

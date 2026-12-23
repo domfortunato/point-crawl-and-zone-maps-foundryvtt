@@ -1,6 +1,7 @@
 import { templatePath } from "../constants.js";
 import { singletonApp } from "./singleton.js";
 import { LegendApp } from "./legend.js";
+import { ObjectType } from "../classes/object.js";
 
 const { api } = foundry.applications;
 
@@ -66,11 +67,11 @@ export class ScenePropertiesApp extends singletonApp(api.HandlebarsApplicationMi
         // The halo color shown is the automatic one until another is picked: it stays automatic
         // (following the content color) unless the picker now holds a color it did not show.
         const shownHalo = canvas.pczm.haloColorShown;
-        const color = String(form.elements.color?.value ?? "");
-        if (/^#[0-9a-f]{6}$/i.test(color)) canvas.pczm.color = color.toLowerCase();
+        const color = ObjectType.colorOf(form.elements.color?.value);
+        if (color) canvas.pczm.color = color;
         if (form.elements.halo) canvas.pczm.halo = !!form.elements.halo.checked;
-        const haloColor = String(form.elements.haloColor?.value ?? "").toLowerCase();
-        if (/^#[0-9a-f]{6}$/.test(haloColor) && haloColor !== shownHalo) canvas.pczm.haloColor = haloColor;
+        const haloColor = ObjectType.colorOf(form.elements.haloColor?.value);
+        if (haloColor && haloColor !== shownHalo) canvas.pczm.haloColor = haloColor;
         // parseFloat gives NaN, never null, so `?? 1.0` could not fall back: check and clamp instead.
         const scale = Number(form.elements.symbolScale.value);
         canvas.pczm.symbolScale = Number.isFinite(scale) ? Math.min(Math.max(scale, 1), 2) : 1.0;

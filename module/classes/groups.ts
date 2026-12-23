@@ -4,14 +4,7 @@ import { MODULE_ID } from "../constants.js";
 import { MapAccess } from "./access.js";
 import { LayersApp } from "../apps/layers.js";
 import { PaletteApp } from "../apps/palette.js";
-import { MapImage } from "../objects/image.js";
-import { Area } from "../objects/area.js";
-import { Zone } from "../objects/zone.js";
-import { GridArea, GridZone } from "../objects/grid-shape.js";
-import { Line } from "../objects/line.js";
-import { Symbol } from "../objects/symbol.js";
-import { Waypoint } from "../objects/waypoint.js";
-import { Text } from "../objects/text.js";
+import { OBJECT_TYPES } from "../config.js";
 
 // The Layers window's groups: which group each object is drawn in, and the ones this user hides
 // (not drawn for them) or locks (drawn, but not picked by their tools).
@@ -26,7 +19,7 @@ export const GROUPS = ["images", "zones", "lines", "symbols", "labels"];
 const RENAMED: Record<string, string> = { areas: "zones" };
 
 /** The map's own kinds by type string. */
-const KINDS = new Map<string, typeof ObjectType>([MapImage, Area, Zone, GridArea, GridZone, Line, Symbol, Waypoint, Text].map(C => [C.type, C]));
+const KINDS = new Map<string, typeof ObjectType>(Object.entries(OBJECT_TYPES));
 
 /**
  * An object's group: waypoints go with symbols; an unknown object has none. Found by the object's

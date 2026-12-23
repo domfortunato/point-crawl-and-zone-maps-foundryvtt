@@ -46,9 +46,12 @@ export const DEFAULT_COLOR = "#000000";
 
 /** A saved map's color: its own, or, saved before there was one, the black or white it had. */
 export function colorOf(data: { color?: string, isLightMode?: boolean } | undefined): string {
-    const c = data?.color;
-    if (typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c)) return c.toLowerCase();
-    return data?.isLightMode ? "#ffffff" : DEFAULT_COLOR;
+    return ObjectType.colorOf(data?.color) ?? (data?.isLightMode ? "#ffffff" : DEFAULT_COLOR);
+}
+
+/** The highest drawing order among objects (0 for none): a new one goes above it. */
+export function topSort(objects: { sort?: number }[]): number {
+    return objects.reduce((m, o) => Math.max(m, o.sort ?? 0), 0);
 }
 
 /** Whether a color is nearer white than black, by its luma. */
@@ -59,7 +62,7 @@ export function isLight(color: string | number): boolean {
 
 /** A saved halo color, or null (automatic) when there is none or it is not a color. */
 export function haloColorOf(c: any): string | null {
-    return typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c) ? c.toLowerCase() : null;
+    return ObjectType.colorOf(c);
 }
 
 /** The settings part of a map, as it is saved in flags.point-crawl-and-zone-maps.map. */

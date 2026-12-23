@@ -1,6 +1,7 @@
 import type { MapLayer } from "../map-layer.js";
 import { Vec2 } from "../dto.js";
 import { generateId } from "../helpers/generate-id.js";
+import { boundsOf } from "../helpers/utils.js";
 import { ObjectData, ObjectType } from "./object.js";
 import { buildObjects } from "../map-data.js";
 
@@ -49,8 +50,8 @@ export class MapClipboard {
             const pts: Vec2[] = [];
             for (const o of objects) typeOf(o)?.moveData(o, (pt: Vec2) => { pts.push(pt); return pt; });
             if (pts.length) {
-                const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
-                d = [at[0] - (Math.min(...xs) + Math.max(...xs)) / 2, at[1] - (Math.min(...ys) + Math.max(...ys)) / 2];
+                const [x0, y0, x1, y1] = boundsOf(pts);
+                d = [at[0] - (x0 + x1) / 2, at[1] - (y0 + y1) / 2];
             }
         }
         const move = (pt: Vec2): Vec2 => [Math.round(pt[0] + d[0]), Math.round(pt[1] + d[1])];

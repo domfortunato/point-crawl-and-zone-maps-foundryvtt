@@ -7,18 +7,11 @@ import { ObjectType } from "./object.js";
  * style, a symbol's or a waypoint's kind, an area's pattern. Each kind of object names the field that
  * holds its look and the collection it is picked from, as its drawing tool offers it.
  */
-const Kinds: Record<string, { field: string, options: (layer: MapLayer) => Record<string, any>, image: (entry: any) => string | undefined }> = {
-    line: { field: "style", options: layer => layer.themed(CONFIG.pczm.lineStyles, "lineStyles"), image: e => e.icon },
-    waypoint: { field: "symbol", options: () => CONFIG.pczm.waypoints, image: e => e.icon },
-    symbol: { field: "symbol", options: layer => layer.themed(CONFIG.pczm.symbols, "symbols"), image: e => e.icon },
-    area: { field: "pattern", options: () => CONFIG.pczm.patterns, image: e => e.texture }
-};
-
-const all: Record<string, () => Record<string, any>> = {
-    line: () => CONFIG.pczm.lineStyles,
-    waypoint: () => CONFIG.pczm.waypoints,
-    symbol: () => CONFIG.pczm.symbols,
-    area: () => CONFIG.pczm.patterns
+const Kinds: Record<string, { field: string, all: () => Record<string, any>, themed?: "symbols" | "lineStyles", image: (entry: any) => string | undefined }> = {
+    line: { field: "style", all: () => CONFIG.pczm.lineStyles, themed: "lineStyles", image: e => e.icon },
+    waypoint: { field: "symbol", all: () => CONFIG.pczm.waypoints, image: e => e.icon },
+    symbol: { field: "symbol", all: () => CONFIG.pczm.symbols, themed: "symbols", image: e => e.icon },
+    area: { field: "pattern", all: () => CONFIG.pczm.patterns, image: e => e.texture }
 };
 
 /** The kind of look an object takes: its class's lookKind (a zone takes an area's, a line style a line's). */
@@ -30,11 +23,11 @@ export function lookKind(o: ObjectType): string | null {
 export function lookOption(layer: MapLayer, selection: ObjectType[]): LookOption | undefined {
     const kind = selection.length ? lookKind(selection[0]) : null;
     if (!kind || !selection.every(o => lookKind(o) === kind)) return undefined;
-    const { field, options, image } = Kinds[kind];
+    const { field, all, themed, image } = Kinds[kind];
     const current = new Set(selection.map(o => (o as any)[field]));
-    const entries: Record<string, any> = { ...options(layer) };
+    const entries: Record<string, any> = { ...(themed ? layer.themed(all(), themed) : all()) };
     // A selected object's own look stays on offer when the map's theme does not list it.
-    for (const key of current) if (!(key in entries) && key in all[kind]()) entries[key] = all[kind]()[key];
+    for (const key of current) if (!(key in entries) && key in all()) entries[key] = all()[key];
     return {
         label: `pczm.menu.look.${kind}`,
         options: Object.entries(entries).map(([key, entry]) => ({
@@ -57,7 +50,7 @@ export function lookOption(layer: MapLayer, selection: ObjectType[]): LookOption
  */
 export async function setLook(layer: MapLayer, objects: ObjectType[], key: string) {
     const kind = objects.length ? lookKind(objects[0]) : null;
-    if (!kind || !(key in all[kind]())) return;
+    if (!kind || !(key in Kinds[kind].all())) return;
     const field = Kinds[kind].field;
     const ids = new Set(objects.filter(o => lookKind(o) === kind && (o as any)[field] !== key).map(o => o.id));
     if (!ids.size) return;

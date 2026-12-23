@@ -5,9 +5,9 @@ import { MODULE_ID } from "../constants.js";
  * the keys the tooltips name. A key is read when it is shown, so one changed in Configure Controls is right.
  */
 
-/** A key binding of this module as it is now ("T", "Control + T"), or null when it has none. */
-export function keyOf(action: string): string | null {
-    const binding = game.keybindings.get(MODULE_ID, action)?.[0];
+/** A key binding as it is now ("T", "Control + T"), this module's or another's, or null when it has none. */
+export function keyOf(action: string, namespace = MODULE_ID): string | null {
+    const binding = game.keybindings.get(namespace, action)?.[0];
     return binding ? foundry.applications.sidebar.apps.ControlsConfig.humanizeBinding(binding) : null;
 }
 

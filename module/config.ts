@@ -14,6 +14,12 @@ import { MapImage } from "./objects/image.js";
 import { assetPath } from "./constants.js";
 
 /**
+ * The map's own kinds by type string, in the order CONFIG.pczm.objectTypes lists them. Another package
+ * may add kinds to CONFIG.pczm.objectTypes; this table stays the module's.
+ */
+export const OBJECT_TYPES = { line: Line, symbol: Symbol, waypoint: Waypoint, area: Area, zone: Zone, gridArea: GridArea, gridZone: GridZone, text: Text, image: MapImage };
+
+/**
  * The label fonts shipped with the module (SIL OFL 1.1, licences beside the files). Registered in
  * init so Foundry loads them for every client before the canvas draws; `??=` leaves a definition
  * made by the world or another package alone.
@@ -64,17 +70,7 @@ export function pczmConfig() {
             line: 5,
             symbol: 20
         },    
-        objectTypes: {
-            line: Line,
-            symbol: Symbol,
-            waypoint: Waypoint,
-            area: Area,
-            zone: Zone,
-            gridArea: GridArea,
-            gridZone: GridZone,
-            text: Text,
-            image: MapImage
-        },
+        objectTypes: { ...OBJECT_TYPES },
         lineStyles: {
             major: {
                 label: 'pczm.lineStyles.major',

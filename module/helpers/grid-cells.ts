@@ -215,17 +215,11 @@ export class CellGeometry {
         return this.cells.map(([i, j]) => g.getVertices({ i, j }).map((v: any) => [v.x, v.y] as Vec2));
     }
 
-    #lattice(): (pt: Vec2) => [number, number] {
-        const g = this.grid;
-        const qx = g.sizeX / 4, qy = g.sizeY / 4;
-        return ([x, y]) => [Math.round(x / qx), Math.round(y / qy)];
-    }
-
     #build() {
         if (this.#built) return;
         this.#built = true;
-        const lattice = this.#lattice();
-        const key = (pt: Vec2) => { const [a, b] = lattice(pt); return `${a},${b}`; };
+        const lattice = latticeOf(this.snapshot);
+        const key = latticeKey(this.snapshot);
         const verts = this.#vertices();
         const edges = new Map<string, { edge: Edge, count: number }>();
         verts.forEach((vs, cell) => {
@@ -428,11 +422,17 @@ function signedArea(pts: Vec2[]): number {
     return s / 2;
 }
 
-/** The quarter-cell lattice every corner of grid s lies on: a point's lattice coordinates, as a key. */
-export function latticeKey(s: GridSnapshot): (pt: Vec2) => string {
+/** The quarter-cell lattice every corner of grid s lies on: a point's lattice coordinates. */
+export function latticeOf(s: GridSnapshot): (pt: Vec2) => [number, number] {
     const g = gridFor(s);
     const qx = g.sizeX / 4, qy = g.sizeY / 4;
-    return ([x, y]) => `${Math.round(x / qx)},${Math.round(y / qy)}`;
+    return ([x, y]) => [Math.round(x / qx), Math.round(y / qy)];
+}
+
+/** The same, as a key. */
+export function latticeKey(s: GridSnapshot): (pt: Vec2) => string {
+    const lattice = latticeOf(s);
+    return pt => { const [a, b] = lattice(pt); return `${a},${b}`; };
 }
 
 /** The corner of grid s nearest a point: one of the corners of the cell it is in. */

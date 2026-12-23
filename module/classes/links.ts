@@ -2,6 +2,7 @@ import type { MapLayer } from "../map-layer.js";
 import { Vec2 } from "../dto.js";
 import { ObjectType } from "./object.js";
 import { setEach } from "./arrange.js";
+import { ZONE_TYPES } from "../map-data.js";
 
 /**
  * Document links on symbols, waypoints and labels, working like core's map notes (ROADMAP 7.2), and
@@ -76,7 +77,7 @@ export class DocumentLinks {
     }
 
     static isZone(o: any): boolean {
-        return ["zone", "gridZone"].includes((o?.constructor as any)?.type);
+        return ZONE_TYPES.includes((o?.constructor as any)?.type);
     }
 
     /**
@@ -89,27 +90,33 @@ export class DocumentLinks {
         zone: (o: any) => DocumentLinks.isZone(o)
     };
 
-    /** The topmost object at a point that can hold a link, drawn for this user: a zone only where nothing smaller is. */
-    linkableAt(pt: Vec2): ObjectType | null {
-        for (const pass of [DocumentLinks.Passes.small, DocumentLinks.Passes.zone]) {
-            for (let i = this.layer.objects.length - 1; i >= 0; i--) {
-                const o = this.layer.objects[i];
-                if (pass(o) && o.isVisible && o.testSelection(pt)) return o;
+    /**
+     * The first answer `hit` gives for an object at a point drawn for this user, looked up pass by pass,
+     * each topmost first; null when none gives one.
+     */
+    _firstAt<T>(pt: Vec2, passes: ((o: any) => boolean)[], hit: (o: any) => T | null): T | null {
+        const objects = this.layer.objects;
+        for (const pass of passes) {
+            for (let i = objects.length - 1; i >= 0; i--) {
+                const o: any = objects[i];
+                if (!pass(o) || !o.isVisible || !o.testSelection(pt)) continue;
+                const found = hit(o);
+                if (found) return found;
             }
         }
         return null;
     }
 
+    /** The topmost object at a point that can hold a link, drawn for this user: a zone only where nothing smaller is. */
+    linkableAt(pt: Vec2): ObjectType | null {
+        const { small, zone } = DocumentLinks.Passes;
+        return this._firstAt(pt, [small, zone], o => o);
+    }
+
     /** The topmost linked object at a point whose document this user may see. */
     linkedAt(pt: Vec2): ObjectType | null {
-        for (const pass of [DocumentLinks.Passes.small, DocumentLinks.Passes.zone]) {
-            for (let i = this.layer.objects.length - 1; i >= 0; i--) {
-                const o: any = this.layer.objects[i];
-                if (!o.link || !pass(o) || !o.isVisible || !o.testSelection(pt)) continue;
-                if (DocumentLinks.viewable(o)) return o;
-            }
-        }
-        return null;
+        const { small, zone } = DocumentLinks.Passes;
+        return this._firstAt(pt, [small, zone], o => o.link && DocumentLinks.viewable(o) ? o : null);
     }
 
     /**
@@ -118,18 +125,12 @@ export class DocumentLinks {
      * on it, or a zone's name and tags.
      */
     hoverAt(pt: Vec2): { object: any, doc: any, labels: string[] } | null {
-        const objects = this.layer.objects;
         const { small, line, zone } = DocumentLinks.Passes;
-        for (const pass of [small, line, zone]) {
-            for (let i = objects.length - 1; i >= 0; i--) {
-                const o: any = objects[i];
-                if (!pass(o) || !o.isVisible || !o.testSelection(pt)) continue;
-                const doc = DocumentLinks.viewable(o);
-                const labels = DocumentLinks.isZone(o) ? o.hoverText : this.labelsOf(o);
-                if (doc || labels.length) return { object: o, doc, labels };
-            }
-        }
-        return null;
+        return this._firstAt(pt, [small, line, zone], o => {
+            const doc = DocumentLinks.viewable(o);
+            const labels = DocumentLinks.isZone(o) ? o.hoverText : this.labelsOf(o);
+            return doc || labels.length ? { object: o, doc, labels } : null;
+        });
     }
 
     /** The text of the labels linked to an object that this user sees. */

@@ -1,7 +1,7 @@
 import { ConstrainedPoint } from "../classes/constrained-point.js";
 import { ObjectData, ObjectDrawLayers, ObjectIdMapping, ObjectType, PointMover } from "../classes/object.js";
 import { AdjustmentPoint, ELLIPSE_HANDLES, PointType, SnapPoint, SnapType, Vec2 } from "../dto.js";
-import { add2, compareDistance, distanceToLine, dotProduct, length2, lengthAndUnitVector, mult2, nearestOnPath, pathLength, pointAlongPath, sub2 } from "../helpers/utils.js";
+import { add2, boundsOf, compareDistance, distanceToLine, dotProduct, length2, lengthAndUnitVector, mult2, nearestOnPath, pathLength, pointAlongPath, sub2 } from "../helpers/utils.js";
 
 export interface AreaData extends ObjectData {
     points: Vec2[];
@@ -57,19 +57,14 @@ export class Area extends ObjectType {
      */
     static isEllipse(points: Vec2[] | undefined): boolean {
         if (points?.length !== Area.EllipseCorners) return false;
-        const box = Area.boxOf(points);
+        const box = boundsOf(points);
         const slack = 1.5 + 0.015 * Math.max(box[2] - box[0], box[3] - box[1]);
         return Area.ellipsePoints(box).every((pt, i) => compareDistance(pt, points[i], slack) <= 0);
     }
 
-    static boxOf(points: Vec2[]): Box {
-        const xs = points.map(pt => pt[0]), ys = points.map(pt => pt[1]);
-        return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
-    }
-
     /** The box its points fill. */
     get box(): Box {
-        return Area.boxOf(this.points);
+        return boundsOf(this.points);
     }
 
     /** A pattern's own fill opacity. */
@@ -119,7 +114,7 @@ export class Area extends ObjectType {
     static moveData(data: AreaData, move: PointMover): AreaData {
         const points = data.points?.map(move);
         // An ellipse is drawn again in its new box: rounded point by point, it would stray from one.
-        return { ...data, points: data.ellipse && Area.isEllipse(data.points) ? Area.ellipsePoints(Area.boxOf(points)) : points };
+        return { ...data, points: data.ellipse && Area.isEllipse(data.points) ? Area.ellipsePoints(boundsOf(points)) : points };
     }
 
     get serialized(): AreaData {
@@ -143,9 +138,9 @@ export class Area extends ObjectType {
             this.points = from.map(pt => [...pt] as Vec2);
             return;
         }
-        const xs = from.map(pt => pt[0]), ys = from.map(pt => pt[1]);
-        const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
-        const cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+        const [x0, y0, x1, y1] = boundsOf(from);
+        const cx = (x0 + x1) / 2;
+        const cy = (y0 + y1) / 2;
         const round = (v: number) => Math.round(v * 100) / 100;
         this.points = from.map(([x, y]) => [round(cx + (x - cx) * factor), round(cy + (y - cy) * factor)] as Vec2);
     }
