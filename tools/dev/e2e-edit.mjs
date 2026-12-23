@@ -13,6 +13,10 @@
 //   tool shows every point again.
 // - A hotkey the active tool does nothing with (R in the line tool) leaves the drag alone: the stroke
 //   is drawn.
+// - The adjust tool takes points away: a double-click on one, or Delete on those picked, as one undo step
+//   each. A line keeps two points, a zone three corners, a wall drawn back to its start three corners and
+//   stays closed; a curved line left with its two ends is straight; a line's end on a symbol comes loose;
+//   a corner two zones share goes from both. An ellipse's side, a zone's name and a symbol never go.
 import { at, clickAt, dragThrough, probe, probeScene, reload, scaled, screenAt, sweep, tool, until, viewScene, writeLabel } from './lib.mjs'
 
 const p = probe('dev:edit', { watchdogMs: 300000 })
@@ -333,6 +337,112 @@ try {
   const adjustCut = await page.evaluate(() => ({ dragOperation: canvas.pczm.tools.adjustObject.dragOperation ?? null, snapPoint: !!canvas.pczm.tools.adjustObject.snapPoint }))
   p.check(adjustMoving !== null && adjustCut.dragOperation === null && !adjustCut.snapPoint,
     "after a point's move cut short by Delete, the adjust tool holds no move and no snap", { adjustMoving, adjustCut })
+
+  // The adjust tool takes points away: a double-click on one, or Delete on the ones picked.
+  await tool(page, 'selectObject')
+  await page.evaluate(() => { canvas.pczm.clear(); canvas.pczm.redraw() })
+  await until(page, () => (canvas.pczm.constructor.readFlag(canvas.scene)?.objects?.length ?? 0) === 0)
+  const ids = await page.evaluate(async () => {
+    const api = game.modules.get('point-crawl-and-zone-maps').api
+    const [sym] = await api.add(api.symbol({ x: 1400, y: 800 }))
+    const [zig, square, wall, curve, tied, west, east, oval, lone] = await api.add([
+      api.line({ from: [200, 300], via: [[400, 420], [600, 300], [800, 420]], to: [1000, 300], smooth: false }),
+      api.zone({ points: [[1300, 250], [1600, 250], [1600, 500], [1300, 500]], name: 'Square' }),
+      api.line({ from: [200, 700], via: [[500, 700], [500, 1000], [200, 1000]], to: [200, 700], smooth: false }),
+      api.line({ from: [800, 700], via: [[950, 850]], to: [1100, 700], smooth: true }),
+      api.line({ from: sym, via: [[1600, 900]], to: [1800, 800], smooth: false }),
+      api.zone({ points: [[2000, 300], [2300, 300], [2300, 600], [2000, 600]] }),
+      api.zone({ points: [[2300, 300], [2600, 300], [2600, 600], [2300, 600]] }),
+      api.zone({ ellipse: { x: 2300, y: 1200, rx: 200, ry: 120 } }),
+      api.symbol({ x: 2000, y: 1600 })
+    ])
+    return { sym, zig, square, wall, curve, tied, west, east, oval, lone }
+  })
+  await until(page, (list) => list.every(id => canvas.pczm.objects.some(o => o.id === id)), Object.values(ids))
+  const shape = (id) => page.evaluate((id) => {
+    const o = canvas.pczm.objects.find(o => o.id === id)
+    if (!o) return null
+    return { pts: o.points.map(pt => (pt.point ?? pt).map(Math.round)), smooth: !!o.smooth, firstLinked: !!o.points[0]?.sourceObject, name: o.namePoint ?? null }
+  }, id)
+  const has = (s, x, y) => !!s?.pts.some(pt => pt[0] === x && pt[1] === y)
+  const dbl = (x, y) => clickAt(page, { x, y }, { clicks: 2 })
+  const undoOnce = async () => {
+    await page.evaluate(() => document.activeElement?.blur?.())
+    await page.keyboard.press('Control+z')
+    await page.waitForTimeout(scaled(600))
+  }
+  await tool(page, 'adjustObject')
+
+  // Two corners picked, then Delete: both go, as one step. A double-click takes one; a line keeps two points.
+  await clickAt(page, { x: 400, y: 420 })
+  await shiftClick(page, { x: 800, y: 420 })
+  await page.evaluate(() => document.activeElement?.blur?.())
+  await page.keyboard.press('Delete')
+  await page.waitForTimeout(scaled(500))
+  const zig1 = await shape(ids.zig)
+  await dbl(600, 300)
+  const zig2 = await shape(ids.zig)
+  await dbl(1000, 300)
+  const zig3 = await shape(ids.zig)
+  p.check(same(zig1?.pts, [[200, 300], [600, 300], [1000, 300]]) && same(zig2?.pts, [[200, 300], [1000, 300]]) && same(zig3?.pts, zig2?.pts),
+    "the adjust tool: Delete takes the two corners picked, a double-click one more, and a line keeps its two ends", { zig1, zig2, zig3 })
+  await undoOnce()
+  const zig4 = await shape(ids.zig)
+  await undoOnce()
+  const zig5 = await shape(ids.zig)
+  p.check(zig4?.pts.length === 3 && zig5?.pts.length === 5, 'one Ctrl+Z puts back the double-click, and one more the two corners Delete took', { zig4, zig5 })
+
+  // A zone's corner; a zone keeps three.
+  await dbl(1600, 250)
+  const sq1 = await shape(ids.square)
+  await dbl(1600, 500)
+  const sq2 = await shape(ids.square)
+  p.check(sq1?.pts.length === 3 && !has(sq1, 1600, 250) && same(sq2?.pts, sq1?.pts), "a double-click takes a zone's corner away, and a zone keeps three", { sq1, sq2 })
+
+  // A wall drawn back to its start: its first corner goes and it stays closed, with three corners at least.
+  await dbl(200, 700)
+  const w1 = await shape(ids.wall)
+  await dbl(500, 1000)
+  const w2 = await shape(ids.wall)
+  p.check(same(w1?.pts, [[500, 700], [500, 1000], [200, 1000], [500, 700]]) && same(w2?.pts, w1?.pts),
+    'a wall drawn back to its start loses its first corner and stays closed, and keeps three corners', { w1, w2 })
+
+  // A curved line left with its two ends is straight.
+  const c0 = await shape(ids.curve)
+  await dbl(950, 850)
+  const c1 = await shape(ids.curve)
+  p.check(c0?.smooth && c0.pts.length === 3 && c1?.pts.length === 2 && !c1.smooth, 'a curved line left with its two ends is straight', { c0, c1 })
+
+  // A line's end on a symbol: the end goes and the line comes loose there; the symbol stays.
+  await dbl(1400, 800)
+  const t1 = await shape(ids.tied)
+  const symStays = await page.evaluate((id) => canvas.pczm.objects.some(o => o.id === id), ids.sym)
+  p.check(same(t1?.pts, [[1600, 900], [1800, 800]]) && !t1.firstLinked && symStays, "a line's end on a symbol goes: the line comes loose there, and the symbol stays", { t1, symStays })
+
+  // A corner two zones share goes from both, as one step.
+  await dbl(2300, 300)
+  const we1 = [await shape(ids.west), await shape(ids.east)]
+  await undoOnce()
+  const we2 = [await shape(ids.west), await shape(ids.east)]
+  p.check(we1.every(s => s?.pts.length === 3 && !has(s, 2300, 300)) && we2.every(s => s?.pts.length === 4 && has(s, 2300, 300)),
+    'a corner two zones share goes from both, and one Ctrl+Z puts it back on both', { we1, we2 })
+
+  // Never: an ellipse's side, a zone's name, a symbol.
+  const never0 = [await shape(ids.oval), await shape(ids.square), await shape(ids.lone)]
+  const nameAt = await page.evaluate((id) => canvas.pczm.objects.find(o => o.id === id)?.getHandles().find(h => h.index === -1)?.original.map(Math.round), ids.square)
+  await dbl(2500, 1200)
+  if (nameAt) await dbl(nameAt[0], nameAt[1])
+  await dbl(2000, 1600)
+  const never1 = [await shape(ids.oval), await shape(ids.square), await shape(ids.lone)]
+  p.check(!!nameAt && same(never1, never0) && !!never1[2], "an ellipse's side, a zone's name and a symbol are never taken away", { nameAt, same: same(never1, never0) })
+
+  // All of it saved.
+  const savedAll = await until(page, (list) => list.every(id => {
+    const o = canvas.pczm.objects.find(o => o.id === id)
+    const s = (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).find(o => o.id === id)
+    return !!o && !!s && (o.points?.length ?? 0) === (s.points?.length ?? 0) && !!o.smooth === !!s.smooth
+  }), [ids.zig, ids.square, ids.wall, ids.curve, ids.tied, ids.west, ids.east], { timeout: 8000 }).catch(() => false)
+  p.check(!!savedAll, "what the adjust tool took away is saved: each line's and zone's points, and a curve's being straight", savedAll)
   await tool(page, 'selectObject')
 } catch (err) {
   await p.threw(err)

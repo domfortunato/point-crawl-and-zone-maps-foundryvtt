@@ -12,7 +12,8 @@
 // - The adjust tool's handles follow what the menu changes, its name handle leaves a symbol under it within
 //   reach (a press nearer the name takes the name), and an ellipse's ring stays on the ellipse while dragged.
 // - While the game is paused a player picked to draw can select and look, and change nothing: no drawing, no
-//   move, no menu, no Delete or arrow, not from a label's box opened before. The Gamemaster can.
+//   move, no menu, no Delete or arrow, not from a label's box opened before. The Gamemaster can. Delete in
+//   the adjust tool takes away no point the player had picked.
 import { PROBE_TAG, clickAt, dragThrough, moduleWarnings, pause, probe, probeScene, scaled, sweep, tool, unpaused, until, viewScene } from './lib.mjs'
 
 const p = probe('dev:review4', { watchdogMs: 420000 })
@@ -389,6 +390,29 @@ try {
   const held = { same: await map0() === was, chosen: chosen.length === 1 && chosen[0] === inn, at: at0, now: await shownAt(inn), menu, box }
   p.check(held.same && held.chosen && held.at === '1200,1400' && held.now === '1200,1400' && !menu && !box,
     'while the game is paused a player picked to draw can select, and draws, moves, deletes and opens nothing', held)
+  // The adjust tool's Delete, on a corner the player had picked: the corner stays. (A paused player's press
+  // picks nothing, so the corner is picked for them.)
+  const bendId = await gm.evaluate(async () => {
+    const api = game.modules.get('point-crawl-and-zone-maps').api
+    return (await api.add(api.line({ from: [1500, 1700], via: [[1700, 1850]], to: [1900, 1700], smooth: false, revealed: true })))[0]
+  })
+  await until(pl, (id) => !!canvas.pczm.objects.find(o => o.id === id), bendId, { timeout: 15000 })
+  await tool(pl, 'adjustObject')
+  const pickedBend = await pl.evaluate((id) => {
+    const t = canvas.pczm.tools.adjustObject
+    t.selectedAdjustmentPoints = t.adjustmentPoints.filter(pt => pt.object?.id === id && pt.index === 1)
+    return t.selectedAdjustmentPoints.length
+  }, bendId)
+  await pl.evaluate(() => document.activeElement?.blur?.())
+  await pl.keyboard.press('Delete')
+  await gm.waitForTimeout(scaled(1200))
+  const bend = {
+    picked: pickedBend,
+    saved: await gm.evaluate((id) => (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).find(o => o.id === id)?.points?.length ?? null, bendId),
+    shown: await pl.evaluate((id) => canvas.pczm.objects.find(o => o.id === id)?.points.length ?? null, bendId)
+  }
+  p.check(bend.picked === 1 && bend.saved === 3 && bend.shown === 3, "while the game is paused the adjust tool's Delete takes away no corner a player had picked", bend)
+  await tool(pl, 'selectObject')
   // The Gamemaster still can, and so can the player once it goes on.
   await tool(gm, 'drawSymbol')
   const n2 = await count()

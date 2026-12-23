@@ -12,8 +12,8 @@
 //   looks and the API.
 // - Make a zone of it, in the right-click menu of a closed line, or of lines joined end to end into a
 //   ring: a zone with the wall's corners is laid under it, selected, as one edit; the wall stays. An open
-//   line's menu does not offer it, nor does one line's where the ring forks (a road leaving a corner):
-//   then the ring's lines are selected together.
+//   line's menu does not offer it, nor does any one line's where the ring forks (a road leaving a corner),
+//   whichever line and whichever way it was drawn: then the ring's lines are selected together.
 import { PROBE_TAG, clickAt, dragThrough, moduleWarnings, probe, probeScene, scaled, screenAt, sweep, tool, until, viewScene } from './lib.mjs'
 
 const p = probe('dev:settlement', { watchdogMs: 420000 })
@@ -323,6 +323,17 @@ try {
   await gm.mouse.move(5, 5, { steps: 4 })
   await gm.waitForTimeout(scaled(400))
   p.check(forked.shown && forked.offered === 0, "with a road leaving one of its corners, one line's menu does not offer it", forked)
+  // Nor do the other two lines' menus, C to A's included, which starts at the road's corner.
+  const forkedEach = []
+  for (const mid of [{ x: 2700, y: 1575 }, { x: 2500, y: 1575 }]) {
+    await gm.evaluate(() => canvas.pczm.setSelection())
+    await clickAt(gm, mid, { button: 'right' })
+    await gm.waitForTimeout(scaled(500))
+    forkedEach.push({ mid, shown: (await gm.locator('.pczm-menu').count()) > 0, offered: await gm.locator('.pczm-menu [data-option="makeZone"]').count() })
+    await gm.mouse.move(5, 5, { steps: 4 })
+    await gm.waitForTimeout(scaled(400))
+  }
+  p.check(forkedEach.every(f => f.shown && f.offered === 0), "nor does either other line's menu, the one that starts at the road's corner included", forkedEach)
   // ...and the three lines selected together do.
   await gm.evaluate((ids) => canvas.pczm.setSelection(...canvas.pczm.objects.filter(o => ids.includes(o.id))), ringIds)
   await clickAt(gm, { x: 2600, y: 1400 }, { button: 'right' })
