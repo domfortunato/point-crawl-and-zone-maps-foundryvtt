@@ -1,7 +1,7 @@
 import type { MapLayer } from "../map-layer.js";
 import { ConstrainedPoint } from "../classes/constrained-point.js";
 import { Tool, ToolHotkey } from "../classes/tool.js"
-import { Point, PointType, SnapPoint, SnapType, Vec2 } from "../dto.js";
+import { Point, PointType, SnapType, Vec2 } from "../dto.js";
 import { Text, TextStyle } from "../objects/text.js";
 import { ObjectType } from "../classes/object.js";
 import { templatePath } from "../constants.js";
@@ -26,8 +26,6 @@ export interface TextLook {
 }
 
 export class DrawTextTool extends Tool {
-    snapPoint: SnapPoint;
-
     /** What the next new label starts with: the last one's look, until the page is reloaded. */
     look: TextLook = { font: null, size: 1, style: TextStyle.normal };
 
@@ -37,14 +35,6 @@ export class DrawTextTool extends Tool {
 
     activate() {
         this.layer.setSelection();
-    }
-
-    _updatePreview() {
-        this.layer.clearPreview();
-
-        if (this.snapPoint) {
-            this.drawSnapMarker(this.snapPoint.pt);
-        }
     }
 
     /** Ask for a label's text and its look; undefined when the box is closed. */
@@ -171,8 +161,7 @@ export class DrawTextTool extends Tool {
     }
 
     onMouseMove(event: any, point: Point) {
-        this.snapPoint = this.layer.getSnapPoint([point.x, point.y], [SnapType.lineContour, SnapType.symbol]);
-        this._updatePreview();
+        this._showSnap([point.x, point.y], [SnapType.lineContour, SnapType.symbol]);
     }
 
     actsOn(key: ToolHotkey): boolean {

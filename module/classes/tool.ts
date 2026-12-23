@@ -1,4 +1,4 @@
-import { Point, Vec2 } from "../dto.js";
+import type { Point, SnapType, Vec2 } from "../dto.js";
 import type { MapLayer } from "../map-layer.js";
 import type { SelectTool } from "../tools/select-tool.js";
 import { add2, length2, sub2 } from "../helpers/utils.js";
@@ -86,6 +86,13 @@ export class Tool {
 
     _removeOptionsElement() {
         this.optionsElement?.remove();
+    }
+
+    /** The preview cleared, and the point under the pointer that a click would snap to, of the kinds given, marked. */
+    _showSnap(pt: Vec2, types: SnapType[]) {
+        const snap = this.layer.getSnapPoint(pt, types);
+        this.layer.clearPreview();
+        if (snap) this.drawSnapMarker(snap.pt);
     }
 
     /** The cyan cross on a snap point, added to the layer's preview over what is drawn there. */
