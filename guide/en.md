@@ -27,8 +27,8 @@ There is help inside Foundry as well:
    it.
 6. Press **H** to hide what the players have not found yet, and **R** to reveal it when they do.
 
-For a zone map, pick the **Zone** tool (Z) instead and drag a box for each place. Right-click a zone
-to name it, and to give it tags during play. See [Zone maps](#zone-maps).
+For a zone map, pick the **Area** tool (Z) instead and drag a box for each place. Right-click an
+area to name it, and to give it tags during play. See [Zone maps](#zone-maps).
 
 **Ctrl+Z** takes back your last edit. The **Scene settings** button (the cog) sets the theme, the
 map's color and its label font.
@@ -42,7 +42,7 @@ You can draw six kinds of object:
 - **Waypoints (W):** symbols that sit on a line, for days of travel, portals and elevation changes.
 - **Text (T):** labels.
 - **Images (G):** pictures drawn inside the map, under its lines, symbols and labels.
-- **Zones (Z):** shapes filled with a pattern. Named, they are the places of a zone map, each with a
+- **Areas (Z):** shapes filled with a pattern. Named, they are the places of a zone map, each with a
   few short tags (see [Zone maps](#zone-maps)). Unnamed, they are lakes, forests and other regions
   (see [Shapes and patterns](#shapes-and-patterns)).
 
@@ -60,57 +60,58 @@ select tool first, and the tool you were using stays picked.
   it opens the picture's own menu.
 - The menu closes when the pointer moves away from it, and when you press Escape, click the map or
   change tool. Each change is a single undo step.
-- There is no menu while you are drawing a zone corner by corner. Dragging with the right button
+- There is no menu while you are drawing an area corner by corner. Dragging with the right button
   pans the map, as everywhere in Foundry.
 
 ## Zone maps
 
-A zone map is a handful of named places drawn roughly, with no grid and no lines between them. Zones
-that touch are next to each other, and a token can stand anywhere inside one. Each zone carries a
+A zone map is a handful of named places drawn roughly, with no grid and no lines between them. Areas
+that touch are next to each other, and a token can stand anywhere inside one. Each area carries a
 few short tags that say what it is like right now ("slippery", "on fire", "dark"), and you change
 the tags as play goes on.
 
-- **Drawing:** pick the **Zone** tool (Z) and drag a box, or click corner by corner and press Enter
-  (see [Shapes and patterns](#shapes-and-patterns)). A new zone gets a light wash. You can give it
+- **Drawing:** pick the **Area** tool (Z) and drag a box, or click corner by corner and press Enter
+  (see [Shapes and patterns](#shapes-and-patterns)). A new area gets a light wash. You can give it
   any pattern, color and opacity.
-- **Name and tags:** a new zone has neither, which is all a lake or a forest needs. Right-click the
-  zone to give it a name, tags, a font and a size, now or later. You can stay in the zone tool while
-  you do. The name is drawn inside the zone at the point furthest from its edges, so it stays inside
-  even an L-shaped or narrow zone. The tags go under it, smaller, and wrap between tags, never
+- **Name and tags:** a new area has neither, which is all a lake or a forest needs. Right-click the
+  area to give it a name, tags, a font and a size, now or later. You can stay in the area tool while
+  you do. The name is drawn inside the area at the point furthest from its edges, so it stays inside
+  even an L-shaped or narrow area. The tags go under it, smaller, and wrap between tags, never
   inside one.
-- **Placing the name:** with the adjust tool (A), drag the handle on a zone's name to put the name
-  and its tags anywhere, inside the zone or beside it. They move with the zone from then on. **Put
-  the name back in the middle**, in the zone's right-click menu, undoes that.
-- **During play:** right-click a zone, with any tool. The menu shows its name and tags. Click a
+- **Placing the name:** with the adjust tool (A), drag the handle on an area's name to put the name
+  and its tags anywhere, inside the area or beside it. They move with the area from then on. **Put
+  the name back in the middle**, in the area's right-click menu, undoes that.
+- **During play:** right-click an area, with any tool. The menu shows its name and tags. Click a
   tag's × to remove it, or type in the field and press Enter to add one. Players see each change at
-  once, and each is a single undo step. Clear the name to take it off the map; the zone itself
-  stays. A zone holds up to 12 tags of up to 40 characters each. Blanks and repeats are ignored.
-- **Hiding:** players do not see a hidden zone, its name or its tags.
-- **Hovering:** on any layer, hovering over a revealed zone shows its name and tags, and the name of
+  once, and each is a single undo step. Clear the name to take it off the map; the area itself
+  stays. An area holds up to 12 tags of up to 40 characters each. Blanks and repeats are ignored.
+- **Hiding:** players do not see a hidden area, its name or its tags.
+- **Hovering:** on any layer, hovering over a revealed area shows its name and tags, and the name of
   the document it links to (see [Document links](#document-links)). A double-click opens that
   document.
 
 ## Settlement maps
 
-A settlement map is a town seen from above: a wall, the roads through it, and every quarter inside
+A settlement map is a town seen from above: a wall, the roads through it, and every district inside
 the wall outlined and named. Here is how to draw one.
 
 1. **The wall.** Pick the line tool (L), the **Barrier** style, and turn on **Corners** in the
    options bar. Click your way round the town, then click the first corner again to close the wall.
-   A closed barrier has no end ticks. To fill the town, right-click the wall and pick **Make a zone
-   of it**. You get a zone with the wall's corners, laid under the wall, and you give it a fill and
+   A closed barrier has no end ticks. To fill the town, right-click the wall and pick **Make an area
+   of it**. You get an area with the wall's corners, laid under the wall, and you give it a fill and
    a name from its own menu by right-clicking inside it. The wall itself stays as it is. This works
    just as well when the wall is several lines joined end to end: right-click any one of them. If
    other lines leave the wall's corners, select the wall's lines together first, so there is no
    doubt which ring you mean.
 2. **Roads.** Still with Corners on, click from the gate to each place the road turns, and finish
    with a double-click or Enter. Or turn Corners off and drag straight roads.
-3. **Quarters.** With the zone tool (Z), pick **Outline only** and click corner by corner round each
-   quarter. A corner placed near the wall, a road, or a neighbouring quarter's corner or edge snaps
-   onto it, so the quarters meet exactly. Start each quarter on the wall, a road or empty ground. If
-   your first or second click lands on another quarter's edge, it selects that quarter instead.
-4. **Names.** Right-click each quarter to name it. Give the buildings that matter a symbol. The book
-   writes a major building's name in capitals, and you can do the same.
+3. **Districts.** With the area tool (Z), pick **Outline only** and click corner by corner round
+   each district. A corner placed near the wall, a road, or a neighbouring district's corner or edge
+   snaps onto it, so the districts meet exactly. Start each district on the wall, a road or empty
+   ground. If your first or second click lands on another district's edge, it selects that district
+   instead.
+4. **Names.** Right-click each district to name it. Give the buildings that matter a symbol. The
+   book writes a major building's name in capitals, and you can do the same.
 
 ## Lines corner by corner
 
@@ -141,25 +142,25 @@ waypoints](#flipping-waypoints)).
 
 ## Grid mode
 
-On a scene with a square or hex grid, you can draw zones and lines on the grid itself. On a gridless
+On a scene with a square or hex grid, you can draw areas and lines on the grid itself. On a gridless
 scene the Grid buttons are greyed out.
 
-- **Painting cells:** with the zone tool (Z), turn on **Grid** (the grid button in the options bar)
-  and drag. Every cell the drag crosses is painted. The first stroke makes a new zone, and as long
+- **Painting cells:** with the area tool (Z), turn on **Grid** (the grid button in the options bar)
+  and drag. Every cell the drag crosses is painted. The first stroke makes a new area, and as long
   as it stays selected the next strokes paint into it. A click paints one cell, and a drag with
-  **Shift** paints a box of cells. A click on another grid zone or area paints into that one
+  **Shift** paints a box of cells. A click on another grid area paints into that one
   instead. **Escape** lets go of it, so the next stroke starts a new one.
 - **Erasing:** hold **Alt** while you drag or click, or turn on the **Eraser** button. Erasing the
-  last cell deletes the zone or area.
-- **Outline:** a grid zone or area is outlined along its outer border, or around every cell when
+  last cell deletes the area.
+- **Outline:** a grid area is outlined along its outer border, or around every cell when
   **Outline** (the button beside Grid) is on. The button changes the selected one and the ones you
   paint next. The right-click menu has the same choice.
 - The **Outline** and **Eraser** buttons only work with **Grid** on, and are greyed out while it is
   off. Turning Grid off turns the Eraser off.
-- **Undo:** each stroke is one undo step. A zone or area can hold up to 10,000 cells.
-- **Moving:** the select tool moves a grid zone or area by whole cells. Drag it, or press an arrow
+- **Undo:** each stroke is one undo step. An area can hold up to 10,000 cells.
+- **Moving:** the select tool moves a grid area by whole cells. Drag it, or press an arrow
   key to move it one cell. It has no corners to adjust and no size, so ] and [ do nothing to it.
-- **When the scene's grid changes:** grid zones and areas keep the grid they were painted on.
+- **When the scene's grid changes:** grid areas keep the grid they were painted on.
   Resizing the scene with its contents moves them along. After you change the grid's size or type, a
   notice tells you how many are still on the old grid. **Fit to the scene's grid** in their
   right-click menu puts them on the new grid, covering the same ground. One that would need more
@@ -174,11 +175,11 @@ scene the Grid buttons are greyed out.
 With the drawing tools, most objects snap to each other and link up. Move a symbol and its lines,
 waypoints and labels move with it.
 
-A zone's corners snap too, when you place them or drag them with the zone or the adjust tool: onto a
-line's ends and body, and onto another zone's corners and edges, with the same marker. They do not
-link; they just land there, so the quarters of a town share their borders exactly. When a corner or
+An area's corners snap too, when you place them or drag them with the area or the adjust tool: onto
+a line's ends and body, and onto another area's corners and edges, with the same marker. They do not
+link; they just land there, so the districts of a town share their borders exactly. When a corner or
 an end and a body are both within reach, the corner or end wins. A line's end, a symbol or a label
-placed on a zone's corner or edge does link to it, and follows the zone when you reshape it.
+placed on an area's corner or edge does link to it, and follows the area when you reshape it.
 
 **Keep links** (the two-headed arrow in the tools column, hotkey N) decides what a move does to
 these links, with the select and the adjust tool. It starts on, and linked objects move together: a
@@ -203,7 +204,7 @@ Zone Maps. While a Gamemaster is online, those players get the map button on the
 tools with it.
 
 - **What they can do:** draw (always revealed); select, move, restyle, resize and delete what
-  players can see; rename zones and change their tags; copy and paste (their copies lose any
+  players can see; rename areas and change their tags; copy and paste (their copies lose any
   document link); hide or lock groups in the Layers window, for themselves; undo and redo their own
   edits.
 - **While the game is paused:** they can select and look, but change nothing until it goes on.
@@ -225,7 +226,7 @@ scene, and a player who knows how can read them in the browser's console. They c
 
 ## Document links
 
-A symbol, waypoint, label or zone can open a document: a journal entry or page, a scene, an actor,
+A symbol, waypoint, label or area can open a document: a journal entry or page, a scene, an actor,
 or anything else with a sheet. To link one, drop the document from the sidebar onto the object while
 the Point Crawl and Zone Maps tools are active. Or choose **Link document** in the object's
 right-click menu and paste the document's UUID (copy it from the sheet's header). **Unlink
@@ -268,10 +269,10 @@ instead. For bold and italic alone, select it with the text tool and press **B**
 
 ## Shapes and patterns
 
-With the zone tool (Z), draw a shape in one of three ways:
+With the area tool (Z), draw a shape in one of three ways:
 
 - **Corner by corner:** click on empty map for the first corner, then click for each next one. A
-  preview follows the pointer, and a corner near a line or another zone snaps onto it (see [Snapping
+  preview follows the pointer, and a corner near a line or another area snaps onto it (see [Snapping
   and object linking](#snapping-and-object-linking)). Finish with a **double-click** (the
   double-click is the last corner), **Enter**, or a click on the first corner. You need at least
   three corners. **Backspace** takes back the last corner, and **Escape** drops the shape.
@@ -281,29 +282,29 @@ With the zone tool (Z), draw a shape in one of three ways:
   corner-by-corner shape. Ellipse and Grid are never on together; turning one on turns the other
   off.
 
-You can reshape a zone afterwards. Move its corners with the adjust tool (A), or, with the zone
+You can reshape an area afterwards. Move its corners with the adjust tool (A), or, with the area
 tool, double-click an edge to add a corner or a corner to delete it. An ellipse has four handles
 instead of corners, on its right, bottom, left and top, with either tool. Drag one to move that
 side. It stays an ellipse when you move, grow or copy it.
 
-Earlier versions had an Area tool for zones without a name. Areas drawn with it stay on the map and
-are edited the same way. The rest of this guide calls them areas, as their menu sliders do.
+Earlier versions had a separate tool for areas without a name or tags. What it drew stays on the map
+and is edited the same way.
 
-Besides the hatched, dotted and wavy patterns, a zone or area can be **Solid**: an even wash in its
+Besides the hatched, dotted and wavy patterns, an area can be **Solid**: an even wash in its
 color, 35% opaque by default, for a lake, a kingdom or a blighted region. The right-click menu of a
 selected area has an **area opacity** slider, from 5% to 100%, for any pattern: a faint hatch, or a
 solid sea that hides what is under it. Double-click the slider to go back to the pattern's own
-opacity. A fill fainter than its pattern's own fades the outline with it (and a zone's name and
+opacity. A fill fainter than its pattern's own fades the outline with it (and an area's name and
 tags), in proportion: a solid area at 15% instead of 35% has its outline at 43%. A fuller fill
 leaves the outline alone.
 
-A zone's name and tags are drawn in the zone's color. On a solid zone at 50% or more, where that
+An area's name and tags are drawn in the area's color. On a solid area at 50% or more, where that
 color would disappear into the fill, they turn white, or black on a light color. A name placed
-beside its zone keeps the zone's color.
+beside its area keeps the area's color.
 
 **Outline only** is a pattern with no fill at all: just the outline and the name. Use it for the
-quarters of a settlement map (see [Settlement maps](#settlement-maps)), or for any place that should
-not cover what is under it.
+districts of a settlement map (see [Settlement maps](#settlement-maps)), or for any place that
+should not cover what is under it.
 
 ## Images
 
@@ -336,28 +337,28 @@ thick. The whole style grows: a road's width, a trail's dashes, a river's waves,
 dots, a barrier and its end ticks. A thick line is as easy to click as it looks, and the waypoints
 and labels on it stay put.
 
-A zone's name has its own slider in the same menu, from half to twelve times its usual size. Its
-tags grow with it, and the zone stays as it is. A long name that no longer fits the zone breaks
+An area's name has its own slider in the same menu, from half to twelve times its usual size. Its
+tags grow with it, and the area stays as it is. A long name that no longer fits the area breaks
 between words, and a single long word runs over the edge.
 
 A very long label at a very large size is drawn a little softer, so its picture stays small enough
 for any graphics card.
 
-Zones and areas have their own slider in the same menu, **Area size**. It scales the selected ones
+Areas have their own slider in the same menu, **Area size**. It scales the selected ones
 around their middle, from a quarter to four times as big as they were when you opened the menu, and
 a double-click puts them back. **]** and **[** grow one by a quarter and shrink it back. To change a
-zone's shape instead, move its corners with the adjust tool (A), or double-click its edge with the
-zone tool to add or remove a corner.
+area's shape instead, move its corners with the adjust tool (A), or double-click its edge with the
+area tool to add or remove a corner.
 
-## Fonts for labels and zones
+## Fonts for labels and areas
 
-Labels, and zones' names and tags, are drawn in the scene's label font (see [Other
-settings](#other-settings)), and any label or zone can have another. Right-click a label or zone and
+Labels, and areas' names and tags, are drawn in the scene's label font (see [Other
+settings](#other-settings)), and any label or area can have another. Right-click a label or area and
 pick a font from the list in the menu. For a label, the box you write it in has the list too. The
-menu stays open, so you can set the size in the same visit. With several labels or zones selected,
+menu stays open, so you can set the size in the same visit. With several labels or areas selected,
 they all change together, and the list says **Several fonts** when they differ.
 
-A label or zone with a font of its own keeps it when the scene's font or theme changes. **The map's
+A label or area with a font of its own keeps it when the scene's font or theme changes. **The map's
 font**, first in the list, makes it follow the scene again.
 
 ## Colors
@@ -377,7 +378,7 @@ objects still show in the selection color. Another module can change the colors 
 Any symbol, waypoint, line, label or image can be see-through. Right-click it and use the
 **Opacity** slider, from 5% to 100%. Several objects change together, and a double-click on the
 slider puts them back to full. A line fades as a whole, so where its strokes cross (a barrier's
-ticks) it is no darker, and a faint symbol lets the lines under it show through. Areas and zones
+ticks) it is no darker, and a faint symbol lets the lines under it show through. Areas
 keep their own slider (see [Shapes and patterns](#shapes-and-patterns)). In a mixed selection each
 slider changes only its own kinds.
 
@@ -421,12 +422,11 @@ each with an eye and a lock. It is for you only, while you edit. With the floati
 the rows open in the palette itself, under the tools, and a second click on Layers puts them away
 (see [Floating tool palette](#floating-tool-palette)).
 
-- **The eye** hides the layer from your view, say all zones while you lay roads under them.
+- **The eye** hides the layer from your view, say all areas while you lay roads under them.
 - **The lock** keeps the layer drawn but out of reach. A click, a box or the adjust tool skips its
-  objects, so you can work on roads without grabbing the zones they cross.
+  objects, so you can work on roads without grabbing the areas they cross.
 
-Every shape you draw is in the Zones row, named or not. The Areas row holds those drawn with the old
-Area tool.
+Every shape you draw is in the Areas row, named or not, along with any drawn with the old tool.
 
 Players always see the whole map, and nothing is saved in the scene. The window remembers your
 choices in this browser.
@@ -443,7 +443,7 @@ Ctrl+Shift+Z are fixed, as are Foundry's own Delete, Escape and Ctrl+C, X and V.
 draw have every key but R and H. Other players have none of them, so their keys work as they would
 without this module.
 
-- **V, A, L, S, W, Z, T, G:** the select, adjust, line, symbol, waypoint, zone, text and image tools
+- **V, A, L, S, W, Z, T, G:** the select, adjust, line, symbol, waypoint, area, text and image tools
 - **R and H:** reveal and hide the selected objects (select tool)
 - **D:** flip the selected waypoints (select tool)
 - **B and I:** bold and italic for the selected labels: off on all of them when all have it, on for
@@ -454,14 +454,14 @@ without this module.
   linking](#snapping-and-object-linking))
 - **Arrow keys:** nudge the selected objects a pixel, or ten with **Shift**. Linked lines and labels
   follow, and a run of presses is one undo step. With nothing selected, they pan the canvas. A grid
-  zone or area moves a whole cell
-- **Alt and Shift with Grid on:** Alt erases cells and Shift paints a box of them (zone tool); Shift
+  area moves a whole cell
+- **Alt and Shift with Grid on:** Alt erases cells and Shift paints a box of them (area tool); Shift
   at the start of a drag draws an ordinary line (line tool). See [Grid mode](#grid-mode)
-- **Delete or Backspace:** delete the selected objects, in any tool. In the zone tool, the corner
+- **Delete or Backspace:** delete the selected objects, in any tool. In the area tool, the corner
   you clicked goes first. While you draw corner by corner, they take back the last corner (line and
-  zone tools)
-- **Enter and Escape:** finish or drop a line or a zone drawn corner by corner. With Grid on, Escape
-  lets go of the grid zone or area being painted (zone tool)
+  area tools)
+- **Enter and Escape:** finish or drop a line or an area drawn corner by corner. With Grid on,
+  Escape lets go of the grid area being painted (area tool)
 - **Ctrl+C, Ctrl+X and Ctrl+V:** copy, cut and paste the selected objects (paste puts them at the
   pointer)
 - **Ctrl+Z:** undo your own last edit, one edit at a time
@@ -536,7 +536,7 @@ The **Scene settings** button in the tools column opens the settings for this sc
   their own: see [Colors](#colors). Selected objects show in Foundry's selection color, or in the
   content color's opposite when the two are close
 - Choose the label font: Alegreya (the default), IM Fell English, Orbitron or VT323. A label or a
-  zone can have another: see [Fonts for labels and zones](#fonts-for-labels-and-zones)
+  area can have another: see [Fonts for labels and areas](#fonts-for-labels-and-areas)
 - Turn on the halo: an outline behind symbols, waypoints and labels that sets them apart from an
   image or a busy scene background under the map. It is the content color's opposite (white for a
   dark map) until you pick another color beside the switch. A symbol's halo also fills its gaps
@@ -622,25 +622,26 @@ await api.undo();
   Ctrl+Y do: a drag under way is cancelled first.
 - **Other scenes:** pass `{ scene }` (a scene or its id) to read or edit a scene that is not being
   viewed. Its map is saved directly, with no undo.
-- **Building:** `symbol`, `waypoint`, `line`, `label`, `area`, `zone` and `image` make the data `add` takes.
-  A line's `from` and `to`, a label's `on` and a waypoint's `line` take an object's id and link to
-  it, so they follow it as it moves. Symbols are `CONFIG.pczm.symbols` keys, line styles
+- **Building:** `symbol`, `waypoint`, `line`, `label`, `area`, `zone` and `image` make the data
+  `add` takes. A line's `from` and `to`, a label's `on` and a waypoint's `line` take an object's id
+  and link to it, so they follow it as it moves. Symbols are `CONFIG.pczm.symbols` keys, line styles
   `CONFIG.pczm.lineStyles` keys and patterns `CONFIG.pczm.patterns` keys. Every builder takes an
   `opacity` from 0.05 to 1, in steps of 0.05: full when left out, and an area's fill (its pattern's
-  own when left out). An area also takes `over: true` to be drawn over the lines. `zone` takes what `area`
-  takes, plus `name`, `tags` (a list), `link` and `namePoint` (`[x, y]`, where the name goes; the
-  middle when left out). `area` still builds areas, though the tool is gone. Both take `ellipse:
-  { x, y, rx, ry }` in place of `points`: the ellipse with that middle and those radii (`ry` left
-  out: a circle); `update` with other `points` makes it a polygon. `label` and `zone` take a `font`, a
-  name in `CONFIG.pczm.labelFonts` (the scene's label font when left out). A label's `size` and a
-  zone's `nameSize` go from 0.5 to 12. Each builder takes an `id`: letters and digits,
-  not only digits (a new one is made when it is left out, or the map has it already).
+  own when left out). An area also takes `over: true` to be drawn over the lines. `zone` takes what
+  `area` takes, plus `name`, `tags` (a list), `link` and `namePoint` (`[x, y]`, where the name goes;
+  the middle when left out). `zone` builds what the area tool draws; `area` builds the old kind,
+  with no name or tags, for old macros. Both take `ellipse: { x, y, rx, ry }` in place of `points`:
+  the ellipse with that middle and those radii (`ry` left out: a circle); `update` with other
+  `points` makes it a polygon. `label` and `zone` take a `font`, a name in `CONFIG.pczm.labelFonts`
+  (the scene's label font when left out). A label's `size` and a area's `nameSize` go from 0.5 to
+  12. Each builder takes an `id`: letters and digits, not only digits (a new one is made when it is
+  left out, or the map has it already).
 - **On the grid:** `gridArea` and `gridZone` take what `area` and `zone` take, with `cells` in place
   of points: a list of `[i, j]` grid offsets (row, column), or `points` turned into the cells they
   fall in. `outline: "cells"` outlines every cell. They use the scene's grid and refuse a gridless
   scene. A `line` with `via` is a smooth curve, or straight from corner to corner with
   `smooth: false`.
-- **Zone tags:** `addTag(id, tag)` and `removeTag(id, tag)` resolve to whether the zone changed;
+- **Tags:** `addTag(id, tag)` and `removeTag(id, tag)` resolve to whether the area changed;
   tags are trimmed and cut to 40 characters, and blanks and repeats (in any case) are ignored.
 - **Errors:** data the module cannot draw (an unknown type, a symbol with no point, tags that are
   not a list, a sort that is not a number, an id that is not letters and digits) is refused with an

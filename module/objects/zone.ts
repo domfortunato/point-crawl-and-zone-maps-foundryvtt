@@ -28,7 +28,8 @@ export interface ZoneData extends AreaData {
  */
 export class Zone extends Area {
     static type = "zone"
-    static group = "zones"
+    // The user knows it as an area (the Grimwild book's word), in the Layers window's Areas row.
+    static group = "areas"
 
     /** The most tags a zone keeps, and the longest a tag or a name may be. */
     static MaxTags = 12;

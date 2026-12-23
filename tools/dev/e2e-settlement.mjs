@@ -10,7 +10,7 @@
 //   borders and sit against the wall and the roads. A player snaps to no hidden line.
 // - The pattern Outline only (plain): no fill, the outline and the name drawn; in the tool bar, the menu's
 //   looks and the API.
-// - Make a zone of it, in the right-click menu of a closed line, or of lines joined end to end into a
+// - Make an area of it, in the right-click menu of a closed line, or of lines joined end to end into a
 //   ring: a zone with the wall's corners is laid under it, selected, as one edit; the wall stays. An open
 //   line's menu does not offer it, nor does one line's where the ring forks (a road leaving a corner):
 //   then the ring's lines are selected together.
@@ -98,7 +98,7 @@ try {
   await until(gm, (id) => !!canvas.pczm.displayCache.get(id)?.sprite, closed?.id)
   p.check(closed && (await ticks(gm, closed.id)) === 0, 'a closed barrier has no end ticks', closed && await ticks(gm, closed.id))
 
-  // Make a zone of it: the wall's menu lays a zone with its corners under it, selected; the wall stays.
+  // Make an area of it: the wall's menu lays a zone with its corners under it, selected; the wall stays.
   const zBefore = (await zones(gm)).length
   const firstPattern = await gm.evaluate(() => Object.keys(CONFIG.pczm.patterns)[0])
   await clickAt(gm, { x: 2000, y: 300 }, { button: 'right' })
@@ -111,7 +111,7 @@ try {
   const wallKept = (await lines(gm)).some(l => l.id === closed?.id)
   const selected = await gm.evaluate(() => canvas.pczm.selection.map(o => o.id))
   p.check(offered === 1 && !!made && same(made.points, wall) && made.pattern === firstPattern && !made.over && wallKept && selected.join() === made.id,
-    "Make a zone of it, in a closed wall's menu, lays a zone with the wall's five corners under it, selected, and the wall stays", { offered, points: made && round(made.points), pattern: made?.pattern, firstPattern, wallKept, selected })
+    "Make an area of it, in a closed wall's menu, lays a zone with the wall's five corners under it, selected, and the wall stays", { offered, points: made && round(made.points), pattern: made?.pattern, firstPattern, wallKept, selected })
   if (made) await undo(gm)
   await gm.waitForTimeout(scaled(600))
   p.check((await zones(gm)).length === zBefore && (await lines(gm)).some(l => l.id === closed?.id), 'one undo takes the zone away and leaves the wall', (await zones(gm)).length - zBefore)
@@ -126,14 +126,14 @@ try {
   await gm.keyboard.press('Enter')
   const entered = await newOf(gm, 'line', n)
   p.check(!!entered && same(entered.points.map(pt => pt.point), bent) && entered.style === 'major', 'three clicks and Enter draw a line of three corners', entered && pts(entered))
-  // An open line's menu does not offer to make a zone of it.
+  // An open line's menu does not offer to make an area of it.
   await clickAt(gm, { x: 800, y: 700 }, { button: 'right' })
   await gm.waitForTimeout(scaled(500))
   const openMenu = { shown: (await gm.locator('.pczm-menu').count()) > 0, offered: await gm.locator('.pczm-menu [data-option="makeZone"]').count() }
   await gm.mouse.move(5, 5, { steps: 4 })
   await gm.waitForTimeout(scaled(400))
   await gm.evaluate(() => canvas.pczm.setSelection())
-  p.check(openMenu.shown && openMenu.offered === 0, "an open line's menu does not offer to make a zone of it", openMenu)
+  p.check(openMenu.shown && openMenu.offered === 0, "an open line's menu does not offer to make an area of it", openMenu)
 
   // A double-click finishes: its first click is the last corner.
   n = (await lines(gm)).length
@@ -308,7 +308,7 @@ try {
   const ofRing = await newOf(gm, 'zone', zRing)
   const ringKept = ringIds.length === 3 && (await lines(gm)).filter(l => ringIds.includes(l.id)).length === 3
   p.check(ringIds.length === 3 && ringOffered === 1 && !!ofRing && corners(ofRing.points) === triangle && ringKept,
-    "three dragged lines joined end to end: one line's menu offers Make a zone of it, the zone has their three corners, and the lines stay", { drawn: ringIds.length, offered: ringOffered, points: ofRing && round(ofRing.points), ringKept })
+    "three dragged lines joined end to end: one line's menu offers Make an area of it, the zone has their three corners, and the lines stay", { drawn: ringIds.length, offered: ringOffered, points: ofRing && round(ofRing.points), ringKept })
   if (ofRing) await undo(gm)
   await gm.waitForTimeout(scaled(600))
   await gm.evaluate(() => canvas.pczm.setSelection())

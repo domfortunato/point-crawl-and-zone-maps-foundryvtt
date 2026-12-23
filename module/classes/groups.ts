@@ -16,8 +16,11 @@ import { Text } from "../objects/text.js";
 // The Layers window's groups: which group each object is drawn in, and the ones this user hides
 // (not drawn for them) or locks (drawn, but not picked by their tools).
 
-/** The groups the Layers window shows, bottom to top, as they are drawn. */
-export const GROUPS = ["images", "areas", "zones", "lines", "symbols", "labels"];
+/**
+ * The groups the Layers window shows, bottom to top, as they are drawn. Zones and the areas of the old
+ * Area tool share the Areas row: the user knows both as areas.
+ */
+export const GROUPS = ["images", "areas", "lines", "symbols", "labels"];
 
 /** The map's own kinds by type string. */
 const KINDS = new Map<string, typeof ObjectType>([MapImage, Area, Zone, GridArea, GridZone, Line, Symbol, Waypoint, Text].map(C => [C.type, C]));

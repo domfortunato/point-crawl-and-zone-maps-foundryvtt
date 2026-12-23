@@ -41,7 +41,7 @@ map key in a small window they can move but not close, and you get a **Key** but
 open and close your own. The key says what each symbol and path means. It is worded for a region
 map or a site map, and you pick which in the scene's settings. The line tool offers the book's three
 paths, rough, minor and major, plus the barrier for walls and cliffs. Town maps work as in the book
-too: draw the wall, the roads and the quarters, then name the quarters. There is a step-by-step in
+too: draw the wall, the roads and the districts, then name the districts. There is a step-by-step in
 the guide under Settlement maps.
 
 ## Credits

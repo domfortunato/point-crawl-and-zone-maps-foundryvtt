@@ -13,11 +13,11 @@ below and publishes it as the release's notes, so write it before releasing.
   (CC BY 4.0) and the Grimwild Community Edition (CC0 1.0): see the licence file.
 - **Settlement maps.** The line tool has a **Corners** toggle: click each corner, click the first again
   to close the line (a closed barrier is a town wall, with no end ticks), double-click or Enter to
-  finish, Escape to drop it. A zone's corners now snap onto lines and onto other zones' corners and
-  edges, placed or dragged, so the sections inside the wall share their borders exactly; and the new
-  pattern **Outline only** draws a zone with no fill. A line's end, a symbol or a label placed on a
-  zone's edge links to it. To fill a walled town, right-click its wall (one closed line, or several
-  joined end to end) and pick **Make a zone of it**: you get a zone with the wall's corners, ready for
+  finish, Escape to drop it. An area's corners now snap onto lines and onto other areas' corners and
+  edges, placed or dragged, so the districts inside the wall share their borders exactly; and the new
+  pattern **Outline only** draws an area with no fill. A line's end, a symbol or a label placed on an
+  area's edge links to it. To fill a walled town, right-click its wall (one closed line, or several
+  joined end to end) and pick **Make an area of it**: you get an area with the wall's corners, ready for
   a fill and a name. The guide has a step-by-step under Settlement maps.
 - **Arrowheads on lines.** Right-click a line, or several, and the new Arrowheads row puts one at
   the start, the end, both ends or neither. It is drawn in the line's colour and grows
@@ -25,9 +25,16 @@ below and publishes it as the release's notes, so write it before releasing.
   loses its tick there. The API builds a line with `arrows: "start" | "end" | "both"`.
 - **Elevation changes are arrowheads.** The two elevation waypoints are drawn as a filled arrowhead
   pointing along the line, in place of the wedge. Their keys, labels and D to flip them are as they were.
+- **Zones are now called areas**, the word the Grimwild book uses. The Z tool, its menu and the
+  Layers window say area, as the size and opacity sliders already did, and areas drawn with the old
+  Area tool share the Areas row. Saved maps, keys and the API's `zone()` are unchanged. If you had
+  hidden or locked the Zones row, those areas show again.
+- **The right-click menu stays open on the way to a button.** It used to close when the pointer
+  crossed the gap between the circle and the row of buttons above it. Now it closes once the pointer
+  moves away from it.
 - **Fixed:** Escape with the cursor in the right-click menu's name or tag field closes the menu;
   Escape while an export area is being picked cancels the pick and brings the Export window back,
-  instead of closing it; a zone name left by clicking into the tag field no longer pulls the cursor
+  instead of closing it; an area's name left by clicking into the tag field no longer pulls the cursor
   back into the name field; and a saved object this build cannot read is kept as it is, where it
   stopped the whole scene from drawing.
 - **Needs Foundry 14.368 or later**, the oldest build it is tested on. Earlier 14 builds no longer
