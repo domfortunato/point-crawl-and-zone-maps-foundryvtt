@@ -10,8 +10,10 @@
 //   borders and sit against the wall and the roads. A player snaps to no hidden line.
 // - The pattern Outline only (plain): no fill, the outline and the name drawn; in the tool bar, the menu's
 //   looks and the API.
-// - Make a zone of it, in a closed line's right-click menu: a zone with the wall's corners is laid under
-//   it, selected, as one edit; the wall stays. An open line's menu does not offer it.
+// - Make a zone of it, in the right-click menu of a closed line, or of lines joined end to end into a
+//   ring: a zone with the wall's corners is laid under it, selected, as one edit; the wall stays. An open
+//   line's menu does not offer it, nor does one line's where the ring forks (a road leaving a corner):
+//   then the ring's lines are selected together.
 import { PROBE_TAG, clickAt, dragThrough, moduleWarnings, probe, probeScene, scaled, screenAt, sweep, tool, until, viewScene } from './lib.mjs'
 
 const p = probe('dev:settlement', { watchdogMs: 420000 })
@@ -282,6 +284,71 @@ try {
   const inMenu = await gm.evaluate(() => [...document.querySelectorAll('.pczm-menu [data-look]')].map(a => [a.dataset.look, a.classList.contains('active')]))
   await gm.evaluate(() => canvas.pczm.tools.selectObject?.closeMenu())
   p.check(inBar === 1 && inMenu.some(([k, active]) => k === 'plain' && active), "it is in the zone tool's bar and in the menu's looks, marked on the zone", { inBar, inMenu })
+
+  // ---- A ring of joined lines is a wall too.
+  // Three dragged lines joined end to end: right-click one and the menu offers to make a zone of them.
+  await tool(gm, 'drawLine')
+  await gm.waitForTimeout(scaled(400))
+  if ((await barActive(gm, 'toggle-corners')) === true) await press(gm, 'toggle-corners')
+  await gm.evaluate(() => document.querySelector('#pczm-tool-options [data-line-style="minor"]')?.click())
+  await gm.waitForTimeout(scaled(300))
+  const A = { x: 2400, y: 1400 }, B = { x: 2800, y: 1400 }, C = { x: 2600, y: 1750 }
+  n = (await lines(gm)).length
+  for (const [from, to] of [[A, B], [B, C], [C, A]]) await dragThrough(gm, [from, to])
+  const ringIds = (await lines(gm)).slice(n).map(l => l.id)
+  const corners = (list) => JSON.stringify(round(list).sort((a, b) => a[0] - b[0] || a[1] - b[1]))
+  const triangle = corners([[A.x, A.y], [B.x, B.y], [C.x, C.y]])
+  await tool(gm, 'selectObject')
+  const zRing = (await zones(gm)).length
+  await clickAt(gm, { x: 2600, y: 1400 }, { button: 'right' })
+  await gm.waitForTimeout(scaled(500))
+  const ringOffered = await gm.locator('.pczm-menu [data-option="makeZone"]').count()
+  if (ringOffered) await gm.locator('.pczm-menu [data-option="makeZone"]').first().click()
+  else await gm.mouse.move(5, 5, { steps: 4 })
+  const ofRing = await newOf(gm, 'zone', zRing)
+  const ringKept = ringIds.length === 3 && (await lines(gm)).filter(l => ringIds.includes(l.id)).length === 3
+  p.check(ringIds.length === 3 && ringOffered === 1 && !!ofRing && corners(ofRing.points) === triangle && ringKept,
+    "three dragged lines joined end to end: one line's menu offers Make a zone of it, the zone has their three corners, and the lines stay", { drawn: ringIds.length, offered: ringOffered, points: ofRing && round(ofRing.points), ringKept })
+  if (ofRing) await undo(gm)
+  await gm.waitForTimeout(scaled(600))
+  await gm.evaluate(() => canvas.pczm.setSelection())
+  // A road leaving a corner: the ring forks there, so one line's menu offers nothing...
+  await tool(gm, 'drawLine')
+  await gm.waitForTimeout(scaled(400))
+  await dragThrough(gm, [C, { x: 2600, y: 1950 }])
+  await tool(gm, 'selectObject')
+  await clickAt(gm, { x: 2600, y: 1400 }, { button: 'right' })
+  await gm.waitForTimeout(scaled(500))
+  const forked = { shown: (await gm.locator('.pczm-menu').count()) > 0, offered: await gm.locator('.pczm-menu [data-option="makeZone"]').count() }
+  await gm.mouse.move(5, 5, { steps: 4 })
+  await gm.waitForTimeout(scaled(400))
+  p.check(forked.shown && forked.offered === 0, "with a road leaving one of its corners, one line's menu does not offer it", forked)
+  // ...and the three lines selected together do.
+  await gm.evaluate((ids) => canvas.pczm.setSelection(...canvas.pczm.objects.filter(o => ids.includes(o.id))), ringIds)
+  await clickAt(gm, { x: 2600, y: 1400 }, { button: 'right' })
+  await gm.waitForTimeout(scaled(500))
+  const allOffered = await gm.locator('.pczm-menu [data-option="makeZone"]').count()
+  if (allOffered) await gm.locator('.pczm-menu [data-option="makeZone"]').first().click()
+  else await gm.mouse.move(5, 5, { steps: 4 })
+  const ofAll = await newOf(gm, 'zone', zRing)
+  p.check(allOffered === 1 && !!ofAll && corners(ofAll.points) === triangle, 'the three lines selected together: the menu offers it, and the zone has their corners', { offered: allOffered, points: ofAll && round(ofAll.points) })
+  if (ofAll) await undo(gm)
+  await gm.waitForTimeout(scaled(600))
+  await gm.evaluate(() => canvas.pczm.setSelection())
+  // Two joined lines that close nothing.
+  await tool(gm, 'drawLine')
+  await gm.waitForTimeout(scaled(400))
+  n = (await lines(gm)).length
+  await dragThrough(gm, [{ x: 2300, y: 1850 }, { x: 2450, y: 1950 }])
+  await dragThrough(gm, [{ x: 2450, y: 1950 }, { x: 2300, y: 1950 }])
+  await tool(gm, 'selectObject')
+  await clickAt(gm, { x: 2375, y: 1900 }, { button: 'right' })
+  await gm.waitForTimeout(scaled(500))
+  const openChain = { drawn: (await lines(gm)).length - n, shown: (await gm.locator('.pczm-menu').count()) > 0, offered: await gm.locator('.pczm-menu [data-option="makeZone"]').count() }
+  await gm.mouse.move(5, 5, { steps: 4 })
+  await gm.waitForTimeout(scaled(400))
+  await gm.evaluate(() => canvas.pczm.setSelection())
+  p.check(openChain.drawn === 2 && openChain.shown && openChain.offered === 0, 'two joined lines that close nothing: the menu does not offer it', openChain)
 
   // ---- A whole settlement, for the eye.
   await gm.evaluate(async () => {
