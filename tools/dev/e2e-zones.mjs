@@ -269,11 +269,23 @@ try {
   p.check(after.length === 3 && JSON.stringify(kept?.tags) === JSON.stringify(['objects on fire', 'dark']) && kept?.link === docs.page && after.some(z => z.name === 'Bend' && z.tags?.[0] === 'muddy'),
     'after a reload the zones keep their names, tags and link', after)
   const layers = await gm.evaluate((id) => ({ group: canvas.pczm.constructor.groupOf(canvas.pczm.objects.find(o => o.id === id)), groups: canvas.pczm.constructor.Groups }), market.id)
-  p.check(layers.group === 'areas' && !layers.groups.includes('zones'), 'an area drawn with the Z tool is in the Areas row of the Layers window, and there is no Zones row', layers)
-  // The user sees one word, the Grimwild book's: area, never zone (a zone map is still a zone map).
+  // One Zones row holds zones and the old Area tool's shapes; a setting saved with the old Areas row counts for it.
+  const oldArea = await gm.evaluate(async (api) => (await eval(api).add(eval(api).area({ points: [[100, 1600], [300, 1600], [300, 1800]] })))[0], API)
+  const rows = await gm.evaluate(async ({ id, oldArea }) => {
+    const L = canvas.pczm, before = game.settings.get(id, 'groups')
+    await game.settings.set(id, 'groups', { hidden: ['areas'], locked: [] })
+    const hidden = [...L.groups.hidden]
+    await game.settings.set(id, 'groups', before)
+    return { area: L.constructor.groupOf(L.objects.find(o => o.id === oldArea)), hidden }
+  }, { id: 'point-crawl-and-zone-maps', oldArea })
+  await gm.evaluate(async ({ api, id }) => { await eval(api).delete(id) }, { api: API, id: oldArea })
+  p.check(layers.group === 'zones' && rows.area === 'zones' && JSON.stringify(layers.groups) === JSON.stringify(['images', 'zones', 'lines', 'symbols', 'labels']) && JSON.stringify(rows.hidden) === '["zones"]',
+    "zones and the old Area tool's shapes share the Zones row of the Layers window, and the old Areas row's setting counts for it", { ...layers, ...rows })
+  // The user sees one word for these shapes: zone, as the module's name says. (The Grimwild key reads area/zone.)
   const words = await gm.evaluate(() => {
     const t = (key) => game.i18n.localize(key)
     return {
+      scale: t('pczm.menu.scale'), scaleKeys: t('pczm.menu.scaleKeys'), opacity: t('pczm.menu.opacity'), front: t('pczm.menu.bringToFront'),
       tool: t('pczm.tools.drawZone'), card: t('pczm.tips.drawZone.title'), cardName: t('pczm.tips.drawZone.name.how'),
       reshape: t('pczm.tips.adjustObject.reshape.how'), moveName: t('pczm.tips.adjustObject.name.what'),
       key: t('pczm.keybindings.drawZoneTool'), finish: t('pczm.keybindings.finishArea'),
@@ -283,9 +295,9 @@ try {
       rows: canvas.pczm.constructor.Groups.map(g => t(`pczm.layers.${g}`))
     }
   })
-  const zoneWords = Object.entries(words).filter(([, v]) => /\bzones?\b/i.test([v].flat().join(' ')))
-  p.check(zoneWords.length === 0 && /\barea/i.test(words.tool) && words.make === 'Make an area of it' && words.field === 'Area name',
-    "the Z tool, its card and key, the menu and the Layers rows say area, not zone", { zoneWords, tool: words.tool, make: words.make, field: words.field })
+  const areaWords = Object.entries(words).filter(([, v]) => /\bareas?\b/i.test([v].flat().join(' ')))
+  p.check(areaWords.length === 0 && /\bzone/i.test(words.tool) && words.make === 'Make a zone of it' && words.field === 'Zone name' && /^Zone size/.test(words.scale),
+    "the Z tool, its card and key, the menu, its sliders and the Layers rows say zone, not area", { areaWords, tool: words.tool, make: words.make, field: words.field, scale: words.scale })
 
   // 9. Export draws the name and the tags (opaque text over the zone's 35% fill).
   await gm.evaluate(async ({ api, id }) => { await eval(api).update({ id, color: '#ff0000' }) }, { api: API, id: market.id })

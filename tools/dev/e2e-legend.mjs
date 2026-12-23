@@ -92,6 +92,7 @@ try {
   const regionRows = ['settlement', 'site', 'danger', 'curiosity', 'barrier', 'area', 'rough', 'minor', 'major', 'pass', 'waypoint']
   p.check(!!shown && region?.visible && JSON.stringify(rowsOf(region)) === JSON.stringify(regionRows),
     "on, the player sees the key with the book's Region rows and no other: settlement, site, danger, curiosity, barrier, area, the rough, minor and major paths, pass and waypoint", rowsOf(region))
+  p.check(rowOf(region, 'area')?.text === 'area/zone', "the key's area row reads area/zone: the book's word and the tool's", rowOf(region, 'area'))
   p.check(['settlement', 'site', 'danger'].every(r => rowOf(region, r)?.icons === 2) && ['curiosity', 'barrier', 'area', 'rough', 'minor', 'major', 'pass', 'waypoint'].every(r => rowOf(region, r)?.icons === 1) &&
     region?.headings.includes('minor') && region.headings.includes('major'),
   'settlement, site and danger show a minor and a major symbol under those headings; the other rows one icon each', { icons: region?.rows.map(r => [r.row, r.icons]), headings: region?.headings })

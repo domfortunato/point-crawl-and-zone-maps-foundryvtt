@@ -77,14 +77,14 @@ try {
   if (!opened) throw new Error('no Layers window')
   const rows = await gm.evaluate(() => [...document.querySelectorAll('#pczm-layers [data-group]')].map(r => r.dataset.group))
   await p.shot(gm, 'window')
-  p.check(['images', 'areas', 'lines', 'symbols', 'labels'].every(g => rows.includes(g)), 'it has a row per group', rows)
+  p.check(['images', 'zones', 'lines', 'symbols', 'labels'].every(g => rows.includes(g)), 'it has a row per group', rows)
 
   // Hide areas.
   await gm.evaluate((id) => { const L = canvas.pczm; L.setSelection(L.objects.find(o => o.id === id)) }, ids.area)
   const areaBefore = await inked(gm, areaBox)
-  await toggle(gm, 'areas', 'toggleHidden')
+  await toggle(gm, 'zones', 'toggleHidden')
   const areaHidden = await inked(gm, areaBox)
-  p.check(areaBefore > 9000 && areaHidden === 0 && (await inked(gm, lineBox)) > 0 && (await pressed(gm, 'areas', 'toggleHidden')) === 'true',
+  p.check(areaBefore > 9000 && areaHidden === 0 && (await inked(gm, lineBox)) > 0 && (await pressed(gm, 'zones', 'toggleHidden')) === 'true',
     'hiding areas stops drawing them for the GM; lines are still drawn; the eye shows it', { areaBefore, areaHidden })
   p.check((await selected(gm)).length === 0 && (await savedIds(gm)).includes(ids.area) && (await gm.evaluate((id) => !!canvas.pczm.objects.find(o => o.id === id), ids.area)),
     'the hidden area is deselected, but still in the map and saved')
@@ -99,7 +99,7 @@ try {
   p.check((await inked(pl, areaBox)) > 9000, 'a player still sees the area')
 
   await openLayers(gm)
-  await toggle(gm, 'areas', 'toggleHidden')
+  await toggle(gm, 'zones', 'toggleHidden')
   p.check((await inked(gm, areaBox)) > 9000, 'showing areas draws them again')
 
   // Lock lines. First, unlocked, a click on the line selects it.
