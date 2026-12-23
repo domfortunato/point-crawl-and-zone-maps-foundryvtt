@@ -5,6 +5,12 @@ below and publishes it as the release's notes, so write it before releasing.
 
 ## Unreleased
 
+- **Settlement maps.** The line tool has a **Corners** toggle: click each corner, click the first again
+  to close the line (a closed barrier is a town wall, with no end ticks), double-click or Enter to
+  finish, Escape to drop it. A zone's corners now snap onto lines and onto other zones' corners and
+  edges, placed or dragged, so the sections inside the wall share their borders exactly; and the new
+  pattern **Outline only** draws a zone with no fill. A line's end, a symbol or a label placed on a
+  zone's edge links to it. The guide has the recipe.
 - **Arrowheads on lines.** Right-click a line, or several, and the new Arrowheads row puts one at
   the start, the end, both ends or neither, as one edit. It is drawn in the line's colour and grows
   with its thickness; at an end attached to a symbol the tip stops at the symbol's edge, and a barrier

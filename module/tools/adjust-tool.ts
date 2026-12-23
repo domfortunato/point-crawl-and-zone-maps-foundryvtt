@@ -128,7 +128,7 @@ export class AdjustTool extends Tool {
     _snapFor(pt: Vec2): SnapPoint {
         const pts = this.selectedAdjustmentPoints;
         if (pts.length && pts.every(apt => apt.index === NAME_HANDLE)) return undefined;
-        return this.layer.getSnapPoint(pt, [SnapType.line, SnapType.lineEnd, SnapType.symbol], pts.map(apt => apt.object));
+        return this.layer.getSnapPoint(pt, [SnapType.line, SnapType.lineContour, SnapType.lineEnd, SnapType.symbol], pts.map(apt => apt.object));
     }
 
     onDragLeftMove(event: any) {

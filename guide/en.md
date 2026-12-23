@@ -88,6 +88,33 @@ the tags change as play goes.
 - **Hovering:** on any layer, hovering a revealed zone shows its name and tags, and the name of the
   document it links to (see [Document links](#document-links)); a double-click opens that document.
 
+## Settlement maps
+
+A settlement map is a town seen from above: a wall, the roads through it, and every section inside the
+wall lined out and named. To draw one:
+
+1. **The wall:** pick the line tool (L), the **Barrier** style and **Corners** in the options bar, then
+   click your way round the town and click the first corner again to close it. A closed barrier has no
+   end ticks.
+2. **Roads:** still with Corners on, click from the gate to where each road turns and ends, finishing
+   with a double-click or Enter; or turn Corners off and drag straight roads.
+3. **Sections:** with the zone tool (Z), pick **Outline only** and click corner by corner round each
+   quarter. A corner placed near the wall, a road, or a neighbouring section's corner or edge snaps onto
+   it, so the sections meet exactly. Start each section on the wall, a road or empty ground: a click on
+   another section's edge, as the first or second corner, selects that section instead.
+4. **Names:** right-click each section to name it. Buildings worth a symbol get one; a major one can
+   take its name in capitals, as the book does.
+
+## Lines corner by corner
+
+Turn on **Corners** in the line tool's options bar (it turns Freehand and Grid off). Each click places a
+corner, with the snap marker where it snaps to a symbol or a line, and the line runs straight from
+corner to corner. A click on the first corner, with three or more down, closes the line; a
+**double-click** (where you double-click is the last corner) or **Enter** finishes an open one.
+**Backspace** takes back the last corner, and **Escape**, or a change of tool, drops the line. The
+first and last corners link to what they were placed on, as a dragged line's ends do; the ones between
+are plain points. A drag still draws a line as before.
+
 ## Curved lines
 
 Turn on **Freehand** (the signature button at the end of the line tool's options bar) and drag:
@@ -138,6 +165,12 @@ gridless scene the Grid buttons are greyed out.
 ## Snapping and object linking
 
 When using the drawing tools, most objects snap to each other and form a link, allowing you to reposition elements and have the connected paths, symbols and waypoints automatically adjust their position.
+
+A zone's corners snap too, when you place them or drag them with the zone or the adjust tool: onto a
+line's ends and body, and onto another zone's corners and edges, with the same marker. They form no
+link; they simply land there, so the sections of a town share their borders exactly. A line's end, a
+symbol or a label placed on a zone's corner or edge does link to it, and follows the zone when it is
+reshaped.
 
 **Keep links** (the two-headed arrow in the tools column, hotkey N) decides what a move does to these links, with the select and the adjust tool. On, as it starts, linked objects move together: a symbol takes its lines and labels along. Off, what you move comes loose: a symbol leaves its lines where they are, a label leaves its symbol, and a line's end leaves what it was linked to.
 
@@ -217,9 +250,10 @@ italic alone, select it with the text tool and press **B** or **I**.
 With the zone tool (hotkey Z), draw a shape one of three ways:
 
 - **Corner by corner:** click on empty map for the first corner, then click for each next one; a
-  preview follows the pointer. Finish with a **double-click** (where you double-click is the last
-  corner), **Enter**, or a click on the first corner. It takes three corners at least. **Backspace**
-  takes back the last corner, and **Escape** drops the shape.
+  preview follows the pointer, and a corner near a line or another zone snaps onto it (see
+  [Snapping and object linking](#snapping-and-object-linking)). Finish with a **double-click** (where
+  you double-click is the last corner), **Enter**, or a click on the first corner. It takes three
+  corners at least. **Backspace** takes back the last corner, and **Escape** drops the shape.
 - **A rectangle:** drag from one corner to the opposite one.
 - **An ellipse:** turn on **Ellipse** (the circle button in the options bar) and drag: the ellipse
   fills the box you drag. Hold **Shift** for a circle. While Ellipse is on, a click starts no
@@ -244,6 +278,10 @@ outline as it was.
 A zone's name and tags are in the zone's color. On a solid zone at 50% or more, where that color would
 be lost in the fill, they turn white, or black on a light color. A name placed beside its zone keeps the
 zone's color.
+
+**Outline only** is a pattern with no fill at all: the outline and the name, nothing more, for the
+sections of a settlement map (see [Settlement maps](#settlement-maps)) or any place that should not
+cover what is under it.
 
 ## Images
 
@@ -393,8 +431,8 @@ keys work as they would without this module.
 - **Alt and Shift with Grid on:** Alt erases cells and Shift paints a box of them (zone
   tool); Shift at the start of a drag draws an ordinary line (line tool). See [Grid mode](#grid-mode)
 - **Delete or Backspace:** delete the selected objects, in any tool; in the zone tool, the corner you
-  clicked goes first, and while you draw corner by corner, the last corner
-- **Enter and Escape:** finish or drop a zone drawn corner by corner; with Grid on, Escape
+  clicked goes first, and while you draw corner by corner, the last corner (line and zone tools)
+- **Enter and Escape:** finish or drop a line or a zone drawn corner by corner; with Grid on, Escape
   lets the grid zone or area being painted go (zone tool)
 - **Ctrl+C, Ctrl+X and Ctrl+V:** copy, cut and paste the selected objects (paste puts them at the pointer)
 - **Ctrl+Z:** undo your own last edit, one edit at a time

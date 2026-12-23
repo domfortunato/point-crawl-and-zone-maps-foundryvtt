@@ -1,7 +1,7 @@
 import { ConstrainedPoint } from "../classes/constrained-point.js";
 import { ObjectData, ObjectDrawLayers, ObjectIdMapping, ObjectType, PointMover } from "../classes/object.js";
-import { AdjustmentPoint, ELLIPSE_HANDLES, PointType, Vec2 } from "../dto.js";
-import { add2, compareDistance, distanceToLine, dotProduct, lengthAndUnitVector, mult2, sub2 } from "../helpers/utils.js";
+import { AdjustmentPoint, ELLIPSE_HANDLES, PointType, SnapPoint, SnapType, Vec2 } from "../dto.js";
+import { add2, compareDistance, distanceToLine, dotProduct, length2, lengthAndUnitVector, mult2, nearestOnPath, pathLength, pointAlongPath, sub2 } from "../helpers/utils.js";
 
 export interface AreaData extends ObjectData {
     points: Vec2[];
@@ -246,6 +246,52 @@ export class Area extends ObjectType {
             }
         }
         return undefined;
+    }
+
+    /** Its outline as a closed ring: its corners, and the first again. */
+    get _ring(): Vec2[] {
+        return [...this.points, this.points[0]];
+    }
+
+    /** Whether its outline can be snapped to and linked to: a polygon or an ellipse, not a shape of cells. */
+    get _snappable(): boolean {
+        return this.hasShape && !this.isGrid && this.points.length >= 2;
+    }
+
+    /**
+     * Its corners (SnapType.lineEnd) and the nearest point of its edges (lineContour): a zone's corner
+     * placed or dragged near them lands on them, so sections of a settlement share their borders. A
+     * line's end, a symbol or a label snapped there is linked to it, at t along its outline.
+     */
+    getSnapPoints(pt: Vec2, types: SnapType[]): SnapPoint[] {
+        if (!this._snappable) return [];
+        const config = CONFIG.pczm.snap;
+        const result: SnapPoint[] = [];
+        if (types.includes(SnapType.lineEnd)) {
+            const total = pathLength(this._ring) || 1;
+            let run = 0;
+            for (let i = 0; i < this.points.length; i++) {
+                if (i) run += length2(sub2(this.points[i], this.points[i - 1]));
+                if (length2(sub2(pt, this.points[i])) <= config.lineEnd) result.push(new SnapPoint(this.points[i], this, run / total, SnapType.lineEnd));
+            }
+        }
+        if (!result.length && types.includes(SnapType.lineContour)) {
+            const near = nearestOnPath(this._ring, pt);
+            if (near.dist <= config.line) result.push(new SnapPoint(near.pt, this, near.t, SnapType.lineContour));
+        }
+        return result;
+    }
+
+    /** The point at t along its outline, a fraction of the ring's length from its first corner, for what is linked there. */
+    getParametricPoint(t: number, type: PointType): Vec2 {
+        if (!this._snappable) return undefined;
+        return pointAlongPath(this._ring, t).pt;
+    }
+
+    getParametricOrientation(t: number): number {
+        if (!this._snappable) return 0;
+        const { dir } = pointAlongPath(this._ring, t);
+        return Math.atan2(dir[1], dir[0]);
     }
 
     getAdjustmentPoints(): AdjustmentPoint[] {

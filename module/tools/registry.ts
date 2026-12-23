@@ -94,9 +94,9 @@ export function keybindingSpecs(): [string, any][] {
         ...TOOLS.map(t => simple(t.action, t.key, () => selectTool(t.name), true)),
         ...HOTKEYS_BEFORE_FINISH.map(([action, key, hotkey]) => simple(action, key, () => sendHotkey(hotkey), true)),
         simple("finishArea", "Enter", () => {
-            // Only while an area or a zone is being drawn corner by corner: Enter goes on to everything else otherwise.
-            const tool = canvas.pczm?.active && game.activeTool === "drawZone" ? canvas.pczm.tools[game.activeTool] : null;
-            if (!tool?.drafting) return false;
+            // Only while a line, an area or a zone is being drawn corner by corner: Enter goes on to everything else otherwise.
+            const tool: any = canvas.pczm?.active ? canvas.pczm.tools[game.activeTool] : null;
+            if (!tool?.drafting || typeof tool.finish !== "function") return false;
             if (!MapAccess.refusePaused()) tool.finish();
             return true;
         }),

@@ -1,6 +1,6 @@
 import { ConstrainedPoint } from "../classes/constrained-point.js";
 import { Tool } from "../classes/tool.js";
-import { AdjustmentPoint, Vec2 } from "../dto.js";
+import { AdjustmentPoint, SnapPoint, SnapType, Vec2 } from "../dto.js";
 import { add2, compareDistance, sub2 } from "../helpers/utils.js";
 import { Area, Box } from "../objects/area.js";
 import { AdjustTool } from "./adjust-tool.js";
@@ -19,6 +19,8 @@ export class DrawAreaTool extends Tool {
     corners: Vec2[] = [];
     /** Whether the last click closed the shape (at its first corner): a second one just after it edits nothing. */
     justClosed = false;
+    /** Where the corner being placed or dragged snaps to, for the marker. */
+    snapPoint: SnapPoint | undefined;
 
     get drafting(): boolean {
         return this.corners.length > 0;
@@ -171,7 +173,23 @@ export class DrawAreaTool extends Tool {
     cancel() {
         if (!this.corners.length) return;
         this.corners = [];
+        this.snapPoint = undefined;
         this.layer.clearPreview();
+    }
+
+    /**
+     * Where a corner placed or dragged to a point goes: onto a line's end or body, or another zone's
+     * corner or edge, within the snap distances (the marker shows it), else the point to the pixel. A
+     * dragged corner never snaps to its own zone.
+     */
+    _snapCorner(pt: Vec2, own?: Area): Vec2 {
+        this.snapPoint = this.layer.getSnapPoint(pt, [SnapType.lineEnd, SnapType.lineContour], own ? [own] : undefined);
+        return this.snapPoint ? [this.snapPoint.pt[0], this.snapPoint.pt[1]] : [Math.round(pt[0]), Math.round(pt[1])];
+    }
+
+    /** Whether a handle is a polygon's corner, which snaps: not an ellipse's side, nor a zone's name. */
+    _snapsHandle(apt: AdjustmentPoint | undefined): boolean {
+        return !!apt && apt.index >= 0 && apt.object instanceof Area && !apt.object.ellipse;
     }
 
     /** Make the shape drawn corner by corner an area, with 3 corners at least, as one edit. */
@@ -218,6 +236,7 @@ export class DrawAreaTool extends Tool {
             gfx.lineStyle(2, i === 0 && closing ? color : 0xffffff).drawCircle(...pt, i === 0 && closing ? AdjustTool.PointRadius * 1.5 : AdjustTool.PointRadius * 0.6);
         });
         this.layer.preview.addChild(gfx);
+        if (pointer && this.snapPoint) this.drawSnapMarker(this.snapPoint.pt);
     }
 
     /**
@@ -228,9 +247,10 @@ export class DrawAreaTool extends Tool {
         return this.justClosed && !!event.interactionData.second;
     }
 
-    /** Place a corner (rounded to the pixel), or close the shape at the first one. */
+    /** Place a corner (snapped, else rounded to the pixel), or close the shape at the first one. */
     _addCorner(pt: Vec2) {
-        const corner: Vec2 = [Math.round(pt[0]), Math.round(pt[1])];
+        const corner = this._snapCorner(pt);
+        this.snapPoint = undefined;
         if (this.corners.length >= 3 && compareDistance(this.corners[0], corner, AdjustTool.PointRadius) <= 0) {
             this.finish();
             return;
@@ -243,7 +263,7 @@ export class DrawAreaTool extends Tool {
 
     onMouseMove(event: any, point: any) {
         if (this.gridActive) return this.brush.onMouseMove(event, point);
-        if (this.drafting) this.drawDraft([point.x, point.y]);
+        if (this.drafting) this.drawDraft(this._snapCorner([point.x, point.y]));
     }
 
     onClickLeft(event: any) {
@@ -346,18 +366,20 @@ export class DrawAreaTool extends Tool {
         const pt2: Vec2 = [event.interactionData.destination.x, event.interactionData.destination.y];
         const d = sub2(pt2, pt1);
         if (this.drafting) {
-            this.drawDraft(pt2);
+            this.drawDraft(this._snapCorner(pt2));
             return;
         }
 
         if (this.selectedAdjustmentPoint) {
             const apt = this.selectedAdjustmentPoint;
-            const pt = add2(apt.original, d);
+            const to = add2(apt.original, d);
+            const pt = this._snapsHandle(apt) ? this._snapCorner(to, apt.object as Area) : to;
             if (apt.object.setAdjustmentPoint(apt.index, new ConstrainedPoint(apt.type, pt), false)) {
                 apt.current = pt;
             }
             this.layer.redraw(false);
             this.updateIndicators();
+            if (this.snapPoint) this.drawSnapMarker(this.snapPoint.pt);
         } else if (this.ellipse) {
             this.layer.clearPreview();
             const [l, t, r, b] = this._ellipseBox(pt1, pt2, !!event?.shiftKey);
@@ -404,7 +426,9 @@ export class DrawAreaTool extends Tool {
 
         if (this.selectedAdjustmentPoint) {
             const apt = this.selectedAdjustmentPoint;
-            const pt = add2(apt.original, d);
+            const to = add2(apt.original, d);
+            const pt = this._snapsHandle(apt) ? this._snapCorner(to, apt.object as Area) : to;
+            this.snapPoint = undefined;
             if (apt.object.setAdjustmentPoint(apt.index, new ConstrainedPoint(apt.type, pt), true)) {
                 apt.current = pt;
             }

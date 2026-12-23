@@ -843,12 +843,13 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
 
     /** Escape closes the right-click menu (core's Escape closes framed windows only). */
     _onDismissKey(event) {
-        // A zone being drawn corner by corner is dropped.
-        const drafting = game.activeTool === "drawZone" ? this.tools[game.activeTool] as DrawAreaTool : null;
-        if (drafting?.drafting) {
-            drafting.cancel();
+        // A line or a zone being drawn corner by corner is dropped.
+        const active: any = this.tools[game.activeTool];
+        if (active?.drafting && typeof active.cancel === "function") {
+            active.cancel();
             return true;
         }
+        const drafting = game.activeTool === "drawZone" ? this.tools[game.activeTool] as DrawAreaTool : null;
         // Painting cells: the next stroke starts a new grid area or zone.
         if (drafting?.gridActive && drafting.brush.target()) {
             this.setSelection();

@@ -1,14 +1,17 @@
 import { ConstrainedPoint } from "../classes/constrained-point.js";
 import { Tool } from "../classes/tool.js"
 import { Point, PointType, SnapPoint, SnapType, Vec2 } from "../dto.js";
-import { length2, pathLength, simplifyPath, sub2 } from "../helpers/utils.js";
+import { compareDistance, length2, pathLength, simplifyPath, sub2 } from "../helpers/utils.js";
 import { Line } from "../objects/line.js";
 import { templatePath } from "../constants.js";
 import { GridSnapshot, latticeKey, nearestVertex, snapshotOf, walkVertices } from "../helpers/grid-cells.js";
+import { AdjustTool } from "./adjust-tool.js";
 
 export class DrawLineTool extends Tool {
     stroke: ConstrainedPoint[];
     snapPoint: SnapPoint;
+    /** What a line's ends snap to and link to: a line's body or end, or a symbol. */
+    static SnapTypes = [SnapType.lineContour, SnapType.lineEnd, SnapType.symbol];
 
     activeStyle: string = Object.keys(CONFIG.pczm.lineStyles)[0];
     /** Freehand: a drag records the path it takes, and the line is a smooth curve along it. */
@@ -22,11 +25,24 @@ export class DrawLineTool extends Tool {
     walkGrid: GridSnapshot | null = null;
     /** Where a grid drag started when it started on an object: linked there, its first point. */
     head: ConstrainedPoint | null = null;
+    /** Corners: a click places a corner, and the line runs straight from corner to corner (the wall of a settlement). */
+    corners = false;
+    /** A line being drawn corner by corner: the corners placed so far, each linked where it snapped. */
+    draft: ConstrainedPoint[] = [];
+
+    get drafting(): boolean {
+        return this.draft.length > 0;
+    }
 
     activate() {
         this._setupOptionsElement();
         this.layer.setSelection();
         if (!(this.activeStyle in this.styles)) this.activeStyle = Object.keys(this.styles)[0];
+    }
+
+    /** Another user's save, or an undo, rebuilt the map's objects: a draft linked to the old ones is dropped. */
+    stateInvalidated() {
+        this.cancel();
     }
 
     /** The line styles the scene's theme lists. */
@@ -35,6 +51,7 @@ export class DrawLineTool extends Tool {
     }
 
     deactivate() {
+        this.cancel();
         this._removeOptionsElement();
     }
 
@@ -47,6 +64,7 @@ export class DrawLineTool extends Tool {
             styles: this.styles,
             activeStyle: this.activeStyle,
             freehand: this.freehand,
+            corners: this.corners,
             // Shown as the tool acts on this Scene: left on in a Scene with a grid, off in one without.
             grid: !!this.gridSnapshot,
             gridAvailable: !!snapshotOf(canvas.grid)
@@ -55,15 +73,24 @@ export class DrawLineTool extends Tool {
 
     optionsActions() {
         return {
+            // Freehand, Grid and Corners exclude one another.
             "toggle-freehand": () => {
                 this.freehand = !this.freehand;
-                if (this.freehand) this.grid = false;
+                if (this.freehand) this.grid = this.corners = false;
+                this.cancel();
                 this._updateOptionsElement();
             },
             "toggle-grid": () => {
                 if (!snapshotOf(canvas.grid)) return;
                 this.grid = !this.grid;
-                if (this.grid) this.freehand = false;
+                if (this.grid) this.freehand = this.corners = false;
+                this.cancel();
+                this._updateOptionsElement();
+            },
+            "toggle-corners": () => {
+                this.corners = !this.corners;
+                if (this.corners) this.freehand = this.grid = false;
+                this.cancel();
                 this._updateOptionsElement();
             },
             "set-line-style": (target) => {
@@ -107,6 +134,79 @@ export class DrawLineTool extends Tool {
         this.layer.addObject(this._getLineObject());
     }
 
+    /** A line through points, straight from corner to corner, in the active style; none with fewer than two. */
+    _draftLine(points: ConstrainedPoint[]): Line | undefined {
+        const style = CONFIG.pczm.lineStyles[this.activeStyle];
+        if (!style || points.length < 2) return undefined;
+        const line = new (style.lineClass as typeof Line)();
+        line.construct(points, this.activeStyle, false);
+        return line;
+    }
+
+    /** The unfinished line: its corners joined, on to the pointer, a dot on each corner and the first one lit when a click there closes it. */
+    drawDraft(pointer?: Vec2) {
+        this.layer.clearPreview();
+        if (!this.draft.length) return;
+        const pts = pointer ? [...this.draft, new ConstrainedPoint(PointType.line, pointer)] : this.draft;
+        this._draftLine(pts)?.drawPreview({ lines: this.layer.preview });
+        const color = canvas.pczm._selectionColorHex;
+        const closing = !!pointer && this._closes(pointer);
+        const gfx = new PIXI.Graphics();
+        this.draft.forEach((cp, i) => {
+            const lit = i === 0 && closing;
+            gfx.lineStyle(2, lit ? color : 0xffffff).drawCircle(...cp.point, lit ? AdjustTool.PointRadius * 1.5 : AdjustTool.PointRadius * 0.6);
+        });
+        this.layer.preview.addChild(gfx);
+        if (pointer && this.snapPoint) this.drawSnapMarker(this.snapPoint.pt);
+    }
+
+    /** Whether a click at a point closes the line: on the first corner, with three or more down. */
+    _closes(pt: Vec2): boolean {
+        return this.draft.length >= 3 && compareDistance(this.draft[0].point, pt, AdjustTool.PointRadius) <= 0;
+    }
+
+    /**
+     * Place a corner where a click went, snapped and linked as a drag's end is; on the first corner, close
+     * the line with a copy of that corner, linked as it is, so a closed wall stays closed when it moves.
+     */
+    _addCorner(eventPt: Vec2) {
+        const snap = this.layer.getSnapPoint(eventPt, DrawLineTool.SnapTypes);
+        const pt: Vec2 = snap ? [snap.pt[0], snap.pt[1]] : [Math.round(eventPt[0]), Math.round(eventPt[1])];
+        this.snapPoint = undefined;
+        if (this._closes(pt)) {
+            const first = this.draft[0];
+            const at = first.unconstrainedPoint ?? first.point;
+            this.draft.push(new ConstrainedPoint(PointType.line, [at[0], at[1]], first.sourceObject, first.sourceT));
+            this.finish();
+            return;
+        }
+        const last = this.draft.at(-1);
+        if (last && compareDistance(last.point, pt, 3) <= 0) return;
+        this.draft.push(ConstrainedPoint.fromSnapOrPoint(PointType.line, pt, snap));
+        this.drawDraft();
+    }
+
+    /** Put the line drawn corner by corner on the map, with two corners at least. Only its ends keep their links, as a drag's do. */
+    finish() {
+        const points = this.draft;
+        this.draft = [];
+        this.snapPoint = undefined;
+        this.layer.clearPreview();
+        if (points.length < 2) return;
+        for (const cp of points.slice(1, -1)) cp.release();
+        if (pathLength(points.map(cp => cp.point)) <= 10) return;
+        const line = this._draftLine(points);
+        if (line) this.layer.addObject(line);
+    }
+
+    /** Drop an unfinished line. */
+    cancel() {
+        if (!this.draft.length) return;
+        this.draft = [];
+        this.snapPoint = undefined;
+        this.layer.clearPreview();
+    }
+
     /** Grid on, and the Scene has a grid: its snapshot. */
     get gridSnapshot(): GridSnapshot | null {
         return this.grid ? snapshotOf(canvas.grid) : null;
@@ -124,7 +224,8 @@ export class DrawLineTool extends Tool {
 
     onMouseMove(event: any, point: Point) {
         const s = this.gridSnapshot;
-        this.snapPoint = this._onCorner(this.layer.getSnapPoint([point.x, point.y], [SnapType.lineContour, SnapType.lineEnd, SnapType.symbol]), s);
+        this.snapPoint = this._onCorner(this.layer.getSnapPoint([point.x, point.y], DrawLineTool.SnapTypes), s);
+        if (this.drafting) return this.drawDraft(this.snapPoint ? [this.snapPoint.pt[0], this.snapPoint.pt[1]] : [point.x, point.y]);
         this._updatePreview();
         // With Grid on, the corner a drag would start from.
         if (s && !this.snapPoint) this.drawSnapMarker(nearestVertex(s, [point.x, point.y]));
@@ -168,9 +269,29 @@ export class DrawLineTool extends Tool {
         }
     }
 
+    /** With Corners on, a click places a corner (and otherwise draws nothing, as before). */
+    onClickLeft(event: any) {
+        if (!this.corners) return;
+        this._addCorner([event.interactionData.origin.x, event.interactionData.origin.y]);
+    }
+
+    /** The double-click's first click placed the last corner. */
+    async onDoubleClick(event: any) {
+        if (this.drafting) this.finish();
+    }
+
+    /** Drawing corner by corner, Delete or Backspace takes back the last corner. */
+    async onDeleteKey(event: any) {
+        if (!this.drafting) return super.onDeleteKey(event);
+        this.draft.pop();
+        this.drawDraft();
+    }
+
     onDragLeftStart(event) {
+        // A press that wobbles while a line is drawn corner by corner is still a click (onDragLeftDrop).
+        if (this.drafting) return;
         const eventPt: Vec2 = [event.interactionData.origin.x, event.interactionData.origin.y];
-        this.snapPoint = this.layer.getSnapPoint(eventPt, [SnapType.lineContour, SnapType.lineEnd, SnapType.symbol]);
+        this.snapPoint = this.layer.getSnapPoint(eventPt, DrawLineTool.SnapTypes);
         
         this.stroke = [
             ConstrainedPoint.fromSnapOrPoint(PointType.line, eventPt, this.snapPoint),
@@ -200,7 +321,8 @@ export class DrawLineTool extends Tool {
 
     onDragLeftMove(event) {
         const eventPt: Vec2 = [event.interactionData.destination.x, event.interactionData.destination.y];
-        this.snapPoint = this.layer.getSnapPoint(eventPt, [SnapType.lineContour, SnapType.lineEnd, SnapType.symbol]);
+        this.snapPoint = this.layer.getSnapPoint(eventPt, DrawLineTool.SnapTypes);
+        if (this.drafting) return this.drawDraft(this.snapPoint ? [this.snapPoint.pt[0], this.snapPoint.pt[1]] : eventPt);
         
         if (this.walk) {
             this.snapPoint = this._onCorner(this.snapPoint, this.walkGrid);
@@ -234,6 +356,11 @@ export class DrawLineTool extends Tool {
     }
 
     async onDragLeftDrop(event) {
+        // Drawing corner by corner: a click that wobbled into a drag is still a corner.
+        if (this.drafting) {
+            this._addCorner([event.interactionData.destination.x, event.interactionData.destination.y]);
+            return;
+        }
         if (pathLength(this.stroke.map(pt => pt.point)) > 10) {
             this._submitStroke();
         }

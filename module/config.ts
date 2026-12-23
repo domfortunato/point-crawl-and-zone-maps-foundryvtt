@@ -248,6 +248,11 @@ export function pczmConfig() {
                 opacity: 0.35,
                 even: true
             },
+            // No fill: the outline alone, as the sections of a settlement map are drawn.
+            plain: {
+                label: 'pczm.patterns.plain',
+                lineWidth: 4
+            },
             barrier: {
                 label: 'pczm.patterns.barrier',
                 lineWidth: 12

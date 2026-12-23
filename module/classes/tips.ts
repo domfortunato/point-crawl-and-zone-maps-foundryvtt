@@ -27,7 +27,7 @@ export function tip(text: string, actions: Record<string, string> = {}): string 
 const ITEMS: Record<string, string[]> = {
     selectObject: ["select", "add", "move", "options", "reveal", "route"],
     adjustObject: ["reshape", "attach", "name", "several"],
-    drawLine: ["draw", "attach", "arrows", "more"],
+    drawLine: ["draw", "attach", "corners", "arrows", "more"],
     drawSymbol: ["place", "kind", "options"],
     drawWaypoint: ["place", "flip", "route"],
     drawZone: ["rectangle", "corners", "name", "reshape", "more"],

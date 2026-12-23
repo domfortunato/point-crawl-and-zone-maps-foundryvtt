@@ -41,6 +41,7 @@
                 "title": "Draw lines",
                 "draw": { "what": "Draw", "how": "<span class=\"reference\">Click + Drag</span>" },
                 "attach": { "what": "Attach", "how": "Start or end on a symbol or a line, and the line follows it" },
+                "corners": { "what": "Corner by corner", "how": "Corners, in the bar at the top: <span class=\"reference\">Click</span> each corner, the first again to close; <span class=\"reference\">Double Click</span> or <span class=\"reference\">{finish}</span> finishes" },
                 "arrows": { "what": "Arrowheads", "how": "Right-click the line: the Arrowheads row" },
                 "more": { "what": "Curves and grid lines", "how": "Freehand and Grid, in the bar at the top" }
             },
@@ -142,7 +143,7 @@
             "hint": "For you only, while you edit: players see the whole map."
         },
         "keybindings": {
-            "finishArea": "Finish an area or zone drawn corner by corner",
+            "finishArea": "Finish a line, area or zone drawn corner by corner",
             "redo": "Redo",
             "nudgeUp": "Nudge the selected objects up (Shift: ten pixels)",
             "nudgeDown": "Nudge the selected objects down (Shift: ten pixels)",
@@ -197,6 +198,7 @@
             "confirmDelete": "Delete all scene content?",
             "confirmDeleteTitle": "Delete all objects",
             "freehand": "Freehand: draw a curve as you drag",
+            "lineCorners": "Corners: click each corner; click the first again to close the line, double-click or Enter to finish",
             "ellipse": "Ellipse: a drag draws an ellipse in the box, Shift-drag a circle",
             "gridMode": "Grid: paint cells of the scene's grid (drag to paint, click to pick one to paint into or to paint a cell, Shift-drag for a box)",
             "gridModeNone": "Grid: this scene has no grid",
@@ -317,6 +319,7 @@
             "dots": "Dots",
             "waves": "Waves",
             "solid": "Solid",
+            "plain": "Outline only",
             "barrier": "Barrier outline"
         }
     }
