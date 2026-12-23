@@ -65,8 +65,8 @@ select tool first, and the tool you were using stays picked.
 
 ## Zone maps
 
-**A zone and an area are the same thing.** Grimwild calls them areas; this module calls them zones.
-What the Zone tool draws is what the book means by an area, and the map key lists it as area/zone.
+**A zone and an area are the same thing. Grimwild calls them areas; this module calls them zones.
+What the Zone tool draws is what the book means by an area, and the map key lists it as area/zone.**
 
 A zone map is a handful of named places drawn roughly, with no grid and no lines between them. Zones
 that touch are next to each other, and a token can stand anywhere inside one. Each zone carries a
