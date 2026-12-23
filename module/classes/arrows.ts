@@ -2,6 +2,7 @@ import type { MapLayer } from "../map-layer.js";
 import { ArrowOption } from "../apps/context-menu.js";
 import { ObjectType } from "./object.js";
 import { Line, LineArrows } from "../objects/line.js";
+import { setEach } from "./arrange.js";
 
 /** The row's four choices, in order. */
 const CHOICES: { key: string, value: LineArrows, icon: string }[] = [
@@ -35,9 +36,5 @@ export function arrowsOption(layer: MapLayer, selection: ObjectType[]): ArrowOpt
 
 /** Give lines arrowheads (null: none), as one edit. */
 export function setArrows(layer: MapLayer, lines: Line[], arrows: LineArrows) {
-    const changed = lines.filter(o => o.arrows !== arrows);
-    if (!changed.length) return;
-    for (const o of changed) o.arrows = arrows;
-    layer.registerHistory();
-    layer.redraw();
+    setEach(layer, lines, "arrows", arrows);
 }

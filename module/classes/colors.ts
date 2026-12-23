@@ -1,6 +1,7 @@
 import type { MapLayer } from "../map-layer.js";
 import { ColorOption } from "../apps/context-menu.js";
 import { ObjectType } from "./object.js";
+import { setEach } from "./arrange.js";
 
 /**
  * Per-object colors (the right-click menu's row of colors). An object with no color of its own
@@ -33,11 +34,7 @@ export function colorOption(layer: MapLayer, selection: ObjectType[]): ColorOpti
 export function setColor(layer: MapLayer, objects: ObjectType[], color: string | null) {
     const c = color === null ? null : ObjectType.colorOf(color);
     if (color !== null && !c) return;
-    const changed = objects.filter(o => o.colorable && o.color !== c);
-    if (!changed.length) return;
-    for (const o of changed) o.color = c;
-    layer.registerHistory();
-    layer.redraw();
+    setEach(layer, objects.filter(o => o.colorable), "color", c);
 }
 
 /** Ask for any color (a dialog: the browser's own picker would close the menu), and give it. */

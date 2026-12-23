@@ -102,8 +102,7 @@ export class DrawZoneTool extends Tool {
 
                 if (this.selectedArea) {
                     this.selectedArea.pattern = this.activePattern;
-                    this.layer.registerHistory();
-                    this.layer.redraw();
+                    this.layer.commitEdit();
                 }
             },
             "toggle-grid": () => {
@@ -124,8 +123,7 @@ export class DrawZoneTool extends Tool {
                 const target = this.brush.target();
                 if (target && target.outline !== this.outline) {
                     target.outline = this.outline;
-                    this.layer.registerHistory();
-                    this.layer.redraw();
+                    this.layer.commitEdit();
                 }
             },
             "toggle-eraser": () => {

@@ -254,8 +254,7 @@ export class SelectTool extends Tool {
                         const zones = livePlaced().filter(z => z.namePoint);
                         if (!zones.length) return;
                         zones.forEach(z => { z.namePoint = null; });
-                        this.layer.registerHistory();
-                        this.layer.redraw();
+                        this.layer.commitEdit();
                     }
                 }
             } : {};
@@ -318,8 +317,7 @@ export class SelectTool extends Tool {
         const edit = (change: (zone: Zone) => boolean): boolean => {
             const zone = live();
             if (!zone || !change(zone)) return false;
-            layer.registerHistory();
-            layer.redraw();
+            layer.commitEdit();
             // Its name's handle comes with the first name or tag, and goes with the last.
             this._refreshActiveTool();
             return true;
@@ -693,8 +691,7 @@ export class SelectTool extends Tool {
         const objs = always ? sel : sel.filter(o => !!o.isRevealed !== on);
         if (!always && !objs.length) return;
         objs.forEach(obj => { obj.isRevealed = on; });
-        this.layer.registerHistory();
-        this.layer.redraw();
+        this.layer.commitEdit();
     }
 
     actsOn(key: ToolHotkey): boolean {
@@ -708,8 +705,7 @@ export class SelectTool extends Tool {
         if (key === ToolHotkey.shrink) stepSizes(this.layer, -0.5);
         if (key === ToolHotkey.reverse) {
             this.layer.selection.filter(obj => obj instanceof Waypoint).forEach(wp => wp.reverseDirection());
-            this.layer.registerHistory();
-            this.layer.redraw();
+            this.layer.commitEdit();
         }
     }
 

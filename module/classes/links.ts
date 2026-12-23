@@ -1,6 +1,7 @@
 import type { MapLayer } from "../map-layer.js";
 import { Vec2 } from "../dto.js";
 import { ObjectType } from "./object.js";
+import { setEach } from "./arrange.js";
 
 /**
  * Document links on symbols, waypoints and labels, working like core's map notes (ROADMAP 7.2), and
@@ -256,11 +257,7 @@ export class DocumentLinks {
 
     /** Link objects to a document (or unlink them, with null), as one edit. */
     setLink(objects: any[], uuid: string | null) {
-        const changed = objects.filter(o => DocumentLinks.linkable(o) && o.link !== uuid);
-        if (!changed.length) return;
-        for (const o of changed) o.link = uuid;
-        this.layer.registerHistory();
-        this.layer.redraw();
+        setEach(this.layer, objects.filter(o => DocumentLinks.linkable(o)), "link", uuid);
     }
 
     /**

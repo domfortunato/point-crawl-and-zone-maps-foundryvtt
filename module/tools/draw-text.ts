@@ -167,8 +167,7 @@ export class DrawTextTool extends Tool {
         if (now.text !== was.text) live.text = now.text;
         if (font !== was.look.font) live.font = font;
         if (style !== was.look.style) live.style = style;
-        layer.registerHistory();
-        layer.redraw();
+        layer.commitEdit();
     }
 
     onMouseMove(event: any, point: Point) {
@@ -193,8 +192,7 @@ export class DrawTextTool extends Tool {
             const known = texts.filter(t => (Object.values(TextStyle) as string[]).includes(t.style));
             const on = !known.every(has);
             known.filter(t => has(t) !== on).forEach(t => t.toggleStyle(style));
-            this.layer.registerHistory();
-            this.layer.redraw();
+            this.layer.commitEdit();
         }
     }
 }

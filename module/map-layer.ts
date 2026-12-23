@@ -396,8 +396,7 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
         obj.sort = this.objects.reduce((m, o) => Math.max(m, o.sort ?? 0), 0) + 1;
         this.objects.push(obj);
 
-        this.registerHistory();
-        this.redraw();
+        this.commitEdit();
     }
 
     // Core sends Ctrl+C, Ctrl+X and Ctrl+V to the active layer's handlers; each says whether it acted.
@@ -471,8 +470,7 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
         for (const o of this.objects) if (!gone.has(o)) o.releaseConstraints(gone);
         this.objects = this.objects.filter(o => !gone.has(o));
 
-        this.registerHistory();
-        this.redraw();
+        this.commitEdit();
     }
 
     async _draw(options) {
@@ -710,6 +708,13 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
     /** registerHistory in map-store.ts: record an edit for undo and save it. */
     registerHistory(): Promise<void> {
         return this.store.registerHistory();
+    }
+
+    /** An edit just made to the objects: recorded for undo and saved, and the map drawn again. */
+    commitEdit(): Promise<void> {
+        const saved = this.registerHistory();
+        this.redraw();
+        return saved;
     }
 
     /** undo in map-store.ts: take back this user's last edit. */

@@ -10,6 +10,14 @@ import { MAX_CELLS, sameGrid, snapshotOf } from "../helpers/grid-cells.js";
 // Edits of the drawing order and of sizes, each recorded as one edit (resizeObjects excepted: its
 // callers record it).
 
+/** Give objects one value of a field, as one edit: only those that differ change, and with none nothing is recorded. */
+export function setEach<T, K extends keyof T>(layer: MapLayer, objects: T[], key: K, value: T[K]) {
+    const changed = objects.filter(o => o[key] !== value);
+    if (!changed.length) return;
+    for (const o of changed) o[key] = value;
+    layer.commitEdit();
+}
+
 /**
  * Move images one place up (1) or down (-1) among the map's images, as one edit: each swaps its
  * drawing order with the next image that way. Other objects are drawn above every image anyway.
@@ -31,8 +39,7 @@ export function reorderImages(layer: MapLayer, images: MapImage[], direction: 1 
     }
     if (!changed) return;
     layer.objects.sort(compareSort);
-    layer.registerHistory();
-    layer.redraw();
+    layer.commitEdit();
 }
 
 /**
@@ -54,17 +61,12 @@ export function reorderObjects(layer: MapLayer, objects: ObjectType[], where: "f
         moving.forEach((o, i) => { o.sort = bottom - moving.length + i; });
     }
     layer.objects.sort(compareSort);
-    layer.registerHistory();
-    layer.redraw();
+    layer.commitEdit();
 }
 
 /** Draw areas over the lines (a lake over a road) or back under them, as one edit. */
 export function setAreasOver(layer: MapLayer, areas: ObjectType[], over: boolean) {
-    const changed = areas.filter(a => a instanceof Area && a.over !== over) as Area[];
-    if (!changed.length) return;
-    changed.forEach(a => { a.over = over; });
-    layer.registerHistory();
-    layer.redraw();
+    setEach(layer, areas.filter((a): a is Area => a instanceof Area), "over", over);
 }
 
 /** Make each image cover the Scene, so one can be the map's background. */
@@ -72,8 +74,7 @@ export function fitImagesToScene(layer: MapLayer, images: MapImage[]) {
     const r = canvas.dimensions.sceneRect;
     for (const image of images) image.rect = [r.x, r.y, r.width, r.height];
     if (images.length) {
-        layer.registerHistory();
-        layer.redraw();
+        layer.commitEdit();
     }
 }
 
@@ -115,18 +116,13 @@ export function stepSizes(layer: MapLayer, delta: number) {
     const areas = layer.selection.filter(o => o instanceof Area && !o.isGrid) as Area[];
     areas.forEach(a => a.scale(delta > 0 ? 1.25 : 0.8));
     if (resizeObjects(layer, layer.selection, size => size + delta) || areas.length) {
-        layer.registerHistory();
-        layer.redraw();
+        layer.commitEdit();
     }
 }
 
 /** Draw grid areas and zones with a line around every cell ("cells") or along the outer border (null), as one edit. */
 export function setGridOutline(layer: MapLayer, shapes: (GridArea | GridZone)[], outline: "cells" | null) {
-    const changed = shapes.filter(s => s.outline !== outline);
-    if (!changed.length) return;
-    changed.forEach(s => { s.outline = outline; });
-    layer.registerHistory();
-    layer.redraw();
+    setEach(layer, shapes, "outline", outline);
 }
 
 /**
@@ -148,6 +144,5 @@ export function fitToGrid(layer: MapLayer, shapes: (GridArea | GridZone)[]) {
     }
     if (tooBig) ui.notifications.warn("pczm.grid.tooMany", { localize: true, format: { max: String(MAX_CELLS) } });
     if (!fitted) return;
-    layer.registerHistory();
-    layer.redraw();
+    layer.commitEdit();
 }

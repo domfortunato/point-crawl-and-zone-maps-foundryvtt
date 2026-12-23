@@ -1,6 +1,7 @@
 import type { MapLayer } from "../map-layer.js";
 import { FontOption } from "../apps/context-menu.js";
 import { ObjectType } from "./object.js";
+import { setEach } from "./arrange.js";
 
 /** One choice of a dropdown of fonts; "" is the map's. */
 export interface FontChoice {
@@ -45,9 +46,5 @@ export function fontOption(layer: MapLayer, selection: ObjectType[]): FontOption
 
 /** Give objects a label font (null: the map's), as one edit. */
 export function setFont(layer: MapLayer, objects: ObjectType[], font: string | null) {
-    const changed = objects.filter(o => o.fontable && o.font !== font);
-    if (!changed.length) return;
-    for (const o of changed) o.font = font;
-    layer.registerHistory();
-    layer.redraw();
+    setEach(layer, objects.filter(o => o.fontable), "font", font);
 }

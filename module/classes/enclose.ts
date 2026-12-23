@@ -71,8 +71,7 @@ export function zoneOfRing(layer: MapLayer, ring: Ring): Zone {
     // Above everything already there, as a new drawing is; areas are drawn under lines whatever their order.
     zone.sort = layer.objects.reduce((m, o) => Math.max(m, o.sort ?? 0), 0) + 1;
     layer.objects.push(zone);
-    layer.registerHistory();
-    layer.redraw();
+    layer.commitEdit();
     layer.setSelection(zone);
     return zone;
 }
