@@ -4,7 +4,8 @@
 //   ends linked to the symbols it starts and ends on.
 // - Its pixels follow the curve, not the straight chord between its ends.
 // - A waypoint drawn on the curve snaps onto it, and the curve's end follows its symbol when moved.
-// - The dotted style draws dots with gaps between them.
+// - The line tool offers no dotted style; a dotted line already on a map (here built by the API) is
+//   still drawn, dots with gaps between them.
 // - A curve survives a reload, and undo takes one back.
 import { at, clickAt, dragThrough, probe, probeScene, reload, scaled, sweep, tool, until, viewScene } from './lib.mjs'
 
@@ -82,17 +83,18 @@ try {
   }, { aId, cId: curve?.id })
   p.check(Math.hypot(follows.first[0] - follows.symbol[0], follows.first[1] - follows.symbol[1]) < 1, "the curve's end follows its symbol when the symbol moves", follows)
 
-  // Dotted.
+  // Dotted: not offered, but one already on a map is still drawn.
   await tool(page, 'drawLine')
-  const dotted = barButton(page, '[data-line-style="dotted"]')
-  const hasDotted = await dotted.count() > 0
-  p.check(hasDotted, 'the line tool offers a dotted style')
-  if (hasDotted) await dotted.click()
+  const hasDotted = await barButton(page, '[data-line-style="dotted"]').count() > 0
+  p.check(!hasDotted, 'the line tool offers no dotted style')
   if (hasToggle) await toggle.click()
   await page.waitForTimeout(scaled(300))
   const D0 = await at(page, 0.15, 0.85)
   const D1 = await at(page, 0.65, 0.85)
-  await dragThrough(page, [D0, D1])
+  await page.evaluate(async ({ D0, D1 }) => {
+    const api = game.modules.get('point-crawl-and-zone-maps').api
+    await api.add(api.line({ from: [D0.x, D0.y], to: [D1.x, D1.y], style: 'dotted' }))
+  }, { D0, D1 })
   await page.waitForTimeout(scaled(600))
   const dotLine = (await lines(page)).find(l => l.style === 'dotted')
   const runs = await page.evaluate(({ D0, D1 }) => {
@@ -109,7 +111,7 @@ try {
     }
     return changes
   }, { D0, D1 })
-  p.check(dotLine && !dotLine.smooth && runs >= 10, 'a dotted line is dots with gaps between them', { saved: !!dotLine, changes: runs })
+  p.check(dotLine && !dotLine.smooth && runs >= 10, 'a dotted line on the map is drawn as dots with gaps between them', { saved: !!dotLine, changes: runs })
 
   // Reload and undo.
   await reload(page)

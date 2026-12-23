@@ -132,12 +132,12 @@ try {
   await shiftClick(gm, SECOND_LINE_AT)
   const selected = await gm.evaluate(() => canvas.pczm.selection.map(o => o.id))
   looks = await looksOn(gm, SECOND_LINE_AT)
-  await pick(gm, 'dotted')
+  await pick(gm, 'minor')
   const both = await until(gm, ({ road, other }) => {
     const o = canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []
-    return [road, other].every(id => o.find(x => x.id === id)?.style === 'dotted')
+    return [road, other].every(id => o.find(x => x.id === id)?.style === 'minor')
   }, ids)
-  p.check(!!both, 'two lines selected both become dotted', { selected, looks })
+  p.check(!!both && !looks.some(([key]) => key === 'dotted'), 'two lines selected both become minor paths, and the row offers no dotted path', { selected, looks })
   await gm.evaluate(async () => { await game.modules.get('point-crawl-and-zone-maps').api.undo() })
   const bothBack = await until(gm, ({ road, other }) => {
     const o = canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []

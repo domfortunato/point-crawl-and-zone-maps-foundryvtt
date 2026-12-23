@@ -1,7 +1,8 @@
 #!/usr/bin/env node
-// dev:legend: Grimwild mode and the map's key. A world setting, Grimwild mode (Gamemasters only, off by
+// dev:legend: the map's key. A world setting, Always display key for players (Gamemasters only, off by
 // default): on, every player always sees the Key, a small window saying what the symbols and lines
-// mean, as the top of a Grimwild map page does. The player can drag it (its place is kept in their
+// mean, as the top of a Grimwild map page does. The line tool offers the book's paths and the barrier,
+// never the dotted path, with the setting on or off. The player can drag it (its place is kept in their
 // browser) but not close it: no close control, close() is refused, and Escape leaves it. Its words
 // follow the scene's Map kind (the scene settings): a Region map names settlement, site and danger,
 // each with its minor and major symbol under those headings, then curiosity, barrier, area, the three
@@ -38,14 +39,14 @@ const keyState = (page) => page.evaluate(() => {
 const rowsOf = (s) => (s?.rows ?? []).map(r => r.row)
 const rowOf = (s, name) => (s?.rows ?? []).find(r => r.row === name) ?? null
 const hasKey = (page) => page.evaluate(() => !!document.querySelector('#pczm-legend'))
-const setMode = (page, on) => page.evaluate(async ({ id, on }) => { await game.settings.set(id, 'grimwildMode', on) }, { id: ID, on })
+const setMode = (page, on) => page.evaluate(async ({ id, on }) => { await game.settings.set(id, 'keyForPlayers', on) }, { id: ID, on })
 const setPalette = (page, on) => page.evaluate(async ({ id, on }) => { await game.settings.set(id, 'floatingPalette', on) }, { id: ID, on })
 const settingOf = (page, key) => page.evaluate(({ id, key }) => {
   const s = game.settings.settings.get(`${id}.${key}`)
   if (!s) return null
   let value = null
   try { value = game.settings.get(id, key) } catch (err) { value = String(err?.message ?? err) }
-  return { scope: s.scope, config: s.config, restricted: s.restricted ?? null, default: s.default, value }
+  return { name: game.i18n.localize(s.name ?? ''), scope: s.scope, config: s.config, restricted: s.restricted ?? null, default: s.default, value }
 }, { id: ID, key })
 const openSettings = async (page) => {
   await tool(page, 'selectObject')
@@ -63,7 +64,7 @@ try {
   await gm.addStyleTag({ content: '#pause { display: none !important; }' })
   const sceneId = await probeScene(p, gm, 'legend')
   p.cleanup(() => gm.evaluate(async (id) => {
-    await game.settings.set(id, 'grimwildMode', false)
+    await game.settings.set(id, 'keyForPlayers', false)
     await game.settings.set(id, 'legendOpen', false)
     await game.settings.set(id, 'legendPosition', {})
     await game.settings.set(id, 'floatingPalette', false)
@@ -76,12 +77,24 @@ try {
   await viewScene(pl, sceneId)
   await pl.waitForTimeout(scaled(800))
 
+  // The line tool: the book's paths and the barrier, never the dotted path (here with the setting off).
+  const stylesShown = async (page) => {
+    await tool(page, 'drawLine')
+    await page.waitForTimeout(scaled(300))
+    const styles = await page.evaluate(() => [...document.querySelectorAll('#pczm-tool-options [data-action="set-line-style"]')].map(e => e.dataset.lineStyle))
+    await tool(page, 'selectObject')
+    return styles
+  }
+  const BOOK_STYLES = JSON.stringify(['major', 'minor', 'rough', 'barrier'])
+  const offStyles = await stylesShown(gm)
+  p.check(JSON.stringify(offStyles) === BOOK_STYLES, "the line tool offers the book's paths and the barrier, and no dotted path", offStyles)
+
   // Off by default: a world setting, for Gamemasters, and no key anywhere.
-  const mode = await settingOf(gm, 'grimwildMode')
+  const mode = await settingOf(gm, 'keyForPlayers')
   const open = await settingOf(gm, 'legendOpen')
-  p.check(mode?.scope === 'world' && mode.restricted === true && mode.config === true && mode.value === false && open?.scope === 'client' && !(await hasKey(pl)) && !(await hasKey(gm)),
-    'Grimwild mode is a world setting for Gamemasters, off by default: no key for the player or the Gamemaster', { mode, open, player: await hasKey(pl) })
-  if (!mode) throw new Error('no grimwildMode setting')
+  p.check(mode?.name === 'Always display key for players' && mode.scope === 'world' && mode.restricted === true && mode.config === true && mode.value === false && open?.scope === 'client' && !(await hasKey(pl)) && !(await hasKey(gm)),
+    'Always display key for players is a world setting for Gamemasters, off by default: no key for the player or the Gamemaster', { mode, open, player: await hasKey(pl) })
+  if (!mode) throw new Error('no keyForPlayers setting')
 
   // On: the player's key, with the Region rows.
   await setMode(gm, true)
@@ -100,16 +113,9 @@ try {
     "the words are the book's: the waypoint is a day's ride", { waypoint: rowOf(region, 'waypoint')?.text, settlement: rowOf(region, 'settlement')?.text, rough: rowOf(region, 'rough')?.text })
   p.check(!(await hasKey(gm)), "the Gamemaster's own page shows no key until they ask for it")
 
-  // Grimwild mode narrows the line tool to the book's paths.
-  const stylesShown = async (page) => {
-    await tool(page, 'drawLine')
-    await page.waitForTimeout(scaled(300))
-    const styles = await page.evaluate(() => [...document.querySelectorAll('#pczm-tool-options [data-action="set-line-style"]')].map(e => e.dataset.lineStyle))
-    await tool(page, 'selectObject')
-    return styles
-  }
+  // The setting does not change the line tool.
   const bookStyles = await stylesShown(gm)
-  p.check(JSON.stringify(bookStyles) === JSON.stringify(['major', 'minor', 'rough', 'barrier']), "in Grimwild mode the line tool offers the book's paths and the barrier, and no dotted path", bookStyles)
+  p.check(JSON.stringify(bookStyles) === BOOK_STYLES, "with the setting on, the line tool offers the same paths and the barrier", bookStyles)
 
   // The player cannot close it: no close control, close() refused, Escape leaves it.
   const refused = await pl.evaluate(async () => {
@@ -181,9 +187,9 @@ try {
   // Off: the player's key closes.
   await setMode(gm, false)
   const closed = await until(pl, () => !document.querySelector('#pczm-legend'), null, { timeout: 15000 })
-  p.check(!!closed, "Grimwild mode off: the player's key closes")
+  p.check(!!closed, "the setting off: the player's key closes")
   const allStyles = await stylesShown(gm)
-  p.check(allStyles.includes('dotted'), 'off, the dotted path is offered again', allStyles)
+  p.check(!allStyles.includes('dotted'), 'off again, the line tool still offers no dotted path', allStyles)
 
   // The Gamemaster's Key button, in the tools column and the palette, kept across a reload.
   await tool(gm, 'selectObject')
