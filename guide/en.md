@@ -491,7 +491,9 @@ The key's words follow the scene's **Map kind**, in the scene settings. A **Regi
 names settlement, site and danger, each with its minor and major symbol, then curiosity, barrier and
 area, the rough, minor and major paths, the pass, and the waypoint, a day's ride. A **Site map** names
 structure, nature and hazard instead, and an elevation change in place of the waypoint. Another theme
-lists its own symbols one by one, with its own lines.
+lists its own symbols one by one, with its own lines. While the mode is on, the line tool and the
+right-click menu offer the book's paths, rough, minor and major, and the barrier; the dotted path is
+left out, as it is out of the key.
 
 You, and a player picked to draw, open and close the key for yourselves with the **Key** button in the
 tools column, or in the palette; your browser remembers it. The key, its symbols and their meanings

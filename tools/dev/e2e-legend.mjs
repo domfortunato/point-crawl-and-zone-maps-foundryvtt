@@ -99,6 +99,17 @@ try {
     "the words are the book's: the waypoint is a day's ride", { waypoint: rowOf(region, 'waypoint')?.text, settlement: rowOf(region, 'settlement')?.text, rough: rowOf(region, 'rough')?.text })
   p.check(!(await hasKey(gm)), "the Gamemaster's own page shows no key until they ask for it")
 
+  // Grimwild mode narrows the line tool to the book's paths.
+  const stylesShown = async (page) => {
+    await tool(page, 'drawLine')
+    await page.waitForTimeout(scaled(300))
+    const styles = await page.evaluate(() => [...document.querySelectorAll('#pczm-tool-options [data-action="set-line-style"]')].map(e => e.dataset.lineStyle))
+    await tool(page, 'selectObject')
+    return styles
+  }
+  const bookStyles = await stylesShown(gm)
+  p.check(JSON.stringify(bookStyles) === JSON.stringify(['major', 'minor', 'rough', 'barrier']), "in Grimwild mode the line tool offers the book's paths and the barrier, and no dotted path", bookStyles)
+
   // The player cannot close it: no close control, close() refused, Escape leaves it.
   const refused = await pl.evaluate(async () => {
     const app = foundry.applications.instances.get('pczm-legend')
@@ -170,6 +181,8 @@ try {
   await setMode(gm, false)
   const closed = await until(pl, () => !document.querySelector('#pczm-legend'), null, { timeout: 15000 })
   p.check(!!closed, "Grimwild mode off: the player's key closes")
+  const allStyles = await stylesShown(gm)
+  p.check(allStyles.includes('dotted'), 'off, the dotted path is offered again', allStyles)
 
   // The Gamemaster's Key button, in the tools column and the palette, kept across a reload.
   await tool(gm, 'selectObject')

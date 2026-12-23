@@ -44,7 +44,11 @@ Hooks.on("init", () => {
         config: true,
         type: Boolean,
         default: false,
-        onChange: () => LegendApp.sync()
+        // The key shows or goes; an open line or symbol tool shows the book's sets, or the whole ones again.
+        onChange: () => {
+            LegendApp.sync();
+            canvas.pczm?.showThemedTools();
+        }
     });
     // The key opened with the Key button (this browser), and where it was dragged.
     game.settings.register(MODULE_ID, "legendOpen", {

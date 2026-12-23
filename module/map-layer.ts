@@ -138,12 +138,17 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
         return this.theme ? themes[this.theme] : themes[Object.keys(themes)[0]];
     }
 
-    /** The entries of a collection (CONFIG.pczm.symbols, .lineStyles) that the theme lists, in its order. */
+    /**
+     * The entries of a collection (CONFIG.pczm.symbols, .lineStyles) that the theme lists, in its order. In
+     * Grimwild mode, the book's sets only: an entry with `grimwild: false` (the dotted path) is left out, as
+     * it is out of the key.
+     */
     themed(collection: Record<string, any>, list: "symbols" | "lineStyles"): Record<string, any> {
         const keys: string[] | undefined = this.toolTheme?.[list];
         const known = keys?.filter(k => k in collection);
-        if (!known?.length) return collection;
-        return Object.fromEntries(known.map(k => [k, collection[k]]));
+        const listed = known?.length ? Object.fromEntries(known.map(k => [k, collection[k]])) : collection;
+        if (!LegendApp.mode) return listed;
+        return Object.fromEntries(Object.entries(listed).filter(([, def]: [string, any]) => def?.grimwild !== false));
     }
 
     /**
