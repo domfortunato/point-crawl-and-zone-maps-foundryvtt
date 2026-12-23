@@ -10,6 +10,9 @@
 //   for a group locked in the Layers window, or for a player's hidden object.
 // - Changing tool closes the menu. The next left click in a drawing tool lets go of what a right-click
 //   selected, and draws. The zone tool's corner handles follow the zone while the menu resizes it.
+// - The pointer can go straight from the click to any button of the menu (a Gamemaster's symbol menu has
+//   four along the top, the outer ones beyond the circle) and to either end of its rows: the menu stays.
+//   Well clear of it, the menu closes.
 import { PROBE_TAG, clickAt, moduleWarnings, probe, probeScene, scaled, screenAt, sweep, tool, unpaused, until, viewScene } from './lib.mjs'
 
 const p = probe('dev:rightclick', { watchdogMs: 480000 })
@@ -206,6 +209,43 @@ try {
   p.check(kept.menu && same(kept.selected, ids.first, ids.town) && alone.menu && same(alone.selected, backdrop),
     'a right-click on a picture under the map keeps the selection there is, and opens the menu of the picture when there is none', { kept, alone })
   await gm.evaluate(async ({ api, id }) => { await eval(api).delete(id) }, { api: API, id: backdrop })
+
+  // R10: straight from the click to every button: the menu stays open on the way.
+  await tool(gm, 'selectObject')
+  await gm.evaluate(() => canvas.pczm.setSelection())
+  await rightClick(gm, TOWN)
+  const at = await gm.evaluate((pt) => canvas.clientCoordinatesFromCanvas(pt), TOWN)
+  const targets = await gm.evaluate(() => {
+    const centre = (el, name) => { const r = el.getBoundingClientRect(); return { name, x: r.left + r.width / 2, y: r.top + r.height / 2 } }
+    const ends = (list, name) => list.length ? [centre(list[0], `first ${name}`), centre(list[list.length - 1], `last ${name}`)] : []
+    return [
+      ...[...document.querySelectorAll('.pczm-menu .pczm-menu-extra')].map(el => centre(el, el.dataset.option)),
+      ...ends([...document.querySelectorAll('.pczm-menu [data-action="selectLook"]')], 'look'),
+      ...ends([...document.querySelectorAll('.pczm-menu [data-action="selectColor"]')], 'color')
+    ]
+  })
+  const reached = []
+  for (const t of targets) {
+    await gm.mouse.move(at.x, at.y, { steps: 6 })
+    const steps = Math.max(4, Math.ceil(Math.hypot(t.x - at.x, t.y - at.y) / 2))
+    await gm.mouse.move(t.x, t.y, { steps })
+    await gm.waitForTimeout(150)
+    const open = (await state(gm)).menu
+    reached.push({ name: t.name, open })
+    if (!open) break
+  }
+  const tops = targets.filter(t => !/^(first|last) /.test(t.name)).length
+  p.check(tops >= 4 && reached.length === targets.length && reached.every(r => r.open),
+    'from the click, the pointer goes straight to each of the four top buttons and to both ends of each row, and the menu stays open', { tops, reached })
+  // Well clear of the menu, it closes.
+  const right = await gm.evaluate(() => Math.max(...[...document.querySelectorAll('.pczm-menu .pczm-menu-item, .pczm-menu .pczm-menu-extras, .pczm-menu .pczm-menu-below')].map(el => el.getBoundingClientRect().right)))
+  await gm.mouse.move(at.x, at.y, { steps: 6 })
+  await gm.mouse.move(right + 60, at.y, { steps: 12 })
+  await gm.waitForTimeout(scaled(400))
+  const clear = (await state(gm)).menu
+  if (clear) await closeMenu(gm)
+  await gm.evaluate(() => canvas.pczm.setSelection())
+  p.check(Number.isFinite(right) && !clear, 'with the pointer 60 px clear of the menu, it closes', { right, open: clear })
 
   // R9: a player picked to draw: a label they can see, and one they cannot.
   await gm.evaluate(async ({ id, playerId }) => { await game.settings.set(id, 'editors', [playerId]) }, { id: MODULE_ID, playerId })
