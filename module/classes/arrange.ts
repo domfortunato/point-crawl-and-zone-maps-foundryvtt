@@ -10,12 +10,16 @@ import { MAX_CELLS, sameGrid, snapshotOf } from "../helpers/grid-cells.js";
 // Edits of the drawing order and of sizes, each recorded as one edit (resizeObjects excepted: its
 // callers record it).
 
+/** Give objects one value of a field: only those that differ change. Whether any did. Not recorded: the caller records it. */
+export function assignEach<T, K extends keyof T>(objects: T[], key: K, value: T[K]): boolean {
+    const changed = objects.filter(o => o[key] !== value);
+    for (const o of changed) o[key] = value;
+    return changed.length > 0;
+}
+
 /** Give objects one value of a field, as one edit: only those that differ change, and with none nothing is recorded. */
 export function setEach<T, K extends keyof T>(layer: MapLayer, objects: T[], key: K, value: T[K]) {
-    const changed = objects.filter(o => o[key] !== value);
-    if (!changed.length) return;
-    for (const o of changed) o[key] = value;
-    layer.commitEdit();
+    if (assignEach(objects, key, value)) layer.commitEdit();
 }
 
 /**

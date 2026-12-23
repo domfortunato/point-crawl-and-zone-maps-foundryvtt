@@ -19,7 +19,7 @@ import { MapImage } from "../objects/image.js";
 import { Area } from "../objects/area.js";
 import type { GridArea, GridZone } from "../objects/grid-shape.js";
 import { sameGrid, snapshotOf } from "../helpers/grid-cells.js";
-import { fitImagesToScene, fitToGrid, reorderImages, reorderObjects, resizeObjects, setAreasOver, setGridOutline, stepSizes } from "../classes/arrange.js";
+import { assignEach, fitImagesToScene, fitToGrid, reorderImages, reorderObjects, resizeObjects, setAreasOver, setGridOutline, stepSizes } from "../classes/arrange.js";
 import { Zone } from "../objects/zone.js";
 import { DragOperation, affectedPoints, boxOf, moveBy } from "./linked-move.js";
 import { pickable } from "../classes/groups.js";
@@ -336,13 +336,34 @@ export class SelectTool extends Tool {
         };
     }
 
-    /** The menu's sliders for the selection; each step shows in another active tool's handles too. */
+    /** The menu's sliders for the selection. */
     _sliders(): SliderOption[] {
-        const sliders = [this._sizeOption(), this._nameSizeOption(), this._scaleOption(), this._objectOpacityOption(), this._opacityOption(), this._rotationOption()].filter(o => o);
-        for (const slider of sliders) {
-            slider.input = this._thenRefresh(slider.input);
-        }
-        return sliders;
+        return [this._sizeOption(), this._nameSizeOption(), this._scaleOption(), this._objectOpacityOption(), this._opacityOption(), this._rotationOption()].filter(o => o);
+    }
+
+    /**
+     * One of the menu's sliders. Each step `apply` makes changes the objects and says whether it changed
+     * any: then the map is drawn again, and another active tool's handles show it. The edit is recorded
+     * once, when the slider is let go or the menu closes. Its value is read when the menu is drawn, so a
+     * menu shown again (a zone's, after a change) keeps the thumb where it was slid.
+     */
+    _slider(spec: Omit<SliderOption, "value" | "input" | "commit"> & { value: () => number, apply: (value: number) => boolean }): SliderOption {
+        const { value, apply, ...shown } = spec;
+        let dirty = false;
+        return {
+            ...shown,
+            get value() { return value(); },
+            input: this._thenRefresh((v: number) => {
+                if (!apply(v)) return;
+                dirty = true;
+                this.layer.redraw();
+            }),
+            commit: () => {
+                if (!dirty) return;
+                dirty = false;
+                this.layer.registerHistory();
+            }
+        };
     }
 
     /** Whether a key acts on the selection now: the menu opens in every tool, and not every tool takes it. */
@@ -356,78 +377,46 @@ export class SelectTool extends Tool {
         return keys ? tip(`${label}Keys`, { grow: "growObjects", shrink: "shrinkObjects" }) : label;
     }
 
-    /**
-     * The menu's size slider, for a selection with symbols, waypoints or labels. Sliding redraws the
-     * map at each step; the edit is recorded once, when the slider is let go or the menu closes.
-     */
+    /** The menu's size slider, for a selection with symbols, waypoints or labels. */
     _sizeOption(): SliderOption | undefined {
         const sized = this.layer.selection.filter(o => o.sizeRange);
         if (!sized.length) return undefined;
         const live = this._live(sized);
         const min = Math.min(...sized.map(o => o.sizeRange[0]));
         const max = Math.max(...sized.map(o => o.sizeRange[1]));
-        let dirty = false;
-        return {
+        return this._slider({
             name: 'size',
             label: this._sizeLabel('pczm.menu.size'),
             icon: 'fa-up-right-and-down-left-from-center',
             min, max, step: 0.25,
             reset: 1,
             long: max > 4,
-            // Read when the menu is drawn, so a menu shown again (a zone's, after a change) keeps the thumb where it was slid.
-            get value() { return (live()[0] as any)?.size ?? 1; },
-            input: (size: number) => {
-                if (resizeObjects(this.layer, live(), () => size)) {
-                    dirty = true;
-                    this.layer.redraw();
-                }
-            },
-            commit: () => {
-                if (!dirty) return;
-                dirty = false;
-                this.layer.registerHistory();
-            }
-        };
+            value: () => (live()[0] as any)?.size ?? 1,
+            apply: size => resizeObjects(this.layer, live(), () => size)
+        });
     }
 
-    /**
-     * The menu's slider for the size of zones' names, with their tags: apart from Area size, which
-     * scales the zone itself. Recorded once, like the size slider.
-     */
+    /** The menu's slider for the size of zones' names, with their tags: apart from Zone size, which scales the zone itself. */
     _nameSizeOption(): SliderOption | undefined {
         const zones = this.layer.selection.filter(o => o instanceof Zone) as Zone[];
         if (!zones.length) return undefined;
         const live = this._live(zones);
         const [min, max] = Text.SizeRange;
-        let dirty = false;
-        return {
+        return this._slider({
             name: 'nameSize',
             label: 'pczm.menu.nameSize',
             icon: 'fa-text-height',
             min, max, step: 0.25,
             reset: 1,
             long: true,
-            get value() { return live()[0]?.nameSize ?? 1; },
-            input: (value: number) => {
-                const size = Zone.clampNameSize(value);
-                const changed = live().filter(z => z.nameSize !== size);
-                if (!changed.length) return;
-                changed.forEach(z => { z.nameSize = size; });
-                dirty = true;
-                this.layer.redraw();
-            },
-            commit: () => {
-                if (!dirty) return;
-                dirty = false;
-                this.layer.registerHistory();
-            }
-        };
+            value: () => live()[0]?.nameSize ?? 1,
+            apply: value => assignEach(live(), "nameSize", Zone.clampNameSize(value))
+        });
     }
 
     /**
      * The menu's size slider for areas, which have no size of their own: it scales each selected area
      * around its middle, from how it was when the menu opened (1, and a double-click, put it back).
-     * Recorded once, like the size slider.
      */
     _scaleOption(): SliderOption | undefined {
         const areas = this.layer.selection.filter(o => o instanceof Area && !o.isGrid) as Area[];
@@ -435,90 +424,64 @@ export class SelectTool extends Tool {
         const live = this._live(areas);
         const start = new Map(areas.map(a => [a.id, a.points.map(pt => [...pt] as Vec2)]));
         let factor = 1;
-        let dirty = false;
-        return {
+        return this._slider({
             name: 'scale',
             label: this._sizeLabel('pczm.menu.scale'),
             icon: 'fa-draw-polygon',
             min: 0.25, max: 4, step: 0.05,
             reset: 1,
-            get value() { return factor; },
-            input: (f: number) => {
-                if (!Number.isFinite(f) || f <= 0 || f === factor) return;
+            value: () => factor,
+            apply: f => {
+                if (!Number.isFinite(f) || f <= 0 || f === factor) return false;
                 factor = f;
                 for (const a of live()) {
                     const from = start.get(a.id);
                     if (from) a.scale(f, from);
                 }
-                dirty = true;
-                this.layer.redraw();
-            },
-            commit: () => {
-                if (!dirty) return;
-                dirty = false;
-                this.layer.registerHistory();
+                return true;
             }
-        };
+        });
     }
 
     /**
      * The menu's opacity slider, for a selection with symbols, waypoints, lines, labels or images: how
      * opaque each is drawn, full saved as null (a double-click puts them all back to full). Areas keep
-     * their own fill slider. Recorded once, like the size slider. The objects are found again by their
-     * ids at each move, since another user's save rebuilds the map's objects.
+     * their own fill slider.
      */
     _objectOpacityOption(): SliderOption | undefined {
         const objects = this.layer.selection.filter(o => o.opacityable);
         if (!objects.length) return undefined;
         const ids = new Set(objects.map(o => o.id));
         const live = () => this.layer.objects.filter(o => ids.has(o.id) && o.opacityable);
-        let dirty = false;
-        return {
+        return this._slider({
             name: 'objectOpacity',
             label: 'pczm.menu.objectOpacity',
             icon: 'fa-circle-half-stroke',
             min: 0.05, max: 1, step: 0.05,
             reset: 1,
-            get value() { return live()[0]?.opacity ?? 1; },
-            input: (value: number) => {
-                const next = ObjectType.opacityOf(value);
-                let changed = false;
-                for (const o of live()) {
-                    if (o.opacity === next) continue;
-                    o.opacity = next;
-                    changed = true;
-                }
-                if (!changed) return;
-                dirty = true;
-                this.layer.redraw();
-            },
-            commit: () => {
-                if (!dirty) return;
-                dirty = false;
-                this.layer.registerHistory();
-            }
-        };
+            value: () => live()[0]?.opacity ?? 1,
+            apply: value => assignEach(live(), "opacity", ObjectType.opacityOf(value))
+        });
     }
 
     /**
      * The menu's fill opacity slider, for a selection with areas. A value that is an area's pattern's
      * own opacity is saved as null, so the area follows its pattern; a double-click puts every selected
-     * area back to its pattern's. Recorded once, like the size slider.
+     * area back to its pattern's.
      */
     _opacityOption(): SliderOption | undefined {
         const areas = this.layer.selection.filter(o => o instanceof Area) as Area[];
         if (!areas.length) return undefined;
         const live = this._live(areas);
         const reset = Area.patternOpacity(areas[0].pattern);
-        let dirty = false;
-        return {
+        return this._slider({
             name: 'opacity',
             label: 'pczm.menu.opacity',
             icon: 'fa-droplet',
             min: 0.05, max: 1, step: 0.05,
             reset,
-            get value() { return live()[0]?.fillOpacity ?? reset; },
-            input: (value: number) => {
+            value: () => live()[0]?.fillOpacity ?? reset,
+            apply: value => {
                 const v = Area.clampOpacity(value);
                 let changed = false;
                 for (const a of live()) {
@@ -527,48 +490,25 @@ export class SelectTool extends Tool {
                     a.opacity = next;
                     changed = true;
                 }
-                if (!changed) return;
-                dirty = true;
-                this.layer.redraw();
-            },
-            commit: () => {
-                if (!dirty) return;
-                dirty = false;
-                this.layer.registerHistory();
+                return changed;
             }
-        };
+        });
     }
 
-    /**
-     * The menu's rotation slider, for a selection with labels: degrees on top of a line's direction.
-     * Recorded once, like the size slider.
-     */
+    /** The menu's rotation slider, for a selection with labels: degrees on top of a line's direction. */
     _rotationOption(): SliderOption | undefined {
         const labels = this.layer.selection.filter(o => o instanceof Text) as Text[];
         if (!labels.length) return undefined;
         const live = this._live(labels);
-        let dirty = false;
-        return {
+        return this._slider({
             name: 'rotation',
             label: 'pczm.menu.rotation',
             icon: 'fa-rotate',
             min: -180, max: 180, step: 1,
             reset: 0,
-            get value() { return live()[0]?.rotation ?? 0; },
-            input: (degrees: number) => {
-                const r = Text.clampRotation(degrees);
-                const changed = live().filter(t => t.rotation !== r);
-                if (!changed.length) return;
-                changed.forEach(t => { t.rotation = r; });
-                dirty = true;
-                this.layer.redraw();
-            },
-            commit: () => {
-                if (!dirty) return;
-                dirty = false;
-                this.layer.registerHistory();
-            }
-        };
+            value: () => live()[0]?.rotation ?? 0,
+            apply: degrees => assignEach(live(), "rotation", Text.clampRotation(degrees))
+        });
     }
 
     onDragLeftStart(event: any): void {
