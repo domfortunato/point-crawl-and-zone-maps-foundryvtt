@@ -17,6 +17,10 @@
 //   each. A line keeps two points, a zone three corners, a wall drawn back to its start three corners and
 //   stays closed; a curved line left with its two ends is straight; a line's end on a symbol comes loose;
 //   a corner two zones share goes from both. An ellipse's side, a zone's name and a symbol never go.
+// - The adjust tool adds points: a double-click on a line or a zone's edge, away from every point, puts one
+//   there, picked, so a drag moves it. A straight line keeps its shape and a waypoint on it stays; a curve
+//   takes it between the two points it lies between; an edge two zones share takes it on both. An
+//   ellipse's outline and empty map take none.
 import { at, clickAt, dragThrough, probe, probeScene, reload, scaled, screenAt, sweep, tool, until, viewScene, writeLabel } from './lib.mjs'
 
 const p = probe('dev:edit', { watchdogMs: 300000 })
@@ -345,7 +349,7 @@ try {
   const ids = await page.evaluate(async () => {
     const api = game.modules.get('point-crawl-and-zone-maps').api
     const [sym] = await api.add(api.symbol({ x: 1400, y: 800 }))
-    const [zig, square, wall, curve, tied, west, east, oval, lone] = await api.add([
+    const [zig, square, wall, curve, tied, west, east, oval, lone, long, bend] = await api.add([
       api.line({ from: [200, 300], via: [[400, 420], [600, 300], [800, 420]], to: [1000, 300], smooth: false }),
       api.zone({ points: [[1300, 250], [1600, 250], [1600, 500], [1300, 500]], name: 'Square' }),
       api.line({ from: [200, 700], via: [[500, 700], [500, 1000], [200, 1000]], to: [200, 700], smooth: false }),
@@ -354,9 +358,12 @@ try {
       api.zone({ points: [[2000, 300], [2300, 300], [2300, 600], [2000, 600]] }),
       api.zone({ points: [[2300, 300], [2600, 300], [2600, 600], [2300, 600]] }),
       api.zone({ ellipse: { x: 2300, y: 1200, rx: 200, ry: 120 } }),
-      api.symbol({ x: 2000, y: 1600 })
+      api.symbol({ x: 2000, y: 1600 }),
+      api.line({ from: [200, 1400], to: [1000, 1400] }),
+      api.line({ from: [1300, 1600], via: [[1500, 1750]], to: [1700, 1600], smooth: true })
     ])
-    return { sym, zig, square, wall, curve, tied, west, east, oval, lone }
+    const [way] = await api.add(api.waypoint({ line: long, t: 0.25 }))
+    return { sym, zig, square, wall, curve, tied, west, east, oval, lone, long, bend, way }
   })
   await until(page, (list) => list.every(id => canvas.pczm.objects.some(o => o.id === id)), Object.values(ids))
   const shape = (id) => page.evaluate((id) => {
@@ -437,13 +444,58 @@ try {
   const never1 = [await shape(ids.oval), await shape(ids.square), await shape(ids.lone)]
   p.check(!!nameAt && same(never1, never0) && !!never1[2], "an ellipse's side, a zone's name and a symbol are never taken away", { nameAt, same: same(never1, never0) })
 
+  // A double-click on a line between its points adds one there, picked, so a drag moves it.
+  const count0 = await page.evaluate(() => canvas.pczm.objects.length)
+  await dbl(950, 700)
+  const add1 = await shape(ids.curve)
+  const addPicked = await selectedPoints(page)
+  await dragThrough(page, [{ x: 950, y: 700 }, { x: 950, y: 760 }, { x: 950, y: 800 }])
+  const add2 = await shape(ids.curve)
+  p.check(same(add1?.pts, [[800, 700], [950, 700], [1100, 700]]) && same(addPicked, [`${ids.curve}:1`]) && same(add2?.pts, [[800, 700], [950, 800], [1100, 700]]),
+    'a double-click on a line between its points adds a corner there, picked, and a drag moves it', { add1, addPicked, add2 })
+
+  // A straight line keeps its shape, and a waypoint on it stays where it was.
+  const wayAt = () => page.evaluate((id) => canvas.pczm.objects.find(o => o.id === id)?.point.point.map(Math.round), ids.way)
+  const way0 = await wayAt()
+  await dbl(700, 1400)
+  const long1 = await shape(ids.long)
+  const way1 = await wayAt()
+  p.check(same(long1?.pts, [[200, 1400], [700, 1400], [1000, 1400]]) && same(way0, [400, 1400]) && same(way1, way0),
+    'a straight line takes a corner the same way, and a waypoint on it stays where it was', { long1, way0, way1 })
+
+  // A curve takes the point between the two points it lies between, and stays a curve.
+  const onCurve = await page.evaluate((id) => { const c = canvas.pczm.objects.find(o => o.id === id).centerline; return c[Math.floor(c.length / 4)].map(Math.round) }, ids.bend)
+  await dbl(onCurve[0], onCurve[1])
+  const bend1 = await shape(ids.bend)
+  p.check(bend1?.pts.length === 4 && bend1.smooth && Math.hypot(bend1.pts[1][0] - onCurve[0], bend1.pts[1][1] - onCurve[1]) <= 2,
+    'a curved line takes a point between the two it lies between, and stays curved', { onCurve, bend1 })
+
+  // A zone's edge; an edge two zones share takes the corner on both, as one step.
+  await dbl(1450, 500)
+  const sq3 = await shape(ids.square)
+  p.check(sq3?.pts.length === 4 && has(sq3, 1450, 500), "a double-click on a zone's edge adds a corner there", sq3)
+  await dbl(2300, 450)
+  const we3 = [await shape(ids.west), await shape(ids.east)]
+  await undoOnce()
+  const we4 = [await shape(ids.west), await shape(ids.east)]
+  p.check(we3.every(s => s?.pts.length === 5 && has(s, 2300, 450)) && we4.every(s => s?.pts.length === 4 && !has(s, 2300, 450)),
+    'a double-click on an edge two zones share adds the corner to both, and one Ctrl+Z takes it off both', { we3, we4 })
+
+  // Not on an ellipse's outline, nor on empty map.
+  const oval0 = await shape(ids.oval)
+  await dbl(2441, 1285)
+  await dbl(2700, 1800)
+  const oval1 = await shape(ids.oval)
+  const count1 = await page.evaluate(() => canvas.pczm.objects.length)
+  p.check(same(oval1, oval0) && count1 === count0, "an ellipse's outline takes no corner, and a double-click on empty map adds nothing", { same: same(oval1, oval0), count0, count1 })
+
   // All of it saved.
   const savedAll = await until(page, (list) => list.every(id => {
     const o = canvas.pczm.objects.find(o => o.id === id)
     const s = (canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []).find(o => o.id === id)
     return !!o && !!s && (o.points?.length ?? 0) === (s.points?.length ?? 0) && !!o.smooth === !!s.smooth
-  }), [ids.zig, ids.square, ids.wall, ids.curve, ids.tied, ids.west, ids.east], { timeout: 8000 }).catch(() => false)
-  p.check(!!savedAll, "what the adjust tool took away is saved: each line's and zone's points, and a curve's being straight", savedAll)
+  }), [ids.zig, ids.square, ids.wall, ids.curve, ids.tied, ids.west, ids.east, ids.long, ids.bend], { timeout: 8000 }).catch(() => false)
+  p.check(!!savedAll, "what the adjust tool took away or added is saved: each line's and zone's points, and a curve's being straight", savedAll)
   await tool(page, 'selectObject')
 } catch (err) {
   await p.threw(err)
