@@ -30,17 +30,19 @@ the guide, which you can also [read here](guide/en.md). Options are in **Configu
 keys are in **Configure Controls**.
 
 If something breaks, or you want something added,
-[open an issue](https://github.com/domfortunato/point-crawl-and-zone-maps-foundryvtt/issues). See
-also the [changelog](CHANGELOG.md) and the [roadmap](ROADMAP.md).
+[open an issue](https://github.com/domfortunato/point-crawl-and-zone-maps-foundryvtt/issues). The
+[changelog](CHANGELOG.md) says what changed in each release, and the [roadmap](ROADMAP.md) what is
+planned.
 
 ## Grimwild mode
 
-If you play Grimwild, turn on **Grimwild mode** in Configure Settings. Every player then sees the
-book's map key in a small window, which they can move but not close. You open and close your own
-with the **Key** button in the tools. The key is worded for a region map or a site map, which you
-pick for each scene in its settings. The line tool offers the book's rough, minor and major paths,
-and a town is drawn as in the book: a wall, roads, and its quarters as zones. The guide has the
-recipe.
+If you play Grimwild, turn on **Grimwild mode** in the settings. Your players then get the book's
+map key in a small window they can move but not close, and you get a **Key** button in the tools to
+open and close your own. The key says what each symbol and path means. It is worded for a region
+map or a site map, and you pick which in the scene's settings. The line tool offers the book's three
+paths, rough, minor and major, plus the barrier for walls and cliffs. Town maps work as in the book
+too: draw the wall, the roads and the quarters, then name the quarters. There is a step-by-step in
+the guide under Settlement maps.
 
 ## Credits
 
