@@ -114,6 +114,11 @@ export class ContextMenu extends api.HandlebarsApplicationMixin(
 
     /** The field to put the cursor back in after the menu shows a change. */
     _refocus?: string;
+    /** Watches the pointer while the menu is open (_attachFrameListeners), so the menu closes when it goes away. */
+    _onPointerMove?: (event: any) => void;
+
+    /** How far, in screen pixels, the pointer may stray from every part of the menu before it closes. */
+    static REACH = 24;
 
     constructor(menuOptions: Record<string, MenuOption>, sliders: SliderOption[] = [], lookOption?: LookOption, colorOption?: ColorOption, zoneOption?: ZoneOption, fontOption?: FontOption, arrowOption?: ArrowOption, options = {}) {
         super(options);
@@ -254,14 +259,29 @@ export class ContextMenu extends api.HandlebarsApplicationMixin(
     /** A slide the pointer carried off the menu closes it before any change event: record it now. */
     _onClose(options) {
         super._onClose?.(options);
+        if (this._onPointerMove) document.removeEventListener("pointermove", this._onPointerMove);
+        this._onPointerMove = undefined;
         for (const option of this.sliders) option.commit();
     }
 
+    /**
+     * The menu closes when the pointer goes away from it, not the moment it leaves one of its parts: the
+     * circle round the click, its buttons and its rows leave gaps between them, and the straight way from
+     * the click to an outer button of the top row crosses one.
+     */
     _attachFrameListeners() {
         super._attachFrameListeners();
-        this.element.addEventListener("mouseleave", () => {
+        this._onPointerMove = (event: any) => {
             // Over the open list of fonts, which is drawn outside the menu, the pointer has left it too: the
             // menu stays until one is picked, or the pointer goes well away (SelectTool.closeMenuIfAway).
+            if (this._fontList && this._fontList === document.activeElement) return;
+            const away = this.distanceTo({ x: event.clientX, y: event.clientY });
+            if (away !== null && away > ContextMenu.REACH) this.close({ animate: false });
+        };
+        document.addEventListener("pointermove", this._onPointerMove, { passive: true });
+        // Out of the browser's window: no more pointer moves come, so it closes now.
+        this.element.addEventListener("mouseleave", (event: any) => {
+            if (event.relatedTarget) return;
             if (this._fontList && this._fontList === document.activeElement) return;
             this.close({ animate: false });
         });
@@ -272,14 +292,18 @@ export class ContextMenu extends api.HandlebarsApplicationMixin(
         return this.element?.querySelector('select[name="font"]') ?? null;
     }
 
-    /** How far a point of the screen is from what the menu shows: 0 on it, null before it is drawn. */
+    /**
+     * How far a point of the screen is from what the menu shows, measured to its nearest part (the circle
+     * round the click, a button, a row): 0 on one, null before it is drawn. The box round all of them would
+     * keep the menu open over the empty corners of a wide menu.
+     */
     distanceTo(pt: { x: number, y: number }): number | null {
-        const parts = [...(this.element?.querySelectorAll(".pczm-menu-item, .pczm-menu-extras, .pczm-menu-below") ?? [])] as any[];
+        const parts = [...(this.element?.querySelectorAll(":scope > div, .pczm-menu-item, .pczm-menu-extras, .pczm-menu-below") ?? [])] as any[];
         if (!parts.length) return null;
-        const boxes = parts.map(el => el.getBoundingClientRect());
-        const left = Math.min(...boxes.map(b => b.left)), right = Math.max(...boxes.map(b => b.right));
-        const top = Math.min(...boxes.map(b => b.top)), bottom = Math.max(...boxes.map(b => b.bottom));
-        return Math.hypot(Math.max(left - pt.x, pt.x - right, 0), Math.max(top - pt.y, pt.y - bottom, 0));
+        return Math.min(...parts.map(el => {
+            const b = el.getBoundingClientRect();
+            return Math.hypot(Math.max(b.left - pt.x, pt.x - b.right, 0), Math.max(b.top - pt.y, pt.y - b.bottom, 0));
+        }));
     }
 
     static selectOption(event, target) {

@@ -58,8 +58,8 @@ select tool first, and the tool you were using stays picked.
   once.
 - **A picture under the map:** right-clicking it keeps whatever is selected. With nothing selected,
   it opens the picture's own menu.
-- The menu closes when the pointer leaves it, and when you press Escape, click the map or change
-  tool. Each change is a single undo step.
+- The menu closes when the pointer moves away from it, and when you press Escape, click the map or
+  change tool. Each change is a single undo step.
 - There is no menu while you are drawing a zone corner by corner. Dragging with the right button
   pans the map, as everywhere in Foundry.
 
