@@ -54,12 +54,12 @@ try {
     'the button opens the guide: a list of its sections, the first one shown', first)
 
   // G3: a section picked from the list.
-  const zones = gm.locator(`${WINDOW} [data-action="section"][data-section="zone-maps"]`)
+  const zones = gm.locator(`${WINDOW} [data-action="section"][data-section="zonearea-maps"]`)
   if (await zones.count()) await zones.first().click()
-  await until(gm, (sel) => !!document.querySelector(`${sel} .pczm-guide-body #pczm-guide-zone-maps`), WINDOW, { timeout: 5000 })
+  await until(gm, (sel) => !!document.querySelector(`${sel} .pczm-guide-body #pczm-guide-zonearea-maps`), WINDOW, { timeout: 5000 })
   const picked = await shown(gm)
-  p.check(picked?.headings?.[0] === 'pczm-guide-zone-maps' && JSON.stringify(picked.active) === '["zone-maps"]',
-    'picking "Zone maps" shows that section, marked in the list', picked && { headings: picked.headings.slice(0, 3), active: picked.active })
+  p.check(picked?.headings?.[0] === 'pczm-guide-zonearea-maps' && JSON.stringify(picked.active) === '["zonearea-maps"]',
+    'picking "Zone/Area Maps" shows that section, marked in the list', picked && { headings: picked.headings.slice(0, 3), active: picked.active })
 
   // G4: a link in the text to another section.
   const link = gm.locator(`${WINDOW} .pczm-guide-body a[href="#document-links"]`)

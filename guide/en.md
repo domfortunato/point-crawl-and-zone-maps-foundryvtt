@@ -28,7 +28,7 @@ There is help inside Foundry as well:
 6. Press **H** to hide what the players have not found yet, and **R** to reveal it when they do.
 
 For a zone map, pick the **Zone** tool (Z) instead and drag a box for each place. Right-click a
-zone to name it, and to give it tags during play. See [Zone maps](#zone-maps).
+zone to name it, and to give it tags during play. See [Zone/Area Maps](#zonearea-maps).
 
 **Ctrl+Z** takes back your last edit. The **Scene settings** button (the cog) sets the theme, the
 map's color and its label font.
@@ -43,7 +43,7 @@ You can draw six kinds of object:
 - **Text (T):** labels.
 - **Images (G):** pictures drawn inside the map, under its lines, symbols and labels.
 - **Zones (Z):** shapes filled with a pattern; Grimwild calls them areas. Named, they are the places
-  of a zone map, each with a few short tags (see [Zone maps](#zone-maps)). Unnamed, they are lakes,
+  of a zone map, each with a few short tags (see [Zone/Area Maps](#zonearea-maps)). Unnamed, they are lakes,
   forests and other regions (see [Shapes and patterns](#shapes-and-patterns)).
 
 ## The right-click menu
@@ -63,7 +63,7 @@ select tool first, and the tool you were using stays picked.
 - There is no menu while you are drawing a zone corner by corner. Dragging with the right button
   pans the map, as everywhere in Foundry.
 
-## Zone maps
+## Zone/Area Maps
 
 **A zone and an area are the same thing. Grimwild calls them areas; this module calls them zones.
 What the Zone tool draws is what the book means by an area, and the map key lists it as area/zone.**

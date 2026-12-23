@@ -76,7 +76,7 @@ export class GuideApp extends singletonApp(api.HandlebarsApplicationMixin(api.Ap
         throw new Error(game.i18n.localize("pczm.guide.failed"));
     }
 
-    /** A heading's id as GitHub makes it, so a link to "#zone-maps" works on GitHub and here alike. */
+    /** A heading's id as GitHub makes it, so a link to "#settlement-maps" works on GitHub and here alike. */
     static slug(text: string): string {
         return text.trim().toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, "").replace(/\s/g, "-");
     }
