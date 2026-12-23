@@ -352,7 +352,7 @@ export class MapStore {
             // The baseline takes the objects as the canvas now serialises them, not as saved: the two
             // can differ in form, and a difference would be saved back by the next edit as this user's.
             const loaded = new Map(this.serialized.objects.map(o => [o.id, o]));
-            this.baseline = merge(this.baseline ?? { objects: [], color: (this.layer.constructor as typeof MapLayer).defaultColor, isLightMode: false, symbolScale: 1 }, loaded);
+            this.baseline = merge(this.baseline, loaded);
         }
         this.layer.redraw();
         this.layer._stateInvalidated(state);

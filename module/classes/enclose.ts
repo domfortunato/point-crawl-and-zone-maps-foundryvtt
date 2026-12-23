@@ -8,10 +8,6 @@ import { eq2 } from "../helpers/utils.js";
 /** Whether a line was drawn back to its start (a town wall): three corners or more, the last point a copy of the first. */
 const closesItself = (line: Line): boolean => line.points.length >= 4 && eq2(line.points[0].point, line.points.at(-1).point);
 
-export function isClosedLine(o: unknown): o is Line {
-    return o instanceof Line && closesItself(o);
-}
-
 /** Lines that close a ring (one closed line, or several joined end to end), and the ring's corners in order. */
 export interface Ring {
     lines: Line[];
@@ -32,9 +28,6 @@ const meet = (a: Vec2, b: Vec2): boolean => Math.hypot(a[0] - b[0], a[1] - b[1])
 export function ringOf(layer: MapLayer, selection: ObjectType[]): Ring | undefined {
     const chosen = selection.filter((o): o is Line => o instanceof Line);
     if (!chosen.length) return undefined;
-    if (chosen.length === 1 && closesItself(chosen[0])) {
-        return { lines: chosen, corners: chosen[0].points.slice(0, -1).map(cp => [...cp.point] as Vec2) };
-    }
     const exact = chosen.length > 1;
     const pool = exact ? chosen
         : layer.objects.filter((o): o is Line => o instanceof Line).filter(l => !closesItself(l) && (game.user.isGM || l.isRevealed));

@@ -36,8 +36,6 @@ export interface SliderOption {
     commit: () => void
 }
 
-export type SizeOption = SliderOption;
-
 /** A row of colors under the menu: pick(key) gives the selection one ("default": the scene's; "custom": ask). */
 export interface ColorOption {
     label: string,

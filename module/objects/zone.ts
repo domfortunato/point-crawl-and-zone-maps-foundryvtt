@@ -28,7 +28,6 @@ export interface ZoneData extends AreaData {
  */
 export class Zone extends Area {
     static type = "zone"
-    static group = "zones"
 
     /** The most tags a zone keeps, and the longest a tag or a name may be. */
     static MaxTags = 12;
@@ -86,12 +85,6 @@ export class Zone extends Area {
             if (tags.length >= Zone.MaxTags) break;
         }
         return tags;
-    }
-
-    construct(points: Vec2[], pattern: string, name: string = "", tags: string[] = []) {
-        super.construct(points, pattern);
-        this.name = Zone.cleanName(name);
-        this.tags = Zone.cleanTags(tags);
     }
 
     deserialize(data: ZoneData, objectMap: ObjectIdMapping) {

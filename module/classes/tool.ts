@@ -116,7 +116,6 @@ export class Tool {
     stateInvalidated() {}
 
     onMouseMove(event, point: Point) {}
-    onMouseOut(event) {}
     onDragLeftStart(event) {}
     onClickLeft(event) {}
 

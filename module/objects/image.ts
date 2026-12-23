@@ -142,7 +142,7 @@ export class MapImage extends ObjectType {
     }
 
     setAdjustmentPoint(index: number, point: ConstrainedPoint, isFinal: boolean): boolean {
-        const [x, y, w, h] = this.rect;
+        const [, , w, h] = this.rect;
         const pt = point.point;
         if (index === 4) {
             this.rect = [pt[0] - w / 2, pt[1] - h / 2, w, h];

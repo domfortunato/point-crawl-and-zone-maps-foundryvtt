@@ -234,7 +234,7 @@ export class DocumentLinks {
     /** Ask the Gamemaster for a document to link an object to (by UUID), and link it. */
     async prompt(object: any) {
         const id = object.id;
-        const current = foundry.utils.escapeHTML?.(object.link ?? "") ?? (object.link ?? "");
+        const current = foundry.utils.escapeHTML(object.link ?? "");
         const result = await foundry.applications.api.DialogV2.input({
             window: { title: "pczm.menu.linkDocument" },
             content: `<p class="hint">${game.i18n.localize("pczm.ui.linkHint")}</p>

@@ -10,7 +10,7 @@ import { MapAccess } from "../classes/access.js";
 import { Tool, ToolHotkey } from "../classes/tool.js";
 import { AdjustmentPoint, Vec2 } from "../dto.js";
 import { eq2, sub2 } from "../helpers/utils.js";
-import { ContextMenu, SizeOption, ZoneOption } from "../apps/context-menu.js";
+import { ContextMenu, SliderOption, ZoneOption } from "../apps/context-menu.js";
 import { ConstrainedPoint } from "../classes/constrained-point.js";
 import { Waypoint } from "../objects/waypoint.js";
 import { Text } from "../objects/text.js";
@@ -338,7 +338,7 @@ export class SelectTool extends Tool {
     }
 
     /** The menu's sliders for the selection; each step shows in another active tool's handles too. */
-    _sliders(): SizeOption[] {
+    _sliders(): SliderOption[] {
         const sliders = [this._sizeOption(), this._nameSizeOption(), this._scaleOption(), this._objectOpacityOption(), this._opacityOption(), this._rotationOption()].filter(o => o);
         for (const slider of sliders) {
             slider.input = this._thenRefresh(slider.input);
@@ -361,7 +361,7 @@ export class SelectTool extends Tool {
      * The menu's size slider, for a selection with symbols, waypoints or labels. Sliding redraws the
      * map at each step; the edit is recorded once, when the slider is let go or the menu closes.
      */
-    _sizeOption(): SizeOption | undefined {
+    _sizeOption(): SliderOption | undefined {
         const sized = this.layer.selection.filter(o => o.sizeRange);
         if (!sized.length) return undefined;
         const live = this._live(sized);
@@ -395,7 +395,7 @@ export class SelectTool extends Tool {
      * The menu's slider for the size of zones' names, with their tags: apart from Area size, which
      * scales the zone itself. Recorded once, like the size slider.
      */
-    _nameSizeOption(): SizeOption | undefined {
+    _nameSizeOption(): SliderOption | undefined {
         const zones = this.layer.selection.filter(o => o instanceof Zone) as Zone[];
         if (!zones.length) return undefined;
         const live = this._live(zones);
@@ -430,7 +430,7 @@ export class SelectTool extends Tool {
      * around its middle, from how it was when the menu opened (1, and a double-click, put it back).
      * Recorded once, like the size slider.
      */
-    _scaleOption(): SizeOption | undefined {
+    _scaleOption(): SliderOption | undefined {
         const areas = this.layer.selection.filter(o => o instanceof Area && !o.isGrid) as Area[];
         if (!areas.length) return undefined;
         const live = this._live(areas);
@@ -468,7 +468,7 @@ export class SelectTool extends Tool {
      * their own fill slider. Recorded once, like the size slider. The objects are found again by their
      * ids at each move, since another user's save rebuilds the map's objects.
      */
-    _objectOpacityOption(): SizeOption | undefined {
+    _objectOpacityOption(): SliderOption | undefined {
         const objects = this.layer.selection.filter(o => o.opacityable);
         if (!objects.length) return undefined;
         const ids = new Set(objects.map(o => o.id));
@@ -506,7 +506,7 @@ export class SelectTool extends Tool {
      * own opacity is saved as null, so the area follows its pattern; a double-click puts every selected
      * area back to its pattern's. Recorded once, like the size slider.
      */
-    _opacityOption(): SizeOption | undefined {
+    _opacityOption(): SliderOption | undefined {
         const areas = this.layer.selection.filter(o => o instanceof Area) as Area[];
         if (!areas.length) return undefined;
         const live = this._live(areas);
@@ -544,7 +544,7 @@ export class SelectTool extends Tool {
      * The menu's rotation slider, for a selection with labels: degrees on top of a line's direction.
      * Recorded once, like the size slider.
      */
-    _rotationOption(): SizeOption | undefined {
+    _rotationOption(): SliderOption | undefined {
         const labels = this.layer.selection.filter(o => o instanceof Text) as Text[];
         if (!labels.length) return undefined;
         const live = this._live(labels);

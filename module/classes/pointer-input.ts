@@ -30,7 +30,8 @@ export class PointerInput {
 
     constructor(public layer: MapLayer) {
         // A release off the canvas (over the sidebar, a window, the options bar) reaches the stage as
-        // mouseupoutside, as core's own drags take it: the drag is dropped there.
+        // mouseupoutside, as core's own drags take it: the drag is dropped there. The pointer leaving
+        // the canvas ends nothing: the moves still reach the stage, so a drag goes on over the interface.
         const leftUp = this._leftMouseUp.bind(this);
         this.stageHandlers = {
             mousedown: this._leftMouseDown.bind(this),
@@ -39,8 +40,7 @@ export class PointerInput {
             rightdown: this._rightMouseDown.bind(this),
             rightup: this._rightMouseUp.bind(this),
             rightupoutside: this._rightMouseUpOutside.bind(this),
-            pointermove: this._pointerMove.bind(this),
-            pointerout: this._pointerOut.bind(this)
+            pointermove: this._pointerMove.bind(this)
         };
     }
 
@@ -212,15 +212,5 @@ export class PointerInput {
             pt.y = Math.round(pt.y);
             this.layer.tools[game.activeTool]?.onMouseMove(event, pt);
         }
-    }
-
-    /**
-     * The pointer left the canvas (over the interface, or out of the window): a tool's hover goes. A drag
-     * goes on, as core's do: the moves still reach the stage, and so does the release (mouseupoutside).
-     * Cancelled here, a drag that passed over the options bar or a window lost everything it had moved.
-     */
-    _pointerOut(event) {
-        event.interactionData = this.interactionData;
-        this.layer.tools[game.activeTool]?.onMouseOut(event);
     }
 }

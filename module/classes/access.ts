@@ -98,10 +98,7 @@ export class MapAccess {
 
     /** Whether this user has the map's tools now: a Gamemaster, or a picked player while a Gamemaster is online. */
     static toolsAvailable(): boolean {
-        const user = game.user;
-        if (!user) return false;
-        if (user.isGM) return true;
-        return MapAccess.canEdit(user) && !!game.users?.activeGM;
+        return MapAccess.canEdit(game.user) && (game.user.isGM || !!game.users?.activeGM);
     }
 
     /**
