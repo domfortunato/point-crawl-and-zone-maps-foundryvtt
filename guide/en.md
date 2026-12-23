@@ -96,6 +96,15 @@ straight line's, so a curve between two symbols follows them when they move, and
 labels snap onto the curve itself. Every line style can be drawn curved, including the **dotted**
 style.
 
+## Arrowheads
+
+Right-click a line, with any tool, and the **Arrowheads** row under the menu puts an arrowhead at
+its start, at its end, at both ends or at neither. The arrowhead is drawn in the line's colour,
+pointing out along the line, and grows with the line's thickness; a barrier loses its end tick where
+it has one. Where the end is attached to a symbol, the tip stops at the symbol's edge. Several lines
+selected together change as one edit for undo. The two elevation waypoints are arrowheads too, one
+pointing each way along their line (see [Flipping waypoints](#flipping-waypoints)).
+
 ## Grid mode
 
 On a scene with a square or hex grid, zones and lines can be drawn on the grid itself. On a

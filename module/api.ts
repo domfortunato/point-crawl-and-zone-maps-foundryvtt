@@ -4,6 +4,7 @@ import { generateId } from "./helpers/generate-id.js";
 import { MapLayer } from "./map-layer.js";
 import { findRoute } from "./classes/routes.js";
 import { Area } from "./objects/area.js";
+import { Line } from "./objects/line.js";
 import { Zone } from "./objects/zone.js";
 import { cellAt, normalizeCells, snapshotOf } from "./helpers/grid-cells.js";
 import { ZONE_TYPES, checkObject, validId } from "./map-data.js";
@@ -228,9 +229,10 @@ export class MapApi {
     /**
      * A line from one point to another, each a position or an object's id to link to. With `via`
      * (positions between), or `smooth`, it is a smooth curve through them all; with `via` and
-     * `smooth: false`, straight from corner to corner.
+     * `smooth: false`, straight from corner to corner. `arrows`: an arrowhead at its "start", its
+     * "end" or "both"; none when left out.
      */
-    line({ from, to, via, style, smooth, size, color, opacity, revealed, id }: { from: PointOrId, to: PointOrId, via?: Vec2[], style?: string, smooth?: boolean, size?: number, color?: string, opacity?: number } & Common): ObjectData {
+    line({ from, to, via, style, smooth, size, arrows, color, opacity, revealed, id }: { from: PointOrId, to: PointOrId, via?: Vec2[], style?: string, smooth?: boolean, size?: number, arrows?: string, color?: string, opacity?: number } & Common): ObjectData {
         const points = [this._point(from), ...(via ?? []).map(pt => this._point(pt)), this._point(to)];
         return {
             ...this._common("line", revealed, id),
@@ -238,6 +240,7 @@ export class MapApi {
             style: style ?? Object.keys(CONFIG.pczm.lineStyles)[0],
             smooth: smooth === false ? null : (points.length > 2 || smooth ? true : null),
             size: size ?? null,
+            arrows: Line.arrowsOf(arrows),
             color: color ?? null,
             opacity: ObjectType.opacityOf(opacity)
         } as ObjectData;

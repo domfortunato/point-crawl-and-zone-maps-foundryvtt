@@ -41,6 +41,7 @@
                 "title": "Draw lines",
                 "draw": { "what": "Draw", "how": "<span class=\"reference\">Click + Drag</span>" },
                 "attach": { "what": "Attach", "how": "Start or end on a symbol or a line, and the line follows it" },
+                "arrows": { "what": "Arrowheads", "how": "Right-click the line: the Arrowheads row" },
                 "more": { "what": "Curves and grid lines", "how": "Freehand and Grid, in the bar at the top" }
             },
             "drawSymbol": {
@@ -258,6 +259,13 @@
                 "symbol": "Symbol",
                 "waypoint": "Waypoint",
                 "area": "Pattern"
+            },
+            "arrows": {
+                "label": "Arrowheads",
+                "none": "No arrowheads",
+                "start": "Arrowhead at the start",
+                "end": "Arrowhead at the end",
+                "both": "Arrowheads at both ends"
             },
             "unlinkDocument": "Unlink document",
             "zoneName": "Zone name",

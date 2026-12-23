@@ -4,7 +4,7 @@ import { Line } from "../line.js";
 /** Round dots along the line, as Foundry's own dotted stroke draws them. */
 export class DotLine extends Line {
     makeGraphics(): any {
-        const path = this.centerline;
+        const path = this.drawPath;
         const length = pathLength(path);
         const gap = 13 * this.size;
         const count = Math.max(Math.round(length / gap), 1);

@@ -5,6 +5,12 @@ below and publishes it as the release's notes, so write it before releasing.
 
 ## Unreleased
 
+- **Arrowheads on lines.** Right-click a line, or several, and the new Arrowheads row puts one at
+  the start, the end, both ends or neither, as one edit. It is drawn in the line's colour and grows
+  with its thickness; at an end attached to a symbol the tip stops at the symbol's edge, and a barrier
+  loses its tick there. The API builds a line with `arrows: "start" | "end" | "both"`.
+- **Elevation changes are arrowheads.** The two elevation waypoints are drawn as a filled arrowhead
+  pointing along the line, in place of the wedge. Their keys, labels and D to flip them are as they were.
 - **Needs Foundry 14.368 or later**, the oldest build it is tested on. Earlier 14 builds no longer
   offer to install it.
 

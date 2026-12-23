@@ -148,6 +148,23 @@ export class Symbol extends ObjectType {
         }
     }
 
+    /**
+     * How far from its middle a ray in the direction `dir` (a unit vector) leaves its art's box, as
+     * drawn: where an arrowhead's tip on a line linked to it stops. The box is the art's size at the
+     * symbol's scale, turned as the symbol is (a waypoint lies along its line).
+     */
+    edgeDistance(dir: Vec2): number {
+        const textures = this.textureCollection;
+        const icon = textures[this.symbol]?.icon ?? Object.values(textures)[0]?.icon;
+        if (!icon?.baseTexture?.valid) return 0;
+        const hw = icon.width * this.scale / 2;
+        const hh = icon.height * this.scale / 2;
+        const a = -this.orientation;
+        const dx = Math.abs(dir[0] * Math.cos(a) - dir[1] * Math.sin(a));
+        const dy = Math.abs(dir[0] * Math.sin(a) + dir[1] * Math.cos(a));
+        return Math.min(dx > 1e-6 ? hw / dx : Infinity, dy > 1e-6 ? hh / dy : Infinity);
+    }
+
     getSnapPoints(pt: Vec2, types: SnapType[]) {
         const result: SnapPoint[] = [];
         const config = CONFIG.pczm.snap;

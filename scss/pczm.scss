@@ -210,6 +210,36 @@
         }
     }
 
+    // A line's arrowheads: none, at the start, at the end, both.
+    .pczm-menu-arrows {
+        display: flex;
+        justify-content: center;
+        gap: 3px;
+        width: max-content;
+        margin-top: 2px;
+        padding: 4px;
+        background: rgba(0, 0, 0, .8);
+        border-radius: 12px;
+
+        a {
+            flex: 0 0 34px;
+            height: 34px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid black;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, .6);
+            color: black;
+            font-size: 15px;
+
+            &.active {
+                border: 2px solid var(--color-warm-2);
+                box-shadow: 0 0 4px var(--color-warm-3);
+            }
+        }
+    }
+
     // A zone's name, its tags (each with a × to remove it) and a field that adds one.
     .pczm-menu-zone {
         display: flex;

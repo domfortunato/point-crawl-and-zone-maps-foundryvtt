@@ -1,7 +1,11 @@
 import { ObjectData, ObjectDrawLayers, ObjectIdMapping, ObjectType, PointMover } from "../classes/object.js";
 import { ConstrainedPoint, ConstrainedPointData } from "../classes/constrained-point.js";
 import { Vec2, SnapPoint, SnapType, AdjustmentPoint, PointType } from "../dto.js";
-import { add2, catmullRom, distanceToLine, dotProduct, length2, lengthAndUnitVector, lineIntersectsBox, mult2, nearestOnPath, pathLength, pointAlongPath, sub2 } from "../helpers/utils.js";
+import { add2, catmullRom, distanceToLine, dotProduct, length2, lengthAndUnitVector, lineIntersectsBox, mult2, nearestOnPath, normal, pathLength, pointAlongPath, sub2, trimPath } from "../helpers/utils.js";
+import { Symbol } from "./symbol.js";
+
+/** Where a line has arrowheads: at its start, its end or both; null for none. */
+export type LineArrows = "start" | "end" | "both" | null;
 
 export interface LineData extends ObjectData {
     points: ConstrainedPointData[];
@@ -10,6 +14,8 @@ export interface LineData extends ObjectData {
     smooth?: boolean | null;
     /** 1 to 4, multiplying the style's widths, dashes, waves and dots; null at 1. */
     size?: number | null;
+    /** Arrowheads at its ends (the right-click menu's Arrowheads row); null or absent: none. */
+    arrows?: LineArrows;
 }
 
 export class Line extends ObjectType {
@@ -28,6 +34,8 @@ export class Line extends ObjectType {
     smooth = false;
     /** Thickness: every measure of the style's drawing is multiplied by it (the size slider, ] and [). */
     size = 1;
+    /** Arrowheads at its start, its end or both; null for none. */
+    arrows: LineArrows = null;
     _centerlineKey: string;
     _centerline: Vec2[];
 
@@ -50,6 +58,12 @@ export class Line extends ObjectType {
             !!data.smooth
         );
         this.size = this.clampSize(data.size);
+        this.arrows = Line.arrowsOf(data.arrows);
+    }
+
+    /** A saved arrows value, or null for none or one this build does not know. */
+    static arrowsOf(value: any): LineArrows {
+        return value === "start" || value === "end" || value === "both" ? value : null;
     }
 
     get sizeRange(): [number, number] {
@@ -114,6 +128,7 @@ export class Line extends ObjectType {
             style: this.style,
             smooth: this.smooth ? true : null,
             size: this.size === 1 ? null : this.size,
+            arrows: this.arrows,
             // Last: an object saved before opacity is stored with it added at its end, and a save's
             // check compares the stored object with this one.
             opacity: this.opacity
@@ -125,24 +140,89 @@ export class Line extends ObjectType {
         return 0.4;
     }
 
-    /** This line's graphics, built from scratch (each style draws its own). */
+    /** This line's graphics, built from scratch (each style draws its own, along drawPath). */
     makeGraphics(): any {
         return new PIXI.Graphics();
     }
 
+    /** The ends that have an arrowhead: 0 the start, 1 the end. */
+    get arrowEnds(): (0 | 1)[] {
+        return this.arrows === "both" ? [0, 1] : this.arrows === "start" ? [0] : this.arrows === "end" ? [1] : [];
+    }
+
+    /**
+     * The stroke width an arrowhead is sized for: the style's, at most 6 px, times the line's size. A
+     * barrier is 12 px wide, and an arrowhead five times that would be a shape of its own.
+     */
+    get arrowWidth(): number {
+        return Math.min(CONFIG.pczm.lineStyles[this.style]?.width ?? 4, 6) * this.size;
+    }
+
+    /** An arrowhead's length, and the width of its base: a filled triangle five stroke widths long. */
+    get arrowLength(): number {
+        return 5 * this.arrowWidth;
+    }
+
+    /** The unit vector pointing out of the line at an end, along its direction there. */
+    _outward(end: 0 | 1): Vec2 {
+        const dir = pointAlongPath(this.centerline, end).dir;
+        return end === 0 ? mult2(dir, -1) : dir;
+    }
+
+    /**
+     * How far back from its point an arrowhead's tip at an end stops: at the edge of a symbol the end
+     * is linked to, so the tip is not cut away under it (lines are cut where a symbol's footprint is);
+     * 0 anywhere else.
+     */
+    _tipPullback(end: 0 | 1): number {
+        const cp = end === 0 ? this.points[0] : this.points.at(-1);
+        const src = cp?.sourceObject;
+        if (!(src instanceof Symbol)) return 0;
+        return src.edgeDistance(mult2(this._outward(end), -1));
+    }
+
+    /**
+     * The centreline as the styles stroke it: cut short at an arrowed end, so the stroke ends inside
+     * the arrowhead and pokes out of neither its tip nor its sides.
+     */
+    get drawPath(): Vec2[] {
+        const path = this.centerline;
+        const ends = this.arrowEnds;
+        if (!ends.length || path.length < 2) return path;
+        const w = this.arrowWidth;
+        const cut = (end: 0 | 1) => ends.includes(end) ? this._tipPullback(end) + 2 * w : 0;
+        return trimPath(path, cut(0), cut(1));
+    }
+
+    /** A style's graphics with the arrowheads on: a filled triangle at each arrowed end, pointing out. */
+    _withArrowheads(gfx: any): any {
+        const path = this.centerline;
+        if (path.length < 2) return gfx;
+        const len = this.arrowLength;
+        for (const end of this.arrowEnds) {
+            const out = this._outward(end);
+            const tip = sub2(end === 0 ? path[0] : path.at(-1), mult2(out, this._tipPullback(end)));
+            const base = sub2(tip, mult2(out, len));
+            const half = mult2(normal(out), len / 2);
+            gfx.lineStyle(0).beginFill(this._currentColorHex).drawPolygon([...tip, ...add2(base, half), ...sub2(base, half)]).endFill();
+        }
+        return gfx;
+    }
+
     /** What the line's graphics depend on: a change of any of it rebuilds them. */
     get _drawKey(): string {
-        return JSON.stringify([this.style, this._currentColorHex, this.smooth, this.size, this.points.map(pt => pt.point)]);
+        const pullbacks = this.arrowEnds.map(end => this._tipPullback(end));
+        return JSON.stringify([this.style, this._currentColorHex, this.smooth, this.size, this.arrows, pullbacks, this.points.map(pt => pt.point)]);
     }
 
     draw(layers: ObjectDrawLayers) {
         if (!this.isVisible || !this.points) return;
-        this._place(layers, canvas.pczm.cachedDisplay(this.id, this._drawKey, () => this.makeGraphics()));
+        this._place(layers, canvas.pczm.cachedDisplay(this.id, this._drawKey, () => this._withArrowheads(this.makeGraphics())));
     }
 
     /** Draw a line that is not on the map (the line tool's preview), outside the layer's cache. */
     drawPreview(layers: ObjectDrawLayers) {
-        if (this.points) this._place(layers, this.makeGraphics());
+        if (this.points) this._place(layers, this._withArrowheads(this.makeGraphics()));
     }
 
     _place(layers: ObjectDrawLayers, gfx: any) {

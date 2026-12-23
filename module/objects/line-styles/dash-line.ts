@@ -29,7 +29,7 @@ export class DashLine extends Line {
             }
         }
 
-        const path = this.centerline;
+        const path = this.drawPath;
         for (let i = 0; i < path.length - 1; i++) {
             const pt1 = path[i];
             const pt2 = path[i+1];

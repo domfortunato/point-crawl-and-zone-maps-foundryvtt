@@ -20,23 +20,24 @@ export class WaveLine extends Line {
         // A path, curve or corners, waves on along it with no break at a corner.
         if (this.isPath) return this._curvedPath();
         const gfx = new PIXI.Graphics();
-        for (let i = 0; i < this.points.length - 1; i++) {
-            const pt1 = this.points[i].point;
-            const pt2 = this.points[i+1].point;
+        const pts = this.drawPath;
+        for (let i = 0; i < pts.length - 1; i++) {
+            const pt1 = pts[i];
+            const pt2 = pts[i+1];
             const d = sub2(pt2, pt1);
             const [l, u] = lengthAndUnitVector(d);
             let n = normal(u);
 
             const step = 32.0 * this.size;
             const intermediateCount = Math.max(Math.floor((l - step / 2) / step), 0);
-            const pts = [
+            const stops = [
                 ...[...Array(intermediateCount).keys()].map(j => add2(pt1, mult2(u, step * (j+1)))),
                 pt2
             ];
 
             gfx.moveTo(...pt1);
             let prevPt = pt1;
-            for (const nextPt of pts) {
+            for (const nextPt of stops) {
                 waveTo(gfx, prevPt, nextPt, u, n, this.size);
 
                 prevPt = nextPt;
@@ -51,7 +52,7 @@ export class WaveLine extends Line {
      * of its length, as a straight line has, each bent to the path's direction between them.
      */
     _curvedPath(): Vec2[] {
-        const base = this.centerline;
+        const base = this.drawPath;
         const l = pathLength(base);
         const step = 32.0 * this.size;
         const count = Math.max(Math.floor((l - step / 2) / step), 0);

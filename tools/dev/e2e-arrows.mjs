@@ -146,6 +146,7 @@ try {
   // Where the stroke ends: inside the triangle, so it pokes out of neither tip.
   const strokeEnds = await gm.evaluate((id) => {
     const g = canvas.pczm.displayCache.get(id)?.sprite
+    if (!g) return null
     const strokes = g.geometry.graphicsData.filter(d => d.lineStyle?.visible && d.lineStyle.width > 0)
     const xs = strokes.flatMap(d => { const pts = d.shape?.points ?? []; return pts.filter((_, i) => i % 2 === 0) })
     return xs.length ? { min: Math.min(...xs), max: Math.max(...xs) } : null

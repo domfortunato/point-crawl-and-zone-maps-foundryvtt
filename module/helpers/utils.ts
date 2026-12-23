@@ -192,6 +192,29 @@ export function pointAlongPath(path: Vec2[], t: number): { pt: Vec2, dir: Vec2 }
     return { pt: path[0], dir: [1, 0] };
 }
 
+/**
+ * A polyline cut short by a distance at its start and another at its end. Cuts that would take all of
+ * it are scaled down to leave a tenth of its length.
+ */
+export function trimPath(path: Vec2[], startBy: number, endBy: number): Vec2[] {
+    const total = pathLength(path);
+    if (!total || (startBy <= 0 && endBy <= 0)) return path;
+    const room = total * 0.9;
+    if (startBy + endBy > room) {
+        const f = room / (startBy + endBy);
+        startBy *= f;
+        endBy *= f;
+    }
+    const out: Vec2[] = [pointAlongPath(path, startBy / total).pt];
+    let run = 0;
+    for (let i = 0; i < path.length - 1; i++) {
+        run += length2(sub2(path[i + 1], path[i]));
+        if (run > startBy + 1e-6 && run < total - endBy - 1e-6) out.push(path[i + 1]);
+    }
+    out.push(pointAlongPath(path, 1 - endBy / total).pt);
+    return out;
+}
+
 /** The nearest point on a polyline, its distance, and where it is as a fraction of the length. */
 export function nearestOnPath(path: Vec2[], pt: Vec2): { pt: Vec2, dist: number, t: number } {
     const total = pathLength(path) || 1;

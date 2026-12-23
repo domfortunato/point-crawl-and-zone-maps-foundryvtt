@@ -45,6 +45,13 @@ export interface ColorOption {
     pick: (key: string) => void
 }
 
+/** A row of arrowheads under the menu, for lines: pick(key) gives the selection that ("none", "start", "end", "both"). */
+export interface ArrowOption {
+    label: string,
+    options: { key: string, label: string, icon: string, active: boolean }[],
+    pick: (key: string) => void
+}
+
 /** A dropdown of fonts under the menu: pick(font) gives the selection one ("": the map's); the menu stays open. */
 export interface FontOption {
     /** Whether the selection has several fonts: the dropdown says so until one is picked. */
@@ -80,6 +87,7 @@ export class ContextMenu extends api.HandlebarsApplicationMixin(
 			selectOption: ContextMenu.selectOption,
 			selectLook: ContextMenu.selectLook,
 			selectColor: ContextMenu.selectColor,
+			selectArrows: ContextMenu.selectArrows,
 			removeTag: ContextMenu.removeTag
 		}
 	};
@@ -102,10 +110,12 @@ export class ContextMenu extends api.HandlebarsApplicationMixin(
 
     fontOption?: FontOption;
 
+    arrowOption?: ArrowOption;
+
     /** The field to put the cursor back in after the menu shows a change. */
     _refocus?: string;
 
-    constructor(menuOptions: Record<string, MenuOption>, sliders: SliderOption[] = [], lookOption?: LookOption, colorOption?: ColorOption, zoneOption?: ZoneOption, fontOption?: FontOption, options = {}) {
+    constructor(menuOptions: Record<string, MenuOption>, sliders: SliderOption[] = [], lookOption?: LookOption, colorOption?: ColorOption, zoneOption?: ZoneOption, fontOption?: FontOption, arrowOption?: ArrowOption, options = {}) {
         super(options);
 
         this.menuOptions = menuOptions;
@@ -114,6 +124,7 @@ export class ContextMenu extends api.HandlebarsApplicationMixin(
         this.colorOption = colorOption;
         this.zoneOption = zoneOption;
         this.fontOption = fontOption;
+        this.arrowOption = arrowOption;
     }
 
     _prepareContext(options) {
@@ -124,8 +135,9 @@ export class ContextMenu extends api.HandlebarsApplicationMixin(
         const look = this.lookOption;
         const colors = this.colorOption;
         const font = this.fontOption;
+        const arrows = this.arrowOption;
         const zone = this.zoneOption ? { name: this.zoneOption.name, tags: [...this.zoneOption.tags] } : null;
-        return { menuOptions: this.menuOptions, extras, sliders: this.sliders, look, colors, font, zone, below: !!(this.sliders.length || look || colors || font || zone) };
+        return { menuOptions: this.menuOptions, extras, sliders: this.sliders, look, colors, font, arrows, zone, below: !!(this.sliders.length || look || colors || font || arrows || zone) };
     }
 
     _onRender(context, options) {
@@ -267,6 +279,11 @@ export class ContextMenu extends api.HandlebarsApplicationMixin(
     static selectColor(event, target) {
         this.close({ animate: false });
         this.colorOption?.pick(target.dataset.color);
+    }
+
+    static selectArrows(event, target) {
+        this.close({ animate: false });
+        this.arrowOption?.pick(target.dataset.arrows);
     }
 
     static removeTag(event, target) {

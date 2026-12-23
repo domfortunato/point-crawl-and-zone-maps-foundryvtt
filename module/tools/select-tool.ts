@@ -1,5 +1,6 @@
 import { DocumentLinks } from "../classes/links.js";
 import { lookOption } from "../classes/looks.js";
+import { arrowsOption } from "../classes/arrows.js";
 import { colorOption } from "../classes/colors.js";
 import { fontOption } from "../classes/fonts.js";
 import { keyOf, tip, withKey } from "../classes/tips.js";
@@ -281,7 +282,7 @@ export class SelectTool extends Tool {
                 } : {})
             };
             for (const option of Object.values(options)) option.handler = this._thenRefresh(option.handler);
-            const menu = new ContextMenu(options, this._sliders(), lookOption(this.layer, this.layer.selection), colorOption(this.layer, this.layer.selection), this._zoneOption(single), fontOption(this.layer, this.layer.selection));
+            const menu = new ContextMenu(options, this._sliders(), lookOption(this.layer, this.layer.selection), colorOption(this.layer, this.layer.selection), this._zoneOption(single), fontOption(this.layer, this.layer.selection), arrowsOption(this.layer, this.layer.selection));
             menu.render({ force: true, position: { left: screenCoords.x, top: screenCoords.y } });
             this.menu = menu;
             this.menuAt = { x: screenCoords.x, y: screenCoords.y };
