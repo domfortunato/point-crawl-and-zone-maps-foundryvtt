@@ -15,11 +15,6 @@ You can hide places until the players find them, and let players draw on the map
 fantasy, sci-fi and terminal themes, a mode for square and hex grids, links to journal pages, export
 to PNG, WebP or PDF, and an API for macros.
 
-If you play Grimwild, turn on Grimwild mode in the settings. Every player then sees the book's map
-key in a small window, worded for a region map or a site map, whichever the scene is set to. The
-line tool offers the book's rough, minor and major paths, and a town is drawn as in the book: a
-wall, roads, and its quarters as zones.
-
 ## Install
 
 In Foundry, open **Install Module** and paste this in as the manifest URL:
@@ -37,6 +32,15 @@ keys are in **Configure Controls**.
 If something breaks, or you want something added,
 [open an issue](https://github.com/domfortunato/point-crawl-and-zone-maps-foundryvtt/issues). See
 also the [changelog](CHANGELOG.md) and the [roadmap](ROADMAP.md).
+
+## Grimwild mode
+
+If you play Grimwild, turn on **Grimwild mode** in Configure Settings. Every player then sees the
+book's map key in a small window, which they can move but not close. You open and close your own
+with the **Key** button in the tools. The key is worded for a region map or a site map, which you
+pick for each scene in its settings. The line tool offers the book's rough, minor and major paths,
+and a town is drawn as in the book: a wall, roads, and its quarters as zones. The guide has the
+recipe.
 
 ## Credits
 
