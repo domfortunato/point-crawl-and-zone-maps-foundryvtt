@@ -132,7 +132,11 @@ export class SelectTool extends Tool {
         this.closeMenu();
         const screenCoords = this.layer.worldTransform.apply({ x, y });
         const content = new MenuContent(this);
-        const menu = new ContextMenu(content.buttons(), content.sliders(), lookOption(this.layer, this.layer.selection), colorOption(this.layer, this.layer.selection), content.zoneOption(), fontOption(this.layer, this.layer.selection), arrowsOption(this.layer, this.layer.selection));
+        const sel = this.layer.selection;
+        const menu = new ContextMenu(content.buttons(), {
+            sliders: content.sliders(), look: lookOption(this.layer, sel), colors: colorOption(this.layer, sel),
+            zone: content.zoneOption(), font: fontOption(this.layer, sel), arrows: arrowsOption(this.layer, sel)
+        });
         menu.render({ force: true, position: { left: screenCoords.x, top: screenCoords.y } });
         this.menu = menu;
         this.menuAt = { x: screenCoords.x, y: screenCoords.y };

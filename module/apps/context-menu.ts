@@ -4,12 +4,15 @@ import { templatePath } from "../constants.js";
 
 const { api } = foundry.applications;
 
-/** A row of looks under the menu (a line's styles, a symbol's kinds...): pick(key) gives the selection one. */
-export interface LookOption {
+/** A row of choices under the menu: pick(key) gives the selection one. */
+export interface ChoiceRow<T> {
     label: string,
-    options: { key: string, label: string, image?: string, lineWidth: number, area: boolean, wide: boolean, active: boolean }[],
+    options: T[],
     pick: (key: string) => void
 }
+
+/** A row of looks (a line's styles, a symbol's kinds...). */
+export type LookOption = ChoiceRow<{ key: string, label: string, image?: string, lineWidth: number, area: boolean, wide: boolean, active: boolean }>;
 
 export interface MenuOption {
     icon: string,
@@ -36,19 +39,11 @@ export interface SliderOption {
     commit: () => void
 }
 
-/** A row of colors under the menu: pick(key) gives the selection one ("default": the scene's; "custom": ask). */
-export interface ColorOption {
-    label: string,
-    options: { key: string, color: string, label: string, icon: string, active: boolean }[],
-    pick: (key: string) => void
-}
+/** A row of colors ("default": the scene's; "custom": ask). */
+export type ColorOption = ChoiceRow<{ key: string, color: string, label: string, icon: string, active: boolean }>;
 
-/** A row of arrowheads under the menu, for lines: pick(key) gives the selection that ("none", "start", "end", "both"). */
-export interface ArrowOption {
-    label: string,
-    options: { key: string, label: string, icon: string, active: boolean }[],
-    pick: (key: string) => void
-}
+/** A row of arrowheads, for lines ("none", "start", "end", "both"). */
+export type ArrowOption = ChoiceRow<{ key: string, label: string, icon: string, active: boolean }>;
 
 /** A dropdown of fonts under the menu: pick(font) gives the selection one ("": the map's); the menu stays open. */
 export interface FontOption {
@@ -72,6 +67,24 @@ export interface ZoneOption {
     removeTag: (tag: string) => void
 }
 
+/** What the menu shows under its buttons, each one when the selection has it. */
+export interface MenuRows {
+    sliders?: SliderOption[],
+    look?: LookOption,
+    colors?: ColorOption,
+    zone?: ZoneOption,
+    font?: FontOption,
+    arrows?: ArrowOption
+}
+
+/** A click on one of a row's choices (data-<data> names it): the menu closes, and the row gives the selection that one. */
+function picks(row: "look" | "colors" | "arrows", data: string) {
+    return function (this: ContextMenu, event: any, target: any) {
+        this.close({ animate: false });
+        this.rows[row]?.pick(target.dataset[data]);
+    };
+}
+
 export class ContextMenu extends api.HandlebarsApplicationMixin(
 	api.ApplicationV2
 ) {
@@ -83,9 +96,9 @@ export class ContextMenu extends api.HandlebarsApplicationMixin(
         },
 		actions: {
 			selectOption: ContextMenu.selectOption,
-			selectLook: ContextMenu.selectLook,
-			selectColor: ContextMenu.selectColor,
-			selectArrows: ContextMenu.selectArrows,
+			selectLook: picks("look", "look"),
+			selectColor: picks("colors", "color"),
+			selectArrows: picks("arrows", "arrows"),
 			removeTag: ContextMenu.removeTag
 		}
 	};
@@ -98,17 +111,7 @@ export class ContextMenu extends api.HandlebarsApplicationMixin(
 
     menuOptions: Record<string, MenuOption>;
 
-    sliders: SliderOption[];
-
-    lookOption?: LookOption;
-
-    colorOption?: ColorOption;
-
-    zoneOption?: ZoneOption;
-
-    fontOption?: FontOption;
-
-    arrowOption?: ArrowOption;
+    rows: MenuRows;
 
     /** The field to put the cursor back in after the menu shows a change. */
     _refocus?: string;
@@ -118,16 +121,14 @@ export class ContextMenu extends api.HandlebarsApplicationMixin(
     /** How far, in screen pixels, the pointer may stray from every part of the menu before it closes. */
     static REACH = 24;
 
-    constructor(menuOptions: Record<string, MenuOption>, sliders: SliderOption[] = [], lookOption?: LookOption, colorOption?: ColorOption, zoneOption?: ZoneOption, fontOption?: FontOption, arrowOption?: ArrowOption, options = {}) {
+    constructor(menuOptions: Record<string, MenuOption>, rows: MenuRows = {}, options = {}) {
         super(options);
-
         this.menuOptions = menuOptions;
-        this.sliders = sliders;
-        this.lookOption = lookOption;
-        this.colorOption = colorOption;
-        this.zoneOption = zoneOption;
-        this.fontOption = fontOption;
-        this.arrowOption = arrowOption;
+        this.rows = rows;
+    }
+
+    get sliders(): SliderOption[] {
+        return this.rows.sliders ?? [];
     }
 
     _prepareContext(options) {
@@ -135,11 +136,8 @@ export class ContextMenu extends api.HandlebarsApplicationMixin(
         const extras = Object.entries(this.menuOptions)
             .filter(([key]) => key !== 'left' && key !== 'right')
             .map(([key, option]) => ({ key, ...option }));
-        const look = this.lookOption;
-        const colors = this.colorOption;
-        const font = this.fontOption;
-        const arrows = this.arrowOption;
-        const zone = this.zoneOption ? { name: this.zoneOption.name, tags: [...this.zoneOption.tags] } : null;
+        const { look, colors, font, arrows } = this.rows;
+        const zone = this.rows.zone ? { name: this.rows.zone.name, tags: [...this.rows.zone.tags] } : null;
         return { menuOptions: this.menuOptions, extras, sliders: this.sliders, look, colors, font, arrows, zone, below: !!(this.sliders.length || look || colors || font || arrows || zone) };
     }
 
@@ -171,7 +169,7 @@ export class ContextMenu extends api.HandlebarsApplicationMixin(
         let byKey = false;
         fonts?.addEventListener("pointerdown", () => { byKey = false; });
         fonts?.addEventListener("change", () => {
-            this.fontOption?.pick(fonts.value);
+            this.rows.font?.pick(fonts.value);
             // Picked with the pointer: its leaving the menu closes it again. With the arrow keys the list keeps
             // the focus: the next arrow went to the map, and moved the label.
             if (!byKey) fonts.blur();
@@ -180,32 +178,24 @@ export class ContextMenu extends api.HandlebarsApplicationMixin(
             byKey = true;
             escapes(e);
         });
-        const zone = this.zoneOption;
+        // A field's Enter (and its Escape, which closes the menu).
+        const onEnter = (field: any, act: () => void) => field.addEventListener("keydown", (e: any) => {
+            if (escapes(e) || e.key !== "Enter") return;
+            e.preventDefault();
+            act();
+        });
+        const zone = this.rows.zone;
         const nameField = this.element.querySelector('input[name="zoneName"]');
         const tagField = this.element.querySelector('input[name="zoneTag"]');
         if (zone && nameField) {
-            const rename = (refocus: boolean) => {
-                if (nameField.value.trim() === zone.name) return;
-                zone.rename(nameField.value);
-                // From Enter, the menu is drawn again with the cursor back in the field. From a change
-                // event the cursor has moved on, to the tag field or to a slider: the field shows the
-                // name already, and drawing the menu again pulled the cursor back and replaced the
-                // slider under the pointer.
-                if (refocus) this._show("zoneName");
-            };
-            nameField.addEventListener("keydown", (e) => {
-                if (escapes(e)) return;
-                if (e.key !== "Enter") return;
-                e.preventDefault();
-                rename(true);
-            });
-            nameField.addEventListener("change", () => rename(false));
+            // From Enter, the menu is drawn again with the cursor back in the field. From a change event the
+            // cursor has moved on, to the tag field or to a slider: the field shows the name already, and
+            // drawing the menu again pulled the cursor back and replaced the slider under the pointer.
+            onEnter(nameField, () => { if (this._saveName(nameField)) this._show("zoneName"); });
+            nameField.addEventListener("change", () => this._saveName(nameField));
         }
         if (zone && tagField) {
-            tagField.addEventListener("keydown", (e) => {
-                if (escapes(e)) return;
-                if (e.key !== "Enter") return;
-                e.preventDefault();
+            onEnter(tagField, () => {
                 if (!tagField.value.trim()) return;
                 if (zone.addTag(tagField.value)) {
                     this._show("zoneTag");
@@ -250,8 +240,15 @@ export class ContextMenu extends api.HandlebarsApplicationMixin(
      */
     async _preClose(options) {
         await super._preClose?.(options);
-        const field = this.element?.querySelector('input[name="zoneName"]');
-        if (this.zoneOption && field && field.value.trim() !== this.zoneOption.name) this.zoneOption.rename(field.value);
+        this._saveName(this.element?.querySelector('input[name="zoneName"]'));
+    }
+
+    /** The zone's name field saved, when it holds a name other than the zone's; whether it was. */
+    _saveName(field: any): boolean {
+        const zone = this.rows.zone;
+        if (!zone || !field || field.value.trim() === zone.name) return false;
+        zone.rename(field.value);
+        return true;
     }
 
     /** A slide the pointer carried off the menu closes it before any change event: record it now. */
@@ -309,23 +306,8 @@ export class ContextMenu extends api.HandlebarsApplicationMixin(
         this.menuOptions[target.dataset.option]?.handler();
     }
 
-    static selectLook(event, target) {
-        this.close({ animate: false });
-        this.lookOption?.pick(target.dataset.look);
-    }
-
-    static selectColor(event, target) {
-        this.close({ animate: false });
-        this.colorOption?.pick(target.dataset.color);
-    }
-
-    static selectArrows(event, target) {
-        this.close({ animate: false });
-        this.arrowOption?.pick(target.dataset.arrows);
-    }
-
     static removeTag(event, target) {
-        this.zoneOption?.removeTag(target.dataset.tag);
+        this.rows.zone?.removeTag(target.dataset.tag);
         this._show();
     }
 
