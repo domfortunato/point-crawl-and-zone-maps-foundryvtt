@@ -2,6 +2,7 @@ import type { MapLayer } from "../map-layer.js";
 import { Vec2 } from "../dto.js";
 import { generateId } from "../helpers/generate-id.js";
 import { ObjectData, ObjectType } from "./object.js";
+import { buildObjects } from "../map-data.js";
 
 /**
  * Copy, cut, paste and duplicate (ROADMAP 7.7). What is copied is the selection's data: the links
@@ -16,7 +17,7 @@ export class MapClipboard {
     static copyOf(layer: MapLayer, selection: ObjectType[]): ObjectData[] {
         const ids = new Set(selection.map(o => o.id));
         // Copies, built from the map's data, so the map's own objects are not touched.
-        const built: ObjectType[] = (layer.constructor as typeof MapLayer).buildObjects(structuredClone(layer.serialized.objects));
+        const built: ObjectType[] = buildObjects(structuredClone(layer.serialized.objects));
         const outside = new Set(built.filter(o => !ids.has(o.id)));
         const kept = built.filter(o => ids.has(o.id));
         for (const o of kept) {

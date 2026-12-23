@@ -6,8 +6,7 @@ import { MAX_CELLS, normalizeCells, readSnapshot, snapshotOf } from "./helpers/g
 
 /*
  * The save format: a map as a Scene holds it, read, compared and turned into updates. Needs no
- * canvas. MapLayer keeps a static method for each of these (MapLayer.readFlag and the rest), which
- * the API, probes and other packages call.
+ * canvas. MapLayer keeps readFlag, buildObjects and colorOf as statics too, which probes call.
  */
 
 /** What the key names: a Region map (settlements, sites, dangers, a waypoint a day's ride) or a Site map. */

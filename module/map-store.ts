@@ -5,7 +5,7 @@ import { ScenePropertiesApp } from "./apps/scene-properties.js";
 import { LegendApp } from "./apps/legend.js";
 import { FLAG_MAP, FLAG_OBJECTS, MODULE_ID } from "./constants.js";
 import type { LayerData } from "./map-data.js";
-import { buildObjects, colorOf, flagUpdate, haloColorOf, isOperator, readFlag, settingsOf, strayDeletions } from "./map-data.js";
+import { DEFAULT_COLOR, buildObjects, colorOf, flagUpdate, haloColorOf, isOperator, readFlag, settingsOf, strayDeletions } from "./map-data.js";
 import { MapRelay, RelayFailed } from "./classes/relay.js";
 import { MapAccess } from "./classes/access.js";
 
@@ -423,7 +423,7 @@ export class MapStore {
             // without this the previous scene's color and scale showed here and were saved into
             // this scene on its first edit.
             layer.objects = [];
-            layer.color = L.defaultColor;
+            layer.color = DEFAULT_COLOR;
             layer.symbolScale = 1.0;
             layer.labelFont = L.defaultLabelFont;
             layer.halo = false;

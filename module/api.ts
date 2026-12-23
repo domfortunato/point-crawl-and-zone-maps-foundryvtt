@@ -1,13 +1,12 @@
 import { ObjectData, ObjectType } from "./classes/object.js";
 import { Vec2 } from "./dto.js";
 import { generateId } from "./helpers/generate-id.js";
-import { MapLayer } from "./map-layer.js";
 import { findRoute } from "./classes/routes.js";
 import { Area } from "./objects/area.js";
 import { Line } from "./objects/line.js";
 import { Zone } from "./objects/zone.js";
 import { cellAt, normalizeCells, snapshotOf } from "./helpers/grid-cells.js";
-import { ZONE_TYPES, checkObject, validId } from "./map-data.js";
+import { ZONE_TYPES, buildObjects, checkObject, flagUpdate, readFlag, settingsOf, validId } from "./map-data.js";
 
 /** Where an edit or a read applies: a Scene document or its id. The viewed Scene when left out. */
 interface SceneOption {
@@ -75,7 +74,7 @@ export class MapApi {
         const scene = this._scene(options);
         const objects: ObjectType[] = this._viewed(scene)
             ? canvas.pczm.objects
-            : MapLayer.buildObjects(this._current(scene).objects);
+            : buildObjects(this._current(scene).objects);
         const route = findRoute(objects, objects.find(o => o.id === from), objects.find(o => o.id === to));
         return route ? { waypoints: route.waypoints, lines: route.lines, length: route.length } : null;
     }
@@ -403,8 +402,8 @@ export class MapApi {
     /** A Scene's map as saved, or as the canvas holds it when viewed (with edits not yet saved). */
     _current(scene: any): { objects: ObjectData[], [key: string]: any } {
         if (this._viewed(scene)) return structuredClone(canvas.pczm.serialized);
-        const saved = MapLayer.readFlag(scene);
-        return structuredClone(saved ?? { objects: [], ...MapLayer.settingsOf({}) });
+        const saved = readFlag(scene);
+        return structuredClone(saved ?? { objects: [], ...settingsOf({}) });
     }
 
     /** Edits waiting on a Scene that is not viewed, by Scene id: the last of each Scene's chain. */
@@ -444,7 +443,7 @@ export class MapApi {
         const current = this._current(scene);
         let objects = current.objects;
         if (gone?.size) {
-            const built = MapLayer.buildObjects(objects);
+            const built = buildObjects(objects);
             const removed = new Set(built.filter(o => gone.has(o.id)));
             for (const o of built) if (!removed.has(o)) o.releaseConstraints(removed);
             objects = built.map(o => o.serialized);
@@ -453,7 +452,7 @@ export class MapApi {
         const next = change(objects);
         let built: ObjectType[];
         try {
-            built = MapLayer.buildObjects(next);
+            built = buildObjects(next);
         } catch (err) {
             throw new Error(`Point Crawl and Zone Maps: an object's data could not be read (${err?.message ?? err})`);
         }
@@ -478,11 +477,11 @@ export class MapApi {
             await canvas.pczm.applyEdit(data);
             return;
         }
-        const from = MapLayer.readFlag(scene);
+        const from = readFlag(scene);
         // Compared as this build writes objects: a map saved before 1.1.0 holds no opacity key, so every
         // object on it differed, and the first edit sent the whole map back.
-        const saved = from && { ...from, objects: MapLayer.buildObjects(from.objects ?? []).map(o => o.serialized) };
-        const update = MapLayer.flagUpdate(saved, data as any);
+        const saved = from && { ...from, objects: buildObjects(from.objects ?? []).map(o => o.serialized) };
+        const update = flagUpdate(saved, data as any);
         // Another package's preUpdateScene hook can refuse the update: core then resolves to nothing.
         if (update && !(await scene.update(update, { diff: false, render: false }))) {
             throw new Error(`Point Crawl and Zone Maps: the map of ${scene.name} was not saved: the update was refused`);

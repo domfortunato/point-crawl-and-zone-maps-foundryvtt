@@ -8,6 +8,7 @@ import { pczmConfig, registerFonts } from "./config.js";
 import { keybindingSpecs } from "./tools/registry.js";
 import { MapAccess } from "./classes/access.js";
 import { MapRelay, SAVE_QUERY } from "./classes/relay.js";
+import { onPreUpdateScene } from "./map-data.js";
 
 Hooks.on("init", () => {
     CONFIG.Canvas.layers.pczm = { group: "primary", layerClass: MapLayer };
@@ -76,7 +77,7 @@ Hooks.on("init", () => {
         default: { hidden: [], locked: [] },
         onChange: () => canvas.pczm?.groupsChanged()
     });
-    Hooks.on("preUpdateScene", MapLayer.onPreUpdateScene);
+    Hooks.on("preUpdateScene", onPreUpdateScene);
     // The players who may draw (classes/access.ts), and their saves through a Gamemaster's client (classes/relay.ts).
     MapAccess.register();
     CONFIG.queries[SAVE_QUERY] = (data: any, context: any) => MapRelay.handle(data, context);

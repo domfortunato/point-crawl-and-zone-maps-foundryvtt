@@ -23,8 +23,8 @@ import type { HistoryEntry } from "./map-store.js";
 import { GROUPS, groupOf, groups, groupsChanged, pickable, setGroup } from "./classes/groups.js";
 import { MapClipboard } from "./classes/clipboard.js";
 import { MODULE_ID } from "./constants.js";
-import type { LayerData, MapKind, MapSettings } from "./map-data.js";
-import { DEFAULT_COLOR, announceChanges, buildObjects, colorOf, compareSort, deletion, flagUpdate, haloColorOf, isLight, isObjectEntry, onPreUpdateScene, readFlag, settingsOf, strayDeletions } from "./map-data.js";
+import type { LayerData, MapKind } from "./map-data.js";
+import { DEFAULT_COLOR, announceChanges, buildObjects, colorOf, haloColorOf, isLight, readFlag } from "./map-data.js";
 import { readSnapshot, sameGrid, snapshotOf } from "./helpers/grid-cells.js";
 import { MapAccess } from "./classes/access.js";
 import { toolCard } from "./classes/tips.js";
@@ -74,7 +74,7 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
     revealNewObjects = true;
     adjustLinked = true;
 
-    color = MapLayer.defaultColor;
+    color = DEFAULT_COLOR;
     symbolScale = 1.0;
     labelFont = MapLayer.defaultLabelFont;
     halo = false;
@@ -83,28 +83,12 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
     /** What the key names: a Site map, or null for a Region map. */
     mapKind: MapKind | null = null;
 
-    static defaultColor = DEFAULT_COLOR;
     /** How far the halo reaches beyond a symbol's art and a label's glyphs, in Scene pixels. */
     static haloWidth = 4;
 
     /** colorOf in map-data.ts. */
     static colorOf(data: { color?: string, isLightMode?: boolean } | undefined): string {
         return colorOf(data);
-    }
-
-    /** isLight in map-data.ts. */
-    static isLight(color: string): boolean {
-        return isLight(color);
-    }
-
-    /** haloColorOf in map-data.ts. */
-    static haloColorOf(c: any): string | null {
-        return haloColorOf(c);
-    }
-
-    /** settingsOf in map-data.ts. */
-    static settingsOf(data: { color?: string, isLightMode?: boolean, symbolScale?: number, labelFont?: string, halo?: boolean | null, haloColor?: string | null, theme?: string | null, mapKind?: string | null } | undefined): MapSettings {
-        return settingsOf(data);
     }
 
     /**
@@ -142,10 +126,10 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
         // An edit still waiting to be recorded (a slide) is recorded first, apart from the theme.
         this.store.recordNow();
         this.theme = id;
-        if (MapLayer.haloColorOf(theme.color)) this.color = theme.color.toLowerCase();
+        if (haloColorOf(theme.color)) this.color = theme.color.toLowerCase();
         if (CONFIG.pczm.labelFonts.includes(theme.labelFont)) this.labelFont = theme.labelFont;
         this.halo = !!theme.halo;
-        this.haloColor = MapLayer.haloColorOf(theme.haloColor);
+        this.haloColor = haloColorOf(theme.haloColor);
         const backgrounds = new Set(Object.values(CONFIG.pczm.themes).map((t: any) => t.background).filter(b => b));
         const old = this.objects.filter(o => o instanceof MapImage && backgrounds.has(o.src));
         this.objects = this.objects.filter(o => !old.includes(o));
@@ -177,7 +161,7 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
     }
 
     get isLightMode(): boolean {
-        return MapLayer.isLight(this.color);
+        return isLight(this.color);
     }
 
     static get defaultLabelFont(): string {
@@ -271,7 +255,7 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
             if (relay) MapRelay.noteApplied(relay.session, relay.seq);
             const ownRelay = relay?.session === MapRelay.session;
             if (ownRelay) MapRelay.echo(relay.seq);
-            if (updates.flags?.[MODULE_ID]) MapLayer._announceChanges(obj, updates.flags[MODULE_ID], relay?.userId ?? userId, options);
+            if (updates.flags?.[MODULE_ID]) announceChanges(obj, updates.flags[MODULE_ID], relay?.userId ?? userId, options);
             const grid = updates.grid;
             if (grid && ("type" in grid || "size" in grid) && userId === game.user.id) MapLayer._noticeGridChange(obj);
             const own = ownRelay || (userId === game.user.id && options?.pczmGeneration !== undefined);
@@ -301,44 +285,14 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
     static _noticeGridChange(scene: any) {
         const grid = snapshotOf(scene?.grid);
         if (!grid) return;
-        const off = (MapLayer.readFlag(scene)?.objects ?? []).filter(o => (o as any).grid && !sameGrid(readSnapshot((o as any).grid), grid));
+        const off = (readFlag(scene)?.objects ?? []).filter(o => (o as any).grid && !sameGrid(readSnapshot((o as any).grid), grid));
         if (off.length === 1) ui.notifications.warn("pczm.grid.mismatchOne", { localize: true });
         else if (off.length) ui.notifications.warn("pczm.grid.mismatch", { localize: true, format: { count: String(off.length) } });
-    }
-
-    /** onPreUpdateScene in map-data.ts. */
-    static onPreUpdateScene(scene: any, changed: any, options: any) {
-        return onPreUpdateScene(scene, changed, options);
     }
 
     /** readFlag in map-data.ts. */
     static readFlag(scene: any): LayerData | undefined {
         return readFlag(scene);
-    }
-
-    /** isObjectEntry in map-data.ts. */
-    static isObjectEntry(key: string, o: any): boolean {
-        return isObjectEntry(key, o);
-    }
-
-    /** strayDeletions in map-data.ts. */
-    static strayDeletions(scene: any): Record<string, any> {
-        return strayDeletions(scene);
-    }
-
-    /** compareSort in map-data.ts. */
-    static compareSort(a: { sort?: number, id: string }, b: { sort?: number, id: string }): number {
-        return compareSort(a, b);
-    }
-
-    /** flagUpdate in map-data.ts. */
-    static flagUpdate(from: LayerData | undefined, to: LayerData): Record<string, any> | null {
-        return flagUpdate(from, to);
-    }
-
-    /** deletion in map-data.ts. */
-    static _deletion(parent: string, key: string): Record<string, any> {
-        return deletion(parent, key);
     }
 
     // Core's activate()/deactivate() call these only on a real change of state. The handlers are
@@ -581,11 +535,6 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
         this.visible = true;
         /** A Scene's map is on the canvas: (layer, scene). */
         Hooks.callAll("pczmReady", this, canvas.scene);
-    }
-
-    /** announceChanges in map-data.ts. */
-    static _announceChanges(scene: any, changes: any, userId: string, options?: any) {
-        return announceChanges(scene, changes, userId, options);
     }
 
     /**

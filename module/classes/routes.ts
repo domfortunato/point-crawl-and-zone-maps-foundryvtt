@@ -5,6 +5,7 @@ import { Line } from "../objects/line.js";
 import { Symbol } from "../objects/symbol.js";
 import { Waypoint } from "../objects/waypoint.js";
 import { ObjectType } from "./object.js";
+import { isLight } from "../map-data.js";
 
 /** A stretch of a route: along one line, from one fraction of its length to another. */
 export interface RouteSegment {
@@ -206,7 +207,7 @@ export class TravelRoutes {
             at = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
         }
 
-        const light = (this.layer.constructor as typeof MapLayer).isLight(foundry.utils.Color.from(color).css);
+        const light = isLight(foundry.utils.Color.from(color).css);
         const text = new PIXI.Text(this.countText(route), {
             fontFamily: [this.layer.labelFont ?? "Alegreya", "serif"],
             fontSize: 44,
