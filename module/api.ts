@@ -105,7 +105,7 @@ export class MapApi {
             let sort = topSort(objects);
             for (const d of list) {
                 if (!d || typeof d !== "object") throw new Error("Point Crawl and Zone Maps: add takes an object's data");
-                if (d.id != null && d.id !== "" && !MapApi.validId(d.id)) throw new Error(`Point Crawl and Zone Maps: an object's id is letters and digits, not only digits (got ${JSON.stringify(d.id)})`);
+                if (d.id != null && d.id !== "" && !validId(d.id)) throw new Error(`Point Crawl and Zone Maps: an object's id is letters and digits, not only digits (got ${JSON.stringify(d.id)})`);
                 if (!d.id || taken.has(d.id)) d.id = generateId();
                 taken.add(d.id);
                 d.sort = ++sort;
@@ -155,21 +155,20 @@ export class MapApi {
      * has as many as it keeps. Whether it was added.
      */
     async addTag(id: string, tag: string, options: SceneOption = {}): Promise<boolean> {
-        this._zoneData(id, options);
         return this._retag(id, options, tags => Zone.withTag(tags, tag));
     }
 
     /** Remove a tag from a zone (in any case). Whether it was there. */
     async removeTag(id: string, tag: string, options: SceneOption = {}): Promise<boolean> {
-        this._zoneData(id, options);
         return this._retag(id, options, tags => Zone.withoutTag(tags, tag));
     }
 
     /**
      * Change a zone's tags within the edit, from the tags it has then (another edit queued before this
-     * one may have changed them); whether they changed.
+     * one may have changed them); whether they changed. Refused when there is no such zone.
      */
     async _retag(id: string, options: SceneOption, change: (tags: string[]) => string[]): Promise<boolean> {
+        if (!ZONE_TYPES.includes((this.get(id, options) as any)?.type)) throw new Error(`Point Crawl and Zone Maps: there is no zone ${id}`);
         let changed = false;
         await this._edit(options, (objects) => objects.map(o => {
             if (o.id !== id) return o;
@@ -198,29 +197,13 @@ export class MapApi {
      * A symbol at a point. `symbol` is a CONFIG.pczm.symbols key; size 1 to 4; `link` a document's UUID;
      * `opacity` 0.05 to 1 (full when left out), as for waypoints, lines, labels and images.
      */
-    symbol({ x, y, symbol, size, link, color, opacity, revealed, id }: { x: number, y: number, symbol?: string, size?: number, link?: string, color?: string, opacity?: number } & Common): ObjectData {
-        return {
-            ...this._common("symbol", revealed, id),
-            point: { point: [x, y], sourceId: null, sourceT: null },
-            symbol: symbol ?? Object.keys(CONFIG.pczm.symbols)[0],
-            size: size ?? null,
-            link: link ?? null,
-            color: color ?? null,
-            opacity: ObjectType.opacityOf(opacity)
-        } as ObjectData;
+    symbol({ x, y, symbol, ...rest }: { x: number, y: number, symbol?: string, size?: number, link?: string, color?: string, opacity?: number } & Common): ObjectData {
+        return this._icon("symbol", { point: [x, y], sourceId: null, sourceT: null }, symbol ?? Object.keys(CONFIG.pczm.symbols)[0], rest);
     }
 
     /** A waypoint on a line, at `t` along it (0 its start, 1 its end). */
-    waypoint({ line, t, symbol, size, link, color, opacity, revealed, id }: { line: string, t?: number, symbol?: string, size?: number, link?: string, color?: string, opacity?: number } & Common): ObjectData {
-        return {
-            ...this._common("waypoint", revealed, id),
-            point: { point: null, sourceId: line, sourceT: t ?? 0.5 },
-            symbol: symbol ?? Object.keys(CONFIG.pczm.waypoints)[0],
-            size: size ?? null,
-            link: link ?? null,
-            color: color ?? null,
-            opacity: ObjectType.opacityOf(opacity)
-        } as ObjectData;
+    waypoint({ line, t, symbol, ...rest }: { line: string, t?: number, symbol?: string, size?: number, link?: string, color?: string, opacity?: number } & Common): ObjectData {
+        return this._icon("waypoint", { point: null, sourceId: line, sourceT: t ?? 0.5 }, symbol ?? Object.keys(CONFIG.pczm.waypoints)[0], rest);
     }
 
     /**
@@ -275,10 +258,7 @@ export class MapApi {
             ...this._common("area", revealed, id),
             points: round ?? points?.map(pt => [pt[0], pt[1]]),
             ellipse: round ? true : null,
-            pattern: pattern ?? Object.keys(CONFIG.pczm.patterns)[0],
-            color: color ?? null,
-            opacity: Area.clampOpacity(opacity),
-            over: over ? true : null
+            ...this._fill({ pattern, color, opacity, over })
         } as ObjectData;
     }
 
@@ -291,13 +271,7 @@ export class MapApi {
         if (tags != null && !Array.isArray(tags)) throw new Error("Point Crawl and Zone Maps: a zone's tags are a list of words");
         return {
             ...this.area({ points, ellipse, pattern: pattern ?? (CONFIG.pczm.patterns.solid ? "solid" : undefined), color, opacity, over, revealed, id }),
-            type: "zone",
-            name: Zone.cleanName(name),
-            tags: Zone.cleanTags(tags),
-            link: link ?? null,
-            namePoint: namePoint ?? null,
-            nameSize: nameSize ?? null,
-            font: font ?? null
+            ...this._zoneFields("zone", { name, tags, link, namePoint, nameSize, font })
         } as ObjectData;
     }
 
@@ -316,10 +290,7 @@ export class MapApi {
             cells: normalizeCells(list) ?? list,
             grid,
             outline: outline ?? null,
-            pattern: pattern ?? Object.keys(CONFIG.pczm.patterns)[0],
-            color: color ?? null,
-            opacity: Area.clampOpacity(opacity),
-            over: over ? true : null
+            ...this._fill({ pattern, color, opacity, over })
         } as ObjectData;
     }
 
@@ -328,13 +299,7 @@ export class MapApi {
         if (tags != null && !Array.isArray(tags)) throw new Error("Point Crawl and Zone Maps: a zone's tags are a list of words");
         return {
             ...this.gridArea({ cells, points, outline, pattern: pattern ?? (CONFIG.pczm.patterns.solid ? "solid" : undefined), color, opacity, over, revealed, id, scene }),
-            type: "gridZone",
-            name: Zone.cleanName(name),
-            tags: Zone.cleanTags(tags),
-            link: link ?? null,
-            namePoint: namePoint ?? null,
-            nameSize: nameSize ?? null,
-            font: font ?? null
+            ...this._zoneFields("gridZone", { name, tags, link, namePoint, nameSize, font })
         } as ObjectData;
     }
 
@@ -365,11 +330,40 @@ export class MapApi {
         return { id: id ?? generateId(), type, isRevealed: revealed !== false };
     }
 
-    /** A zone's saved data, by id; refused when there is no such zone. */
-    _zoneData(id: string, options: SceneOption): any {
-        const data: any = this.get(id, options);
-        if (!ZONE_TYPES.includes(data?.type)) throw new Error(`Point Crawl and Zone Maps: there is no zone ${id}`);
-        return data;
+    /** A symbol or a waypoint, its keys in the order they are saved. */
+    _icon(type: string, point: any, symbol: string, { size, link, color, opacity, revealed, id }: { size?: number, link?: string, color?: string, opacity?: number } & Common): ObjectData {
+        return {
+            ...this._common(type, revealed, id),
+            point,
+            symbol,
+            size: size ?? null,
+            link: link ?? null,
+            color: color ?? null,
+            opacity: ObjectType.opacityOf(opacity)
+        } as ObjectData;
+    }
+
+    /** The fill of an area or a grid area, its last saved keys. */
+    _fill({ pattern, color, opacity, over }: { pattern?: string, color?: string, opacity?: number, over?: boolean }): any {
+        return {
+            pattern: pattern ?? Object.keys(CONFIG.pczm.patterns)[0],
+            color: color ?? null,
+            opacity: Area.clampOpacity(opacity),
+            over: over ? true : null
+        };
+    }
+
+    /** What a zone adds to an area, or a grid zone to a grid area: its type, name, tags, link and how its name is drawn. */
+    _zoneFields(type: string, { name, tags, link, namePoint, nameSize, font }: { name?: string, tags?: string[], link?: string, namePoint?: Vec2 | null, nameSize?: number, font?: string }): any {
+        return {
+            type,
+            name: Zone.cleanName(name),
+            tags: Zone.cleanTags(tags),
+            link: link ?? null,
+            namePoint: namePoint ?? null,
+            nameSize: nameSize ?? null,
+            font: font ?? null
+        };
     }
 
     _point(pt: PointOrId) {
@@ -458,7 +452,7 @@ export class MapApi {
         const byId = new Map(next.map(d => [d.id, d]));
         for (const o of built) {
             const d = byId.get(o.id);
-            if (before.get(o.id) !== JSON.stringify(d)) MapApi._check(o, d);
+            if (before.get(o.id) !== JSON.stringify(d)) checkObject(o, d);
         }
         // A point given as a link only is saved with the point it is linked to, as the tools save it.
         for (const o of built) {
@@ -484,10 +478,5 @@ export class MapApi {
         if (update && !(await scene.update(update, { diff: false, render: false }))) {
             throw new Error(`Point Crawl and Zone Maps: the map of ${scene.name} was not saved: the update was refused`);
         }
-    }
-
-    /** Refuse an object this build cannot draw (map-data.ts). */
-    static _check(o: ObjectType, data: any) {
-        checkObject(o, data);
     }
 }
