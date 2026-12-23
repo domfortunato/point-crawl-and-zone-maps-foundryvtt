@@ -231,7 +231,7 @@ export class SelectTool extends Tool {
             // A closed line (a town wall): a zone with its corners, laid under it for a fill and a name.
             const wallOptions = isClosedLine(single) ? {
                 makeZone: {
-                    icon: 'fa-draw-polygon',
+                    icon: 'fa-fill-drip',
                     label: 'pczm.menu.makeZone',
                     handler: () => {
                         const line = liveSingle()[0];
