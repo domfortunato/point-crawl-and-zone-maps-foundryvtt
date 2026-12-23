@@ -168,7 +168,8 @@ When using the drawing tools, most objects snap to each other and form a link, a
 
 A zone's corners snap too, when you place them or drag them with the zone or the adjust tool: onto a
 line's ends and body, and onto another zone's corners and edges, with the same marker. They form no
-link; they simply land there, so the sections of a town share their borders exactly. A line's end, a
+link; they simply land there, so the sections of a town share their borders exactly. When a corner or an
+end and a body are both in reach, the corner or end wins. A line's end, a
 symbol or a label placed on a zone's corner or edge does link to it, and follows the zone when it is
 reshaped.
 

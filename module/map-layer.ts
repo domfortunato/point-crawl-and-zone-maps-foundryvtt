@@ -722,12 +722,17 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
         this.renderer.releaseTargets();
     }
 
+    /**
+     * The nearest snap point of the kinds asked for, among the objects the user may see. A symbol in reach
+     * wins over everything; a line's end or a zone's corner in reach wins over any line's or zone's body,
+     * across objects as within one: the corner where two sections meet on a wall is the exact point.
+     */
     getSnapPoint(pt: Vec2, types: SnapType[], exclude?: ObjectType[]): SnapPoint {
         let snaps = this.objects
             .filter(obj => (!exclude || !exclude.includes(obj)) && (game.user.isGM || obj.isRevealed))
             .flatMap(obj => obj.getSnapPoints(pt, types));
-        if (snaps.find(s => s.type === SnapType.symbol)) {
-            snaps = snaps.filter(s => s.type === SnapType.symbol);
+        for (const first of [SnapType.symbol, SnapType.lineEnd]) {
+            if (snaps.find(s => s.type === first)) snaps = snaps.filter(s => s.type === first);
         }
         return snaps.reduce((cur, snap) => {
             if (!cur) {
