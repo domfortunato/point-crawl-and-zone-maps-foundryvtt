@@ -110,7 +110,10 @@ try {
   await pl.keyboard.press('Escape')
   await pl.waitForTimeout(scaled(500))
   const afterEscape = await hasKey(pl)
-  await pl.evaluate(() => { if (ui.menu?.rendered) ui.menu.close() })
+  // Escape with nothing else to dismiss opens the main menu; it is gone before the drag below.
+  await pl.evaluate(async () => { if (ui.menu?.rendered) await ui.menu.close({ animate: false }) })
+  await until(pl, () => !ui.menu?.rendered && !document.querySelector('#menu'))
+  await pl.waitForTimeout(scaled(300))
   p.check(region?.close === 0 && refused === true && afterEscape, 'the player cannot close it: no close control, close() is refused, Escape leaves it', { close: region?.close, refused, afterEscape })
 
   // Dragged by its header, and still there, in its place, after a reload.

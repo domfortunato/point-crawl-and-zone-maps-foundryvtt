@@ -573,9 +573,8 @@ body.pczm-palette-on #scene-controls-tools {
         .pczm-legend-heading {
             width: 24px;
             text-align: center;
-            font-size: 9px;
+            font-size: 7px;
             font-weight: bold;
-            letter-spacing: 0.04em;
             text-transform: uppercase;
         }
     }
@@ -638,7 +637,8 @@ body.pczm-palette-on #scene-controls-tools {
         height: 16px;
         border: 1px solid #1c1c1c;
         background-color: #fff;
-        background-size: 12px 12px;
+        // The tile is 417 px with 4 px strokes: shown at 90 px they are hairlines, a hatching.
+        background-size: 90px 90px;
     }
 }
 

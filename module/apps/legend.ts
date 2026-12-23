@@ -210,7 +210,8 @@ export class LegendApp extends api.HandlebarsApplicationMixin(api.ApplicationV2)
      * Key button.
      */
     static sync() {
-        const show = LegendApp.wanted && !!canvas?.ready && !!canvas.pczm;
+        // The layer's own ready hook comes while the canvas is still drawing (canvas.ready is not yet set).
+        const show = LegendApp.wanted && !!canvas?.pczm?.loaded;
         if (show) {
             LegendApp.instance ??= new LegendApp();
             // Forced only to open it: a forced render brings the window to the front.
