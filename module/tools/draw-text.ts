@@ -2,7 +2,7 @@ import type { MapLayer } from "../map-layer.js";
 import { ConstrainedPoint } from "../classes/constrained-point.js";
 import { Tool, ToolHotkey, dragPoint } from "../classes/tool.js";
 import { Point, PointType, SnapType, Vec2 } from "../dto.js";
-import { Text, TextStyle } from "../objects/text.js";
+import { Text, TextStyle, isBold, isItalic, isKnownStyle, styleOf } from "../objects/text.js";
 import { ObjectType } from "../classes/object.js";
 import { templatePath } from "../constants.js";
 import { fontChoices } from "../classes/fonts.js";
@@ -11,11 +11,6 @@ import { resizeObjects, stepSizes } from "../classes/arrange.js";
 import { pickable } from "../classes/groups.js";
 
 const { renderTemplate } = foundry.applications.handlebars;
-
-const isBold = (style: TextStyle) => style === TextStyle.bold || style === TextStyle.bolditalic;
-const isItalic = (style: TextStyle) => style === TextStyle.italic || style === TextStyle.bolditalic;
-const styleOf = (bold: boolean, italic: boolean) =>
-    bold ? (italic ? TextStyle.bolditalic : TextStyle.bold) : (italic ? TextStyle.italic : TextStyle.normal);
 
 /** How a label is drawn, as picked in the box it is written in. */
 export interface TextLook {
@@ -177,8 +172,8 @@ export class DrawTextTool extends Tool {
             // those without it. A label of a style this build does not know is left as it is, and
             // has no say.
             const style = key === ToolHotkey.bold ? TextStyle.bold : TextStyle.italic;
-            const has = (t: Text) => t.style === style || t.style === TextStyle.bolditalic;
-            const known = texts.filter(t => (Object.values(TextStyle) as string[]).includes(t.style));
+            const has = (t: Text) => (style === TextStyle.bold ? isBold : isItalic)(t.style);
+            const known = texts.filter(t => isKnownStyle(t.style));
             const on = !known.every(has);
             known.filter(t => has(t) !== on).forEach(t => t.toggleStyle(style));
             this.layer.commitEdit();

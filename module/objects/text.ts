@@ -15,6 +15,13 @@ export enum TextStyle {
     bolditalic = 'bolditalic'
 }
 
+export const isBold = (style: TextStyle) => style === TextStyle.bold || style === TextStyle.bolditalic;
+export const isItalic = (style: TextStyle) => style === TextStyle.italic || style === TextStyle.bolditalic;
+export const styleOf = (bold: boolean, italic: boolean) =>
+    bold ? (italic ? TextStyle.bolditalic : TextStyle.bold) : (italic ? TextStyle.italic : TextStyle.normal);
+/** Whether this build knows a saved style: one it does not is kept, drawn plain, and left alone by bold and italic. */
+export const isKnownStyle = (style: string) => (Object.values(TextStyle) as string[]).includes(style);
+
 export interface TextData extends AnchoredData {
     offset: Vec2;
     text: string;
@@ -173,47 +180,16 @@ export class Text extends AnchoredObject {
             ...base,
             ...Text.haloStyle(),
             fontSize: base.fontSize * this.size,
-            fontStyle: this.style === TextStyle.italic || this.style === TextStyle.bolditalic ? 'italic' : 'normal',
-            fontWeight: this.style === TextStyle.bold || this.style === TextStyle.bolditalic ? 'bold': 'normal',
+            fontStyle: isItalic(this.style) ? 'italic' : 'normal',
+            fontWeight: isBold(this.style) ? 'bold': 'normal',
             fill: this._currentColorHex,
         };
     }
 
+    /** Bold or italic turned on or off, the other kept. A style this build does not know is left as it is. */
     toggleStyle(style: TextStyle) {
-        switch (style) {
-            case TextStyle.bold:
-                switch (this.style) {
-                    case TextStyle.normal:
-                        this.style = TextStyle.bold;
-                        break;
-                    case TextStyle.bold:
-                        this.style = TextStyle.normal;
-                        break;
-                    case TextStyle.italic:
-                        this.style = TextStyle.bolditalic;
-                        break;
-                    case TextStyle.bolditalic:
-                        this.style = TextStyle.italic;
-                        break;
-                }
-                break;
-            case TextStyle.italic:
-                switch (this.style) {
-                    case TextStyle.normal:
-                        this.style = TextStyle.italic;
-                        break;
-                    case TextStyle.bold:
-                        this.style = TextStyle.bolditalic;
-                        break;
-                    case TextStyle.italic:
-                        this.style = TextStyle.normal;
-                        break;
-                    case TextStyle.bolditalic:
-                        this.style = TextStyle.bold;
-                        break;
-                }
-                break;
-        }
+        if ((style !== TextStyle.bold && style !== TextStyle.italic) || !isKnownStyle(this.style)) return;
+        this.style = styleOf(isBold(this.style) !== (style === TextStyle.bold), isItalic(this.style) !== (style === TextStyle.italic));
     }
 
     textSprites(): any[] {
@@ -291,16 +267,10 @@ export class Text extends AnchoredObject {
             }
             this.point.setFrom(point, this, isFinal);
         } else if (index === 1) {
-            const mtx = new PIXI.Matrix().rotate(this._adjustedOrientation);
-            const visualOffset = sub2(point.point, this.point.point);
-            const offset = mtx.applyInverse({ x: visualOffset[0], y: visualOffset[1] });
-            this.offset = [offset.x, offset.y];
+            this.offset = this._offsetTo(point.point);
         } else {
             if (canvas.pczm.adjustLinked && this.point.sourceObject) {
-                const mtx = new PIXI.Matrix().rotate(this._adjustedOrientation);
-                const visualOffset = sub2(point.point, this.point.point);
-                const offset = mtx.applyInverse({ x: visualOffset[0], y: visualOffset[1] });
-                this.offset = [offset.x, offset.y];
+                this.offset = this._offsetTo(point.point);
             } else {
                 this.offset = [0, 0];
                 this.point.setFrom(point, this, isFinal);
@@ -308,6 +278,14 @@ export class Text extends AnchoredObject {
         }
 
         return true;
+    }
+
+    /** The offset that draws the label at a point, in the frame of the line it is on. */
+    _offsetTo(pt: Vec2): Vec2 {
+        const mtx = new PIXI.Matrix().rotate(this._adjustedOrientation);
+        const visualOffset = sub2(pt, this.point.point);
+        const offset = mtx.applyInverse({ x: visualOffset[0], y: visualOffset[1] });
+        return [offset.x, offset.y];
     }
 
     /** Move a label along its offset, away from what it is linked to (or towards it, by a negative distance). */
