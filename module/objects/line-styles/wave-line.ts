@@ -1,5 +1,5 @@
 import { PointType, SnapPoint, SnapType, Vec2 } from "../../dto.js";
-import { add2, dotProduct, lengthAndUnitVector, mult2, normal, pathLength, pointAlongPath, sub2 } from "../../helpers/utils.js";
+import { add2, dotProduct, lengthAndUnitVector, mult2, nearestOnPath, normal, pathLength, pointAlongPath, sub2 } from "../../helpers/utils.js";
 import { Line } from "../line.js";
 
 /** One wave of the path, from prevPt to nextPt along u, bulging to the side n. */
@@ -7,6 +7,35 @@ function waveTo(gfx: any, prevPt: Vec2, nextPt: Vec2, u: Vec2, n: Vec2, size: nu
     const cp1 = add2(prevPt, mult2(add2(u, n), 8.0 * size));
     const cp2 = add2(nextPt, mult2(add2(mult2(u, -1), n), 8.0 * size));
     gfx.bezierCurveTo(...cp1, ...cp2, ...nextPt);
+}
+
+/** One wave of a path: from one stop to the next, bulging to the side n. */
+interface Wave {
+    from: Vec2;
+    to: Vec2;
+    n: Vec2;
+}
+
+/**
+ * The point of a wave a distance `a` along its chord (from its start towards its end): the cubic waveTo draws,
+ * found by halving, as its progress along the chord only grows (its control points are 8 px, times the size,
+ * in from either end of a chord 16 px long or more).
+ */
+function waveAlong({ from, to, n }: Wave, a: number, size: number): Vec2 {
+    const [c, u] = lengthAndUnitVector(sub2(to, from));
+    const p1 = add2(from, mult2(add2(u, n), 8.0 * size));
+    const p2 = add2(to, mult2(add2(mult2(u, -1), n), 8.0 * size));
+    const at = (s: number): Vec2 => {
+        const r = 1 - s;
+        return add2(add2(mult2(from, r * r * r), mult2(p1, 3 * r * r * s)), add2(mult2(p2, 3 * r * s * s), mult2(to, s * s * s)));
+    };
+    let lo = 0, hi = 1;
+    for (let i = 0; i < 30; i++) {
+        const mid = (lo + hi) / 2;
+        if (dotProduct(u, sub2(at(mid), from)) < Math.min(a, c)) lo = mid;
+        else hi = mid;
+    }
+    return at((lo + hi) / 2);
 }
 
 /** The points a Graphics' current path runs through, as [x, y] pairs. */
@@ -55,24 +84,51 @@ export class WaveLine extends Line {
      * The waves along a path (a smooth line's curve, or a straight line's corners): a crest every 32 px
      * of its length, as a straight line has, each bent to the path's direction between them.
      */
-    _curvedPath(): Vec2[] {
+    _waves(): Wave[] {
         const base = this.drawPath;
         const l = pathLength(base);
         const step = 32.0 * this.size;
         const count = Math.max(Math.floor((l - step / 2) / step), 0);
         const stops = [...[...Array(count).keys()].map(j => step * (j + 1) / l), 1].map(t => pointAlongPath(base, t).pt);
-        const gfx = new PIXI.Graphics();
-        let prevPt = base[0];
+        const waves: Wave[] = [];
+        let from = base[0];
         let side = 1;
-        gfx.moveTo(...prevPt);
-        for (const nextPt of stops) {
-            const [, u] = lengthAndUnitVector(sub2(nextPt, prevPt));
-            const n = mult2(normal(u), side);
-            waveTo(gfx, prevPt, nextPt, u, n, this.size);
-            prevPt = nextPt;
+        for (const to of stops) {
+            const [, u] = lengthAndUnitVector(sub2(to, from));
+            waves.push({ from, to, n: mult2(normal(u), side) });
+            from = to;
             side = -side;
         }
+        return waves;
+    }
+
+    _curvedPath(): Vec2[] {
+        const waves = this._waves();
+        const gfx = new PIXI.Graphics();
+        gfx.moveTo(...waves[0].from);
+        for (const wave of waves) {
+            const [, u] = lengthAndUnitVector(sub2(wave.to, wave.from));
+            waveTo(gfx, wave.from, wave.to, u, wave.n, this.size);
+        }
         return pathPoints(gfx);
+    }
+
+    /**
+     * A path's point on its waves at t along its centre line, for what is linked there: on the wave whose
+     * chord spans it (the nearest, where a bend gives two), as far along that chord as it is. Undefined
+     * beyond the waves' ends (an arrowhead's).
+     */
+    _waveAt(t: number): Vec2 | undefined {
+        const pt = pointAlongPath(this.centerline, t).pt;
+        let best: { at: Vec2, off: number } | undefined;
+        for (const wave of this._waves()) {
+            const [c, u] = lengthAndUnitVector(sub2(wave.to, wave.from));
+            const a = dotProduct(u, sub2(pt, wave.from));
+            if (!c || a < 0 || a > c) continue;
+            const off = Math.abs(dotProduct(normal(u), sub2(pt, wave.from)));
+            if (!best || off < best.off) best = { at: waveAlong(wave, a, this.size), off };
+        }
+        return best?.at;
     }
 
     /**
@@ -101,10 +157,18 @@ export class WaveLine extends Line {
     }
 
     getSnapPoints(pt: Vec2, types: SnapType[]) {
-        // A path snaps to its centre (Line); its crests are 6 px (times its size) either side of it.
-        if (this.isPath) return super.getSnapPoints(pt, types);
         const result: SnapPoint[] = [];
         const config = CONFIG.pczm.snap;
+        if (this.isPath) {
+            // Its ends as any line's; else the band its waves are drawn on, crests 6 px (times its size)
+            // either side of its centre line and a line's snap distance beyond, onto the waves.
+            const ends = types.includes(SnapType.lineEnd) ? super.getSnapPoints(pt, [SnapType.lineEnd]) : [];
+            if (ends.length || !(types.includes(SnapType.lineContour) || types.includes(SnapType.line))) return ends;
+            const near = nearestOnPath(this.centerline, pt);
+            if (near.dist > config.line + 6 * this.size) return [];
+            const type = types.includes(SnapType.lineContour) ? SnapType.lineContour : SnapType.line;
+            return [new SnapPoint(this._waveAt(near.t) ?? near.pt, this, near.t, type)];
+        }
 
         if (types.includes(SnapType.lineEnd)) {
             // The ends, as a straight line of any style has them.
@@ -133,13 +197,19 @@ export class WaveLine extends Line {
         return result;
     }
 
-    /** A straight line's point at t, on its waves for whatever is linked there: a line's end, a waypoint, a label. */
+    /**
+     * Its point at t, on its waves for whatever is linked there (a line's end, a waypoint, a label), on a
+     * straight line, one with corners or a curve alike: a corner added to a straight line moves nothing.
+     */
     getParametricPoint(t: number, type: PointType): Vec2 {
         if (!this.isPath) {
             const pt0 = this.points[0].point;
             const pt1 = this.points[1].point;
             const [l, u] = lengthAndUnitVector(sub2(pt1, pt0));
             const spt = this._contourAt(pt0, u, l * t);
+            if (spt) return spt;
+        } else {
+            const spt = this._waveAt(t);
             if (spt) return spt;
         }
         return super.getParametricPoint(t, type);
