@@ -363,7 +363,7 @@ try {
     const o = canvas.pczm.objects.find(o => o.id === id)
     if (!o) return null
     // A symbol has one point.
-    return { pts: (o.points ?? [o.point]).map(pt => (pt.point ?? pt).map(Math.round)), smooth: !!o.smooth, firstLinked: !!o.points[0]?.sourceObject, name: o.namePoint ?? null }
+    return { pts: (o.points ?? [o.point]).map(pt => (pt.point ?? pt).map(Math.round)), smooth: !!o.smooth, firstLinked: !!o.points?.[0]?.sourceObject, name: o.namePoint ?? null }
   }, id)
   const has = (s, x, y) => !!s?.pts.some(pt => pt[0] === x && pt[1] === y)
   const dbl = (x, y) => clickAt(page, { x, y }, { clicks: 2 })
