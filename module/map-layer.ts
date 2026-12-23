@@ -94,21 +94,16 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
     }
 
     /**
-     * The theme whose symbols and line styles the tools show: the map's, or with none, the first.
-     * A theme this build does not know (another package's, now off) shows everything.
-     */
-    get toolTheme(): any {
-        const themes = CONFIG.pczm.themes ?? {};
-        return this.theme ? themes[this.theme] : themes[Object.keys(themes)[0]];
-    }
-
-    /**
      * The entries of a collection (CONFIG.pczm.symbols, .lineStyles) that the theme lists, in its order. In
      * Grimwild mode, the book's sets only: an entry with `grimwild: false` (the dotted path) is left out, as
      * it is out of the key.
      */
     themed(collection: Record<string, any>, list: "symbols" | "lineStyles"): Record<string, any> {
-        const keys: string[] | undefined = this.toolTheme?.[list];
+        // The theme whose symbols and line styles the tools show: the map's, or with none, the first. A theme
+        // this build does not know (another package's, now off) shows everything.
+        const themes = CONFIG.pczm.themes ?? {};
+        const theme = this.theme ? themes[this.theme] : themes[Object.keys(themes)[0]];
+        const keys: string[] | undefined = theme?.[list];
         const known = keys?.filter(k => k in collection);
         const listed = known?.length ? Object.fromEntries(known.map(k => [k, collection[k]])) : collection;
         if (!LegendApp.mode) return listed;

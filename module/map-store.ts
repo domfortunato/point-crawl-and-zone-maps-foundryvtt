@@ -5,7 +5,7 @@ import { ScenePropertiesApp } from "./apps/scene-properties.js";
 import { LegendApp } from "./apps/legend.js";
 import { FLAG_MAP, FLAG_OBJECTS, MODULE_ID } from "./constants.js";
 import type { LayerData } from "./map-data.js";
-import { DEFAULT_COLOR, buildObjects, colorOf, flagUpdate, haloColorOf, isOperator, readFlag, settingsOf, strayDeletions } from "./map-data.js";
+import { buildObjects, flagUpdate, isOperator, readFlag, settingsOf, strayDeletions } from "./map-data.js";
 import { MapRelay, RelayFailed } from "./classes/relay.js";
 import { MapAccess } from "./classes/access.js";
 
@@ -109,8 +109,7 @@ export class MapStore {
         // An edit begun before the game was paused (a label's box still open): not a player's to make now.
         if (entry.changes.length && MapAccess.refusePaused()) return this.layer.putBack();
         if (entry.changes.length) {
-            this.undoHistory.push(entry);
-            if (this.undoHistory.length > (this.layer.constructor as typeof MapLayer).MaxUndo) this.undoHistory.shift();
+            this._pushUndo(entry);
             // A new edit: what was undone can no longer be redone.
             this.redoHistory = [];
         }
@@ -151,9 +150,14 @@ export class MapStore {
         const entry = this.redoHistory.pop();
         if (!entry) return;
         const { opposite, saved } = this._revert(entry);
-        this.undoHistory.push(opposite);
-        if (this.undoHistory.length > (this.layer.constructor as typeof MapLayer).MaxUndo) this.undoHistory.shift();
+        this._pushUndo(opposite);
         await saved;
+    }
+
+    /** A record onto the undo list, the oldest dropped past MapLayer.MaxUndo. */
+    _pushUndo(entry: HistoryEntry) {
+        this.undoHistory.push(entry);
+        if (this.undoHistory.length > (this.layer.constructor as typeof MapLayer).MaxUndo) this.undoHistory.shift();
     }
 
     /**
@@ -401,35 +405,25 @@ export class MapStore {
         }
     }
 
+    /**
+     * The objects and settings of a saved map. A scene with no drawing yet (no data) gets the defaults:
+     * the layer outlives scenes, and the previous scene's color and scale showed here and were saved into
+     * this scene on its first edit.
+     */
     applyData(data: LayerData | undefined) {
         const layer = this.layer;
-        const L = layer.constructor as typeof MapLayer;
-        if (data) {
-            layer.objects = buildObjects(data.objects ?? []);
-            for (const o of layer.objects) {
-                if (o instanceof UnknownObject && o.unreadable) console.warn(`${MODULE_ID} | The saved object ${o.id} could not be read and is kept as it is.`, o.unreadable);
-            }
-            layer.color = colorOf(data);
-            layer.symbolScale = data.symbolScale ?? 1.0;
-            // Maps saved before the setting existed get the default font.
-            layer.labelFont = data.labelFont || L.defaultLabelFont;
-            layer.halo = !!data.halo;
-            layer.haloColor = haloColorOf(data.haloColor);
-            const settings = settingsOf(data);
-            layer.theme = settings.theme;
-            layer.mapKind = settings.mapKind;
-        } else {
-            // A scene with no drawing yet starts from the defaults. The layer outlives scenes, so
-            // without this the previous scene's color and scale showed here and were saved into
-            // this scene on its first edit.
-            layer.objects = [];
-            layer.color = DEFAULT_COLOR;
-            layer.symbolScale = 1.0;
-            layer.labelFont = L.defaultLabelFont;
-            layer.halo = false;
-            layer.haloColor = null;
-            layer.theme = null;
-            layer.mapKind = null;
+        layer.objects = buildObjects(data?.objects ?? []);
+        for (const o of layer.objects) {
+            if (o instanceof UnknownObject && o.unreadable) console.warn(`${MODULE_ID} | The saved object ${o.id} could not be read and is kept as it is.`, o.unreadable);
         }
+        const settings = settingsOf(data);
+        layer.color = settings.color;
+        layer.symbolScale = settings.symbolScale ?? 1.0;
+        // Maps saved before the setting existed get the default font.
+        layer.labelFont = settings.labelFont || (layer.constructor as typeof MapLayer).defaultLabelFont;
+        layer.halo = !!settings.halo;
+        layer.haloColor = settings.haloColor;
+        layer.theme = settings.theme;
+        layer.mapKind = settings.mapKind;
     }
 }

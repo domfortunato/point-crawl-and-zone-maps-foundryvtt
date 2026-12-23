@@ -58,26 +58,19 @@ export class MapRenderer {
     displayCache = new Map<string, { key: string, sprite: any }>();
     displayUsed = new Set<string>();
 
-    /** The symbols' tint shader, and one filter per color of its own in use, kept for the canvas's life. */
-    tintShader: string;
+    /** One filter per color of its own in use (TINT_FRAGMENT), kept for the canvas's life. */
     tintFilters = new Map<string, any>();
 
     constructor(public layer: MapLayer) {}
 
     /** The art of CONFIG.pczm's symbols, waypoints and patterns as textures, loading in the background (once, with the layer). */
     makeTextures() {
-        this.symbolTextures = Object.fromEntries(Object.entries(CONFIG.pczm.symbols).map(([key, value]: [string, any]) => {
-            return [key, {
-                icon: PIXI.Texture.from(value.icon),
-                footprint: value.footprint ? PIXI.Texture.from(value.footprint) : undefined
-            }];
-        }));
-        this.waypointTextures = Object.fromEntries(Object.entries(CONFIG.pczm.waypoints).map(([key, value]: [string, any]) => {
-            return [key, {
-                icon: PIXI.Texture.from(value.icon),
-                footprint: value.footprint ? PIXI.Texture.from(value.footprint) : undefined
-            }];
-        }));
+        const icons = (collection: Record<string, any>): TextureCollection => Object.fromEntries(Object.entries(collection).map(([key, value]) => [key, {
+            icon: PIXI.Texture.from(value.icon),
+            footprint: value.footprint ? PIXI.Texture.from(value.footprint) : undefined
+        }]));
+        this.symbolTextures = icons(CONFIG.pczm.symbols);
+        this.waypointTextures = icons(CONFIG.pczm.waypoints);
         this.patternTextures = Object.fromEntries(
             Object.entries(CONFIG.pczm.patterns)
                 .filter(([key, value]: [string, any]) => value.texture)
@@ -105,9 +98,8 @@ export class MapRenderer {
 
         // Symbols are painted in one color each: one filter per color, over a container of every
         // symbol in it. A filter per sprite cost a render pass per symbol on every redraw.
-        const tint = this.tintShader = TINT_FRAGMENT;
-        this.symbolFilter = new PIXI.Filter(null, tint, { tintColor: this.layer._objectColor });
-        this.selectedSymbolFilter = new PIXI.Filter(null, tint, { tintColor: this.layer._selectionColor });
+        this.symbolFilter = new PIXI.Filter(null, TINT_FRAGMENT, { tintColor: this.layer._objectColor });
+        this.selectedSymbolFilter = new PIXI.Filter(null, TINT_FRAGMENT, { tintColor: this.layer._selectionColor });
         this.haloFilters.clear();
         this.fadeFilters.clear();
     }
@@ -273,7 +265,7 @@ export class MapRenderer {
     tintFilter(color: string): any {
         let filter = this.tintFilters.get(color);
         if (!filter || filter.destroyed) {
-            filter = new PIXI.Filter(null, this.tintShader, { tintColor: foundry.utils.Color.from(color).rgb });
+            filter = new PIXI.Filter(null, TINT_FRAGMENT, { tintColor: foundry.utils.Color.from(color).rgb });
             this.tintFilters.set(color, filter);
         }
         return filter;
