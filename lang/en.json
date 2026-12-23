@@ -292,6 +292,7 @@
             "bringToFront": "Bring to front (within its kind: areas stay under lines)",
             "sendToBack": "Send to back (within its kind)",
             "duplicate": "Duplicate",
+            "makeZone": "Make a zone of it",
             "color": {
                 "label": "Color",
                 "default": "The scene's color",

@@ -1,6 +1,7 @@
 import { DocumentLinks } from "../classes/links.js";
 import { lookOption } from "../classes/looks.js";
 import { arrowsOption } from "../classes/arrows.js";
+import { isClosedLine, zoneOfLine } from "../classes/enclose.js";
 import { colorOption } from "../classes/colors.js";
 import { fontOption } from "../classes/fonts.js";
 import { keyOf, tip, withKey } from "../classes/tips.js";
@@ -227,6 +228,17 @@ export class SelectTool extends Tool {
                     }
                 } : {})
             } : {};
+            // A closed line (a town wall): a zone with its corners, laid under it for a fill and a name.
+            const wallOptions = isClosedLine(single) ? {
+                makeZone: {
+                    icon: 'fa-draw-polygon',
+                    label: 'pczm.menu.makeZone',
+                    handler: () => {
+                        const line = liveSingle()[0];
+                        if (isClosedLine(line)) zoneOfLine(this.layer, line);
+                    }
+                }
+            } : {};
             // Zones whose names were placed with the adjust tool: back in the middle, as one edit.
             const placed = this.layer.selection.filter(o => o instanceof Zone && !!o.namePoint) as Zone[];
             const livePlaced = this._live(placed);
@@ -263,6 +275,7 @@ export class SelectTool extends Tool {
                 ...gridOptions,
                 ...imageOptions,
                 ...linkOptions,
+                ...wallOptions,
                 ...nameOptions,
                 ...(game.user.isGM ? {
                     left: {

@@ -16,7 +16,8 @@ below and publishes it as the release's notes, so write it before releasing.
   finish, Escape to drop it. A zone's corners now snap onto lines and onto other zones' corners and
   edges, placed or dragged, so the sections inside the wall share their borders exactly; and the new
   pattern **Outline only** draws a zone with no fill. A line's end, a symbol or a label placed on a
-  zone's edge links to it. The guide has the recipe.
+  zone's edge links to it. Right-click a closed wall and **Make a zone of it** lays a zone with its
+  corners under it, for a fill and a name. The guide has the recipe.
 - **Arrowheads on lines.** Right-click a line, or several, and the new Arrowheads row puts one at
   the start, the end, both ends or neither, as one edit. It is drawn in the line's colour and grows
   with its thickness; at an end attached to a symbol the tip stops at the symbol's edge, and a barrier

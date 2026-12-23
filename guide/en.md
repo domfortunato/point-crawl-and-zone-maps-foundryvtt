@@ -95,7 +95,9 @@ wall lined out and named. To draw one:
 
 1. **The wall:** pick the line tool (L), the **Barrier** style and **Corners** in the options bar, then
    click your way round the town and click the first corner again to close it. A closed barrier has no
-   end ticks.
+   end ticks. To fill the town, right-click the wall and pick **Make a zone of it**: a zone with the
+   wall's corners is laid under it, and takes a fill and a name from its own menu (right-click inside
+   it). The wall stays as it is.
 2. **Roads:** still with Corners on, click from the gate to where each road turns and ends, finishing
    with a double-click or Enter; or turn Corners off and drag straight roads.
 3. **Sections:** with the zone tool (Z), pick **Outline only** and click corner by corner round each
