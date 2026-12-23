@@ -26,34 +26,24 @@ export const OBJECT_TYPES = { line: Line, symbol: Symbol, waypoint: Waypoint, ar
  */
 export function registerFonts() {
     const fontPath = assetPath("fonts");
-    CONFIG.fontDefinitions["Alegreya"] ??= {
-        editor: false,
-        fonts: [
-            { urls: [`${fontPath}/alegreya/Alegreya-wght.woff2`], weight: "400 900" },
-            { urls: [`${fontPath}/alegreya/Alegreya-Italic-wght.woff2`], weight: "400 900", style: "italic" }
-        ]
-    };
-    CONFIG.fontDefinitions["Orbitron"] ??= {
-        editor: false,
-        fonts: [
-            { urls: [`${fontPath}/orbitron/Orbitron-wght.ttf`], weight: "400 900" }
-        ]
-    };
+    const define = (family: string, ...fonts: any[]) => { CONFIG.fontDefinitions[family] ??= { editor: false, fonts }; };
+    define("Alegreya",
+        { urls: [`${fontPath}/alegreya/Alegreya-wght.woff2`], weight: "400 900" },
+        { urls: [`${fontPath}/alegreya/Alegreya-Italic-wght.woff2`], weight: "400 900", style: "italic" });
+    define("Orbitron", { urls: [`${fontPath}/orbitron/Orbitron-wght.ttf`], weight: "400 900" });
     // A late-70s computer terminal's raster font, for sci-fi maps (one weight; bold and italic are synthetic).
-    CONFIG.fontDefinitions["VT323"] ??= {
-        editor: false,
-        fonts: [
-            { urls: [`${fontPath}/vt323/VT323-Regular.ttf`] }
-        ]
-    };
-    CONFIG.fontDefinitions["IM Fell English"] ??= {
-        editor: false,
-        fonts: [
-            { urls: [`${fontPath}/im-fell-english/IMFeENrm28P.ttf`] },
-            { urls: [`${fontPath}/im-fell-english/IMFeENit28P.ttf`], style: "italic" }
-        ]
-    };
+    define("VT323", { urls: [`${fontPath}/vt323/VT323-Regular.ttf`] });
+    define("IM Fell English",
+        { urls: [`${fontPath}/im-fell-english/IMFeENrm28P.ttf`] },
+        { urls: [`${fontPath}/im-fell-english/IMFeENit28P.ttf`], style: "italic" });
 }
+
+/** The fantasy symbols drawn with a footprint, which cuts the lines under them. */
+const FANTASY_SYMBOLS = ["major-settlement", "minor-settlement", "major-site", "minor-site", "major-danger", "minor-danger"];
+/** The sci-fi symbols, from game-icons.net (CC BY 3.0, credited in the README). */
+const SCIFI_SYMBOLS = ["station", "planet", "starport", "asteroid", "jump-gate", "derelict"];
+/** The fill patterns that are a texture and nothing else. */
+const TEXTURE_PATTERNS = ["diagonal1", "diagonal2", "dots", "waves"];
 
 /**
  * CONFIG.pczm as the module sets it in init. A function, so it is built then and each call makes a
@@ -123,42 +113,17 @@ export function pczmConfig() {
             }
         },
         symbols: {
-            'major-settlement': {
-                label: 'pczm.symbols.major-settlement',
-                icon: assetPath('symbols/major-settlement.svg'),
-                footprint: assetPath('footprints/major-settlement.svg')
-            },
-            'minor-settlement': {
-                label: 'pczm.symbols.minor-settlement',
-                icon: assetPath('symbols/minor-settlement.svg'),
-                footprint: assetPath('footprints/minor-settlement.svg')
-            },
-            'major-site': {
-                label: 'pczm.symbols.major-site',
-                icon: assetPath('symbols/major-site.svg'),
-                footprint: assetPath('footprints/major-site.svg')
-            },
-            'minor-site': {
-                label: 'pczm.symbols.minor-site',
-                icon: assetPath('symbols/minor-site.svg'),
-                footprint: assetPath('footprints/minor-site.svg')
-            },
-            'major-danger': {
-                label: 'pczm.symbols.major-danger',
-                icon: assetPath('symbols/major-danger.svg'),
-                footprint: assetPath('footprints/major-danger.svg')
-            },
-            'minor-danger': {
-                label: 'pczm.symbols.minor-danger',
-                icon: assetPath('symbols/minor-danger.svg'),
-                footprint: assetPath('footprints/minor-danger.svg')
-            },
+            ...Object.fromEntries(FANTASY_SYMBOLS.map(name => [name, {
+                label: `pczm.symbols.${name}`,
+                icon: assetPath(`symbols/${name}.svg`),
+                footprint: assetPath(`footprints/${name}.svg`)
+            }])),
             'curiosity': {
                 label: 'pczm.symbols.curiosity',
                 icon: assetPath('symbols/curiosity.svg')
             },
-            // The sci-fi theme's, from game-icons.net (CC BY 3.0, credited in the README).
-            ...Object.fromEntries(["station", "planet", "starport", "asteroid", "jump-gate", "derelict"].map(name => [`scifi:${name}`, {
+            // The sci-fi theme's.
+            ...Object.fromEntries(SCIFI_SYMBOLS.map(name => [`scifi:${name}`, {
                 label: `pczm.symbols.scifi-${name}`,
                 icon: assetPath(`themes/scifi/symbols/${name}.svg`),
                 footprint: assetPath(`themes/scifi/footprints/${name}.svg`)
@@ -197,7 +162,7 @@ export function pczmConfig() {
                 halo: true,
                 haloColor: '#efe0bb',
                 background: assetPath('themes/fantasy/parchment.svg'),
-                symbols: ['major-settlement', 'minor-settlement', 'major-site', 'minor-site', 'major-danger', 'minor-danger', 'curiosity'],
+                symbols: [...FANTASY_SYMBOLS, 'curiosity'],
                 lineStyles: ['major', 'minor', 'rough', 'barrier', 'dotted']
             },
             scifi: {
@@ -207,7 +172,7 @@ export function pczmConfig() {
                 halo: true,
                 haloColor: '#070b18',
                 background: assetPath('themes/scifi/starfield.svg'),
-                symbols: ['scifi:station', 'scifi:planet', 'scifi:starport', 'scifi:asteroid', 'scifi:jump-gate', 'scifi:derelict'],
+                symbols: SCIFI_SYMBOLS.map(name => `scifi:${name}`),
                 lineStyles: ['lane', 'jump', 'dotted', 'barrier']
             },
             // A ship's computer terminal: phosphor green on a dark screen, in a terminal's raster font.
@@ -218,27 +183,15 @@ export function pczmConfig() {
                 halo: true,
                 haloColor: '#031a08',
                 background: assetPath('themes/terminal/screen.svg'),
-                symbols: ['scifi:station', 'scifi:planet', 'scifi:starport', 'scifi:asteroid', 'scifi:jump-gate', 'scifi:derelict'],
+                symbols: SCIFI_SYMBOLS.map(name => `scifi:${name}`),
                 lineStyles: ['lane', 'jump', 'dotted', 'barrier']
             }
         },
         patterns: {
-            diagonal1: {
-                label: 'pczm.patterns.diagonal1',
-                texture: assetPath('patterns/diagonal1.svg')
-            },
-            diagonal2: {
-                label: 'pczm.patterns.diagonal2',
-                texture: assetPath('patterns/diagonal2.svg')
-            },
-            dots: {
-                label: 'pczm.patterns.dots',
-                texture: assetPath('patterns/dots.svg')
-            },
-            waves: {
-                label: 'pczm.patterns.waves',
-                texture: assetPath('patterns/waves.svg')
-            },
+            ...Object.fromEntries(TEXTURE_PATTERNS.map(name => [name, {
+                label: `pczm.patterns.${name}`,
+                texture: assetPath(`patterns/${name}.svg`)
+            }])),
             // An even wash in the area's color; `opacity` is a pattern's fill opacity when the area sets none.
             // `even`: it covers all of the area, so a zone's name turns white or black on a strong fill.
             solid: {
