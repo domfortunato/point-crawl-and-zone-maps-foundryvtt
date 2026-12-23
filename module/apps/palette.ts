@@ -85,13 +85,15 @@ export class PaletteApp extends floatingApp(api.HandlebarsApplicationMixin(api.A
         return {
             groups: canvas.pczm ? LayersApp.groupRows() : [],
             collapsed: !layersOpen,
-            drawing: tools.filter(t => !t.toggle && !t.button).map(view),
-            // Toggles, then buttons, and "delete all objects" last, away from the rest.
-            others: [
-                ...tools.filter(t => t.toggle),
-                ...tools.filter(t => t.button && t.name !== "clearObjects"),
-                ...tools.filter(t => t.name === "clearObjects")
-            ].map(view)
+            rows: [
+                // The drawing tools; then toggles, then buttons, and "delete all objects" last, away from the rest.
+                tools.filter(t => !t.toggle && !t.button),
+                [
+                    ...tools.filter(t => t.toggle),
+                    ...tools.filter(t => t.button && t.name !== "clearObjects"),
+                    ...tools.filter(t => t.name === "clearObjects")
+                ]
+            ].map(row => row.map(view))
         };
     }
 

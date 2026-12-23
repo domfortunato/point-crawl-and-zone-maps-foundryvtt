@@ -133,12 +133,12 @@ export class ContextMenu extends api.HandlebarsApplicationMixin(
 
     _prepareContext(options) {
         // Left and right are the two big buttons; any others go in a row of small ones above them.
-        const extras = Object.entries(this.menuOptions)
-            .filter(([key]) => key !== 'left' && key !== 'right')
-            .map(([key, option]) => ({ key, ...option }));
+        const option = (key: string) => ({ key, ...this.menuOptions[key] });
+        const sides = ["left", "right"].filter(key => this.menuOptions[key]).map(option);
+        const extras = Object.keys(this.menuOptions).filter(key => key !== "left" && key !== "right").map(option);
         const { look, colors, font, arrows } = this.rows;
         const zone = this.rows.zone ? { name: this.rows.zone.name, tags: [...this.rows.zone.tags] } : null;
-        return { menuOptions: this.menuOptions, extras, sliders: this.sliders, look, colors, font, arrows, zone, below: !!(this.sliders.length || look || colors || font || arrows || zone) };
+        return { sides, extras, sliders: this.sliders, look, colors, font, arrows, zone, below: !!(this.sliders.length || look || colors || font || arrows || zone) };
     }
 
     _onRender(context, options) {

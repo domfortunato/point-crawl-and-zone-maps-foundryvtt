@@ -6,12 +6,9 @@
             {{/each}}
         </div>
     {{/if}}
-    {{#if menuOptions.left}}
-        <a class="pczm-menu-item pczm-menu-item-left" data-action="selectOption" data-option="left" data-tooltip="{{menuOptions.left.label}}" aria-label="{{localize menuOptions.left.label}}"><i class="fas {{menuOptions.left.icon}}" aria-hidden="true"></i></a>
-    {{/if}}
-    {{#if menuOptions.right}}
-        <a class="pczm-menu-item pczm-menu-item-right" data-action="selectOption" data-option="right" data-tooltip="{{menuOptions.right.label}}" aria-label="{{localize menuOptions.right.label}}"><i class="fas {{menuOptions.right.icon}}" aria-hidden="true"></i></a>
-    {{/if}}
+    {{#each sides}}
+        <a class="pczm-menu-item pczm-menu-item-{{key}}" data-action="selectOption" data-option="{{key}}" data-tooltip="{{label}}" aria-label="{{localize label}}"><i class="fas {{icon}}" aria-hidden="true"></i></a>
+    {{/each}}
     {{#if below}}
         <div class="pczm-menu-below">
             {{#if zone}}
