@@ -92,6 +92,9 @@ export class ExportApp extends singletonApp(api.HandlebarsApplicationMixin(api.A
     /** Step aside while the area is dragged on the map. */
     static async pick(event: any, target: any) {
         await this.minimize();
+        // The button keeps the focus, and core gives no key to a focused button in a form: Escape
+        // would not cancel the pick until the map had been clicked.
+        target?.blur?.();
         ui.notifications.info(game.i18n.localize("pczm.export.pickHint"));
         const rect = await canvas.pczm.pickRect();
         await this.maximize();
@@ -154,7 +157,13 @@ export class ExportApp extends singletonApp(api.HandlebarsApplicationMixin(api.A
         win.addEventListener("afterprint", () => URL.revokeObjectURL(url), { once: true });
     }
 
+    /**
+     * Escape while the area is being picked: core closes every framed window first, this one included,
+     * and the pick went with it. Kept open, the layer's own Escape cancels the pick and the window
+     * comes back.
+     */
     async close(options: any = {}) {
+        if (options.closeKey && canvas.pczm?.capture) return this;
         canvas.pczm?.capture?.cancel();
         canvas.pczm?.clearPreview();
         return super.close(options);

@@ -1,4 +1,4 @@
-import { ObjectType } from "./classes/object.js";
+import { ObjectType, UnknownObject } from "./classes/object.js";
 import type { ObjectData } from "./classes/object.js";
 import type { Vec2 } from "./dto.js";
 import { FLAG_MAP, FLAG_OBJECTS, MODULE_ID } from "./constants.js";
@@ -227,16 +227,36 @@ export function announceChanges(scene: any, changes: any, userId: string, option
  * Objects from their saved data, in drawing order, with their links resolved by id. Needs no
  * canvas, so the API builds a Scene's map with it whether the Scene is viewed or not.
  */
-export function buildObjects(data: ObjectData[]): ObjectType[] {
+export function buildObjects(data: ObjectData[], unreadable: Set<string> = new Set()): ObjectType[] {
     const sorted = [...data]
         .map((o, i) => ({ ...o, sort: o?.sort ?? i }))
         .sort(compareSort);
-    const objectEntries: [ObjectType, ObjectData][] = sorted.map(o => [ObjectType.create(o), o]);
+    const create = (o: ObjectData): ObjectType => {
+        if (unreadable.has(o.id)) return new UnknownObject(o.id);
+        try {
+            return ObjectType.create(o);
+        } catch (err) {
+            return new UnknownObject(o.id);
+        }
+    };
+    const objectEntries: [ObjectType, ObjectData][] = sorted.map(o => [create(o), o]);
     // A link to an object of a type this build does not know is kept, and drawn at the point
     // saved with it (UnknownObject gives no point of its own).
     // No prototype: a link's id is looked up as a key, and "constructor" is no object of the map.
     const objectMap = Object.assign(Object.create(null), Object.fromEntries(objectEntries.map(([obj]) => [obj.id, obj])));
-    objectEntries.forEach(([obj, data]) => obj.deserialize(data, objectMap));
+    // An entry of a known type in a shape this build cannot read (another package wrote the flag, or
+    // a later build changed a field) is kept as saved and not drawn, as an unknown type is. Before,
+    // it stopped the whole canvas from drawing. The map is built again with it so, for its links.
+    const failed: string[] = [];
+    for (const [obj, data] of objectEntries) {
+        try {
+            obj.deserialize(data, objectMap);
+        } catch (err) {
+            if (!unreadable.has(obj.id)) failed.push(obj.id);
+            console.warn(`${MODULE_ID} | The saved object ${obj.id} (${data.type}) could not be read and is kept as it is.`, err);
+        }
+    }
+    if (failed.length) return buildObjects(data, new Set([...unreadable, ...failed]));
     return objectEntries.map(o => o[0]);
 }
 

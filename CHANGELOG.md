@@ -23,6 +23,11 @@ below and publishes it as the release's notes, so write it before releasing.
   loses its tick there. The API builds a line with `arrows: "start" | "end" | "both"`.
 - **Elevation changes are arrowheads.** The two elevation waypoints are drawn as a filled arrowhead
   pointing along the line, in place of the wedge. Their keys, labels and D to flip them are as they were.
+- **Fixed:** Escape with the cursor in the right-click menu's name or tag field closes the menu;
+  Escape while an export area is being picked cancels the pick and brings the Export window back,
+  instead of closing it; a zone name left by clicking into the tag field no longer pulls the cursor
+  back into the name field; and a saved object this build cannot read is kept as it is, where it
+  stopped the whole scene from drawing.
 - **Needs Foundry 14.368 or later**, the oldest build it is tested on. Earlier 14 builds no longer
   offer to install it.
 

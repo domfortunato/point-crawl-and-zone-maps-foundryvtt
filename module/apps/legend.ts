@@ -204,8 +204,15 @@ export class LegendApp extends api.HandlebarsApplicationMixin(api.ApplicationV2)
         LegendApp.sync();
     }
 
-    /** The Key button shows whether the key is open: the tools column and the palette are drawn again. */
+    /**
+     * The Key button shows whether the key is open: the tools column and the palette are drawn again.
+     * Core prepares the controls once and keeps a toggle's state until its button is clicked, so the
+     * live state is written to the kept button first; closed by its own close control, the button
+     * stayed pressed and its next click did nothing.
+     */
     static controlsChanged() {
+        const button: any = ui.controls?.controls?.pczm?.tools?.pczmLegend;
+        if (button) button.active = LegendApp.wanted;
         if (ui.controls?.control?.name === "pczm") ui.controls.render();
         PaletteApp.refresh();
     }

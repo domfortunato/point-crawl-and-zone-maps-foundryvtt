@@ -1092,7 +1092,7 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
                         title: "pczm.tools.legend",
                         icon: "fas fa-key",
                         toggle: true,
-                        // Live state: open for this user, by the Key button or Grimwild mode.
+                        // Read when core prepares the controls; LegendApp.controlsChanged keeps it current.
                         active: LegendApp.wanted,
                         onChange: (event, active) => {
                             LegendApp.toggle(active);

@@ -170,21 +170,33 @@ export class ContextMenu extends api.HandlebarsApplicationMixin(
         const zone = this.zoneOption;
         const nameField = this.element.querySelector('input[name="zoneName"]');
         const tagField = this.element.querySelector('input[name="zoneTag"]');
+        // Core leaves Escape to a field that has the focus, as to the font list above: it closes the menu.
+        const escapes = (e: any) => {
+            if (e.key !== "Escape") return false;
+            this.close({ animate: false });
+            return true;
+        };
         if (zone && nameField) {
-            const rename = () => {
+            const rename = (refocus: boolean) => {
                 if (nameField.value.trim() === zone.name) return;
                 zone.rename(nameField.value);
-                this._show("zoneName");
+                // From Enter, the menu is drawn again with the cursor back in the field. From a change
+                // event the cursor has moved on, to the tag field or to a slider: the field shows the
+                // name already, and drawing the menu again pulled the cursor back and replaced the
+                // slider under the pointer.
+                if (refocus) this._show("zoneName");
             };
             nameField.addEventListener("keydown", (e) => {
+                if (escapes(e)) return;
                 if (e.key !== "Enter") return;
                 e.preventDefault();
-                rename();
+                rename(true);
             });
-            nameField.addEventListener("change", rename);
+            nameField.addEventListener("change", () => rename(false));
         }
         if (zone && tagField) {
             tagField.addEventListener("keydown", (e) => {
+                if (escapes(e)) return;
                 if (e.key !== "Enter") return;
                 e.preventDefault();
                 if (!tagField.value.trim()) return;
