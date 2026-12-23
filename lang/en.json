@@ -140,7 +140,15 @@
                 "minor": "minor path",
                 "major": "major path",
                 "dotted": "dotted path",
-                "pass": "pass"
+                "pass": "pass",
+                "lane": "lane",
+                "jump": "jump",
+                "scifi-station": "station",
+                "scifi-planet": "planet",
+                "scifi-starport": "starport",
+                "scifi-asteroid": "asteroid field",
+                "scifi-jump-gate": "jump gate",
+                "scifi-derelict": "derelict"
             },
             "region": {
                 "settlement": "settlement",

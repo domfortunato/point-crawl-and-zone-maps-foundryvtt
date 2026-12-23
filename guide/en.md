@@ -11,7 +11,7 @@ Help is also at hand while you work:
 - **The right-click menu:** right-click an object, with any of the tools, for everything you can
   change about it: size, font, opacity, color, look, links and more (see
   [The right-click menu](#the-right-click-menu)).
-- **Keys:** every key the tools use is listed under [Keys](#keys), and can be changed in Configure
+- **Keys:** every key the tools use is listed under [Keys](#keys); most can be changed in Configure
   Controls.
 
 ## Getting started
@@ -415,8 +415,9 @@ Some waypoints are directional. You can flip their direction by selecting the wa
 
 ## Keys
 
-Each key acts only while the Point Crawl and Zone Maps layer is active, and each can be changed in Configure
-Controls. Players you let draw have every key but R and H; other players have none of them, so their
+Each key acts only while the Point Crawl and Zone Maps layer is active. The letter keys, the brackets, N,
+Enter and the arrows can be changed in Configure Controls; Ctrl+Z, Ctrl+Y and Ctrl+Shift+Z are fixed, as are
+Foundry's own Delete, Escape and Ctrl+C, X and V. Players you let draw have every key but R and H; other players have none of them, so their
 keys work as they would without this module.
 
 - **V, A, L, S, W, Z, T, G:** the select, adjust, line, symbol, waypoint, zone, text and image tools

@@ -161,6 +161,10 @@ try {
   p.check(!!scifiShown && scifiSymbols.every(r => rowOf(scifi, r)?.icons === 1) && ['lane', 'jump', 'dotted', 'barrier', 'area', 'pass'].every(r => rowsOf(scifi).includes(r)) &&
     !rowsOf(scifi).includes('structure') && !rowsOf(scifi).includes('major') && scifi?.headings.length === 0,
   'the sci-fi theme: a row per symbol, its lanes and jumps, and no minor and major columns', { rows: rowsOf(scifi), headings: scifi?.headings })
+  // keyState lowercases the words it reads, so compare against the page itself.
+  const scifiWords = await pl.evaluate(() => Object.fromEntries(['scifi:station', 'scifi:asteroid', 'lane', 'jump', 'dotted'].map(r => [r, document.querySelector(`#pczm-legend [data-row="${r}"] .pczm-legend-word`)?.textContent.trim() ?? null])))
+  p.check(scifiWords['scifi:station'] === 'station' && scifiWords['scifi:asteroid'] === 'asteroid field' && scifiWords.lane === 'lane' && scifiWords.jump === 'jump' && scifiWords.dotted === 'dotted path',
+    "the sci-fi rows are worded as the book's rows are, in lowercase, not as the tool bar's labels", scifiWords)
 
   // Off: the player's key closes.
   await setMode(gm, false)

@@ -94,9 +94,11 @@ export class LegendApp extends api.HandlebarsApplicationMixin(api.ApplicationV2)
         const kind: MapKind = layer?.mapKind === "site" ? "site" : "region";
         const symbols: Record<string, any> = layer ? layer.themed(CONFIG.pczm.symbols, "symbols") : CONFIG.pczm.symbols;
         const lines: Record<string, any> = layer ? layer.themed(CONFIG.pczm.lineStyles, "lineStyles") : CONFIG.pczm.lineStyles;
-        const word = (keys: string[], fallback: string) => {
+        // The first key the language file has; else the entry's own label; else, for another package's entry
+        // with no label, its key.
+        const word = (keys: string[], fallback: string | undefined, key: string) => {
             for (const k of keys) if (game.i18n.has(k)) return game.i18n.localize(k);
-            return game.i18n.localize(fallback);
+            return game.i18n.localize(fallback ?? key);
         };
 
         // The symbols: the pairs under the minor and major headings, the rest one by one.
@@ -112,16 +114,18 @@ export class LegendApp extends api.HandlebarsApplicationMixin(api.ApplicationV2)
                 const row = PAIR_ROWS[kind][m[2]] ?? m[2];
                 pairs.push({
                     row,
-                    label: word([`pczm.legend.${kind}.${row}`, `pczm.legend.rows.${row}`], symbols[`major-${m[2]}`].label),
+                    label: word([`pczm.legend.${kind}.${row}`, `pczm.legend.rows.${row}`], symbols[`major-${m[2]}`].label, m[2]),
                     icons: [{ src: symbols[`minor-${m[2]}`].icon, kind: "symbol" }, { src: symbols[`major-${m[2]}`].icon, kind: "symbol" }]
                 });
             } else {
-                singles.push({ row: key, label: word([`pczm.legend.rows.${key}`], def.label), icons: [{ src: def.icon, kind: "symbol" }] });
+                // A themed symbol is keyed "scifi:station"; its words are keyed "scifi-station", as its label is.
+                const id = key.replace(/:/g, "-");
+                singles.push({ row: key, label: word([`pczm.legend.rows.${id}`], def.label, id), icons: [{ src: def.icon, kind: "symbol" }] });
             }
         }
 
         // The lines: the barrier stands with the marks, the paths in their own column.
-        const lineRow = (key: string): LegendRow => ({ row: key, label: word([`pczm.legend.rows.${key}`], lines[key].label), icons: [{ src: lines[key].icon, kind: "line" }] });
+        const lineRow = (key: string): LegendRow => ({ row: key, label: word([`pczm.legend.rows.${key}`], lines[key].label, key), icons: [{ src: lines[key].icon, kind: "line" }] });
         const paths = Object.keys(lines).filter(k => k !== "barrier")
             .sort((a, b) => (PATH_ORDER.includes(a) ? PATH_ORDER.indexOf(a) : 9) - (PATH_ORDER.includes(b) ? PATH_ORDER.indexOf(b) : 9))
             .map(lineRow);
