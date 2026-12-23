@@ -1,7 +1,7 @@
 import { ObjectData, ObjectDrawLayers, ObjectIdMapping, ObjectType, PointMover } from "../classes/object.js";
 import { ConstrainedPoint, ConstrainedPointData } from "../classes/constrained-point.js";
 import { Vec2, SnapPoint, SnapType, AdjustmentPoint, PointType } from "../dto.js";
-import { add2, catmullRom, distanceToLine, dotProduct, eq2, length2, lengthAndUnitVector, lineIntersectsBox, mult2, nearestOnPath, normal, pathLength, pointAlongPath, sub2, trimPath } from "../helpers/utils.js";
+import { add2, catmullRom, catmullRomStretch, distanceToLine, dotProduct, eq2, length2, lengthAndUnitVector, lineIntersectsBox, mult2, nearestOnPath, normal, pathLength, pointAlongPath, sub2, trimPath } from "../helpers/utils.js";
 import { Symbol } from "./symbol.js";
 
 /** Where a line has arrowheads: at its start, its end or both; null for none. */
@@ -350,6 +350,25 @@ export class Line extends ObjectType {
         this.points = kept;
         if (kept.length <= 2) this.smooth = false;
         return true;
+    }
+
+    /**
+     * Add a corner where a point lies on the line, as near as a click selects it, between the two points it
+     * lies between; the index it takes. It goes on the line itself, so a straight line keeps its shape and
+     * what is linked along it stays put; a curve, drawn again through it, shifts a little near it. Not at
+     * a point it has (a few pixels off).
+     */
+    addAdjustmentPoint(pt: Vec2): number | undefined {
+        const pts = this.points.map(p => p.point);
+        let best: { i: number, at: Vec2, dist: number } | undefined;
+        for (let i = 0; i < pts.length - 1; i++) {
+            const near = nearestOnPath(this.smooth ? [pts[i], ...catmullRomStretch(pts, i)] : [pts[i], pts[i + 1]], pt);
+            const apart = Math.min(length2(sub2(near.pt, pts[i])), length2(sub2(near.pt, pts[i + 1])));
+            if (near.dist <= this.selectTolerance && apart > 2 && (!best || near.dist < best.dist)) best = { i, at: near.pt, dist: near.dist };
+        }
+        if (!best) return undefined;
+        this.points.splice(best.i + 1, 0, new ConstrainedPoint(PointType.line, [...best.at] as Vec2));
+        return best.i + 1;
     }
 
     getParametricPoint(t: number, type: PointType): Vec2 {

@@ -163,16 +163,19 @@ export function simplifyPath(points: Vec2[], epsilon: number): Vec2[] {
 /** A Catmull–Rom curve through every point, as a polyline with a vertex about every `step` px. */
 export function catmullRom(points: Vec2[], step = 5): Vec2[] {
     if (points.length < 3) return [...points];
-    const out: Vec2[] = [points[0]];
-    for (let i = 0; i < points.length - 1; i++) {
-        const p0 = points[Math.max(i - 1, 0)], p1 = points[i], p2 = points[i + 1], p3 = points[Math.min(i + 2, points.length - 1)];
-        const n = Math.max(1, Math.ceil(length2(sub2(p2, p1)) / step));
-        for (let k = 1; k <= n; k++) {
-            const t = k / n, t2 = t * t, t3 = t2 * t;
-            const c = (q0: number, q1: number, q2: number, q3: number) =>
-                0.5 * ((2 * q1) + (-q0 + q2) * t + (2 * q0 - 5 * q1 + 4 * q2 - q3) * t2 + (-q0 + 3 * q1 - 3 * q2 + q3) * t3);
-            out.push([c(p0[0], p1[0], p2[0], p3[0]), c(p0[1], p1[1], p2[1], p3[1])]);
-        }
+    return [points[0], ...points.slice(1).flatMap((_, i) => catmullRomStretch(points, i, step))];
+}
+
+/** The stretch of catmullRom's curve from points[i] to points[i + 1], without its start. */
+export function catmullRomStretch(points: Vec2[], i: number, step = 5): Vec2[] {
+    const p0 = points[Math.max(i - 1, 0)], p1 = points[i], p2 = points[i + 1], p3 = points[Math.min(i + 2, points.length - 1)];
+    const n = Math.max(1, Math.ceil(length2(sub2(p2, p1)) / step));
+    const out: Vec2[] = [];
+    for (let k = 1; k <= n; k++) {
+        const t = k / n, t2 = t * t, t3 = t2 * t;
+        const c = (q0: number, q1: number, q2: number, q3: number) =>
+            0.5 * ((2 * q1) + (-q0 + q2) * t + (2 * q0 - 5 * q1 + 4 * q2 - q3) * t2 + (-q0 + 3 * q1 - 3 * q2 + q3) * t3);
+        out.push([c(p0[0], p1[0], p2[0], p3[0]), c(p0[1], p1[1], p2[1], p3[1])]);
     }
     return out;
 }

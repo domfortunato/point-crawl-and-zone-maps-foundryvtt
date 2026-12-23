@@ -188,9 +188,33 @@ export class AdjustTool extends Tool {
         this.updateIndicators();
     }
 
-    /** A double-click takes away the points under it that can go: a line's corner or end, a zone's corner. */
+    /**
+     * A double-click on points takes away those that can go: a line's corner or end, a zone's corner. Away
+     * from every point, on a line or a zone's edge, it adds one there.
+     */
     async onDoubleClick(event: any) {
-        await this._remove(this._covered(pressPoint(event)));
+        const pt = pressPoint(event);
+        const covered = this._covered(pt);
+        if (covered.length) await this._remove(covered);
+        else await this._add(pt);
+    }
+
+    /**
+     * Add a point where a point lies on a line or a zone's edge, to each one it lies on, as one edit (an edge
+     * two zones share takes it on both), picked so a drag moves it.
+     */
+    async _add(pt: Vec2) {
+        const added = pickable(this.layer).flatMap(object => {
+            const index = object.addAdjustmentPoint(pt);
+            return index === undefined ? [] : [{ object, index }];
+        });
+        if (!added.length) return;
+        this.updatePoints();
+        this.selectedAdjustmentPoints = this.adjustmentPoints.filter(apt => added.some(a => a.object === apt.object && a.index === apt.index));
+        const saved = this.layer.registerHistory();
+        this.layer.redraw();
+        this.updateIndicators();
+        await saved;
     }
 
     /**

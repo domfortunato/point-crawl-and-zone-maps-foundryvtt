@@ -291,6 +291,11 @@ export class ObjectType {
         return false;
     }
 
+    /** Add an adjustment point where a point lies on it (the adjust tool); the index it takes, or undefined. Most objects take none. */
+    addAdjustmentPoint(pt: Vec2): number | undefined {
+        return undefined;
+    }
+
     /**
      * Where it stands for a move with the select tool or the arrow keys, whichever tool is active: what moves
      * with it is found by these. A label has one point, where it is drawn, and a selected picture its centre;

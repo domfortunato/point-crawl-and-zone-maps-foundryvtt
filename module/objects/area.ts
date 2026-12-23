@@ -359,15 +359,18 @@ export class Area extends ObjectType {
         for (const i of drop) this.points.splice(i, 1);
         return true;
     }
-    /** Add a corner on an edge. An ellipse takes none: it is reshaped by its sides. */
-    addVertex(index: number, t: number) {
-        if (this.ellipse) return;
+    /**
+     * Add a corner where a point lies on an edge, on the edge itself, so its outline and what is linked
+     * along it stay put; the index it takes. An ellipse takes none: it is reshaped by its sides.
+     */
+    addAdjustmentPoint(point: Vec2): number | undefined {
+        const hit = this.ellipse ? undefined : this.lineHitTest(point);
+        if (!hit) return undefined;
+        const [index, t] = hit;
         const pt1 = this.points[index];
         const pt2 = this.points[(index + 1) % this.points.length];
-        const d = sub2(pt2, pt1);
-        const [l, u] = lengthAndUnitVector(d);
-        const pt = add2(pt1, mult2(u, l * t));
-
-        this.points.splice(index + 1, 0, pt);
+        const [l, u] = lengthAndUnitVector(sub2(pt2, pt1));
+        this.points.splice(index + 1, 0, add2(pt1, mult2(u, l * t)));
+        return index + 1;
     }
 }

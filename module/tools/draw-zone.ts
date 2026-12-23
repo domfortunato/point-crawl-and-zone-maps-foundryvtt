@@ -334,9 +334,7 @@ export class DrawZoneTool extends Tool {
             await this.layer.registerHistory();
         } else {
             for (const area of this._areas()) {
-                const hit = area.lineHitTest(eventPt);
-                if (hit) {
-                    area.addVertex(...hit);
+                if (area.addAdjustmentPoint(eventPt) !== undefined) {
                     await this.layer.registerHistory();
                     break;
                 }

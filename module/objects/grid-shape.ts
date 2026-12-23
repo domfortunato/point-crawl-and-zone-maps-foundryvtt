@@ -217,7 +217,6 @@ export function withCells<TBase extends AreaClass>(Base: TBase) {
         removeAdjustmentPoints(indexes: number[]): boolean {
             return false;
         }
-        addVertex(index: number, t: number) {}
 
         undraw() {
             super.undraw();
