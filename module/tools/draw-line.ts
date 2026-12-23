@@ -73,26 +73,11 @@ export class DrawLineTool extends Tool {
 
     optionsActions() {
         return {
-            // Freehand, Grid and Corners exclude one another.
-            "toggle-freehand": () => {
-                this.freehand = !this.freehand;
-                if (this.freehand) this.grid = this.corners = false;
-                this.cancel();
-                this._updateOptionsElement();
-            },
+            "toggle-freehand": () => this._toggle("freehand"),
             "toggle-grid": () => {
-                if (!snapshotOf(canvas.grid)) return;
-                this.grid = !this.grid;
-                if (this.grid) this.freehand = this.corners = false;
-                this.cancel();
-                this._updateOptionsElement();
+                if (snapshotOf(canvas.grid)) this._toggle("grid");
             },
-            "toggle-corners": () => {
-                this.corners = !this.corners;
-                if (this.corners) this.freehand = this.grid = false;
-                this.cancel();
-                this._updateOptionsElement();
-            },
+            "toggle-corners": () => this._toggle("corners"),
             "set-line-style": (target) => {
                 this.activeStyle = target.dataset.lineStyle;
                 this._updateOptionsElement();
@@ -100,47 +85,37 @@ export class DrawLineTool extends Tool {
         };
     }
 
-    _getLineObject(): Line {
+    /** Freehand, Grid or Corners switched; one on turns the other two off. A line half drawn is dropped. */
+    _toggle(mode: "freehand" | "grid" | "corners") {
+        this[mode] = !this[mode];
+        if (this[mode]) for (const other of ["freehand", "grid", "corners"] as const) if (other !== mode) this[other] = false;
+        this.cancel();
+        this._updateOptionsElement();
+    }
+
+    /** A line through points in the active style; none when the style is gone. */
+    _lineOf(points: ConstrainedPoint[], freehand: boolean): Line | undefined {
         const style = CONFIG.pczm.lineStyles[this.activeStyle];
-        if (style && this.stroke) {
-            const line = new (style.lineClass as typeof Line)();
-            line.construct(
-                this.stroke,
-                this.activeStyle,
-                this.freehand && !this.walk
-            );
-            return line;
-        }
-        return undefined;
+        if (!style) return undefined;
+        const line = new (style.lineClass as typeof Line)();
+        line.construct(points, this.activeStyle, freehand);
+        return line;
+    }
+
+    /** The line the drag is drawing. */
+    _getLineObject(): Line | undefined {
+        return this.stroke ? this._lineOf(this.stroke, this.freehand && !this.walk) : undefined;
     }
 
     _updatePreview() {
         this.layer.clearPreview();
-
-        const previewLine = this._getLineObject();
-        if (previewLine) {
-            const layers = {
-                lines: this.layer.preview
-            };
-            previewLine.drawPreview(layers);
-        }
-
-        if (this.snapPoint) {
-            this.drawSnapMarker(this.snapPoint.pt);
-        }
-    }
-
-    _submitStroke() {
-        this.layer.addObject(this._getLineObject());
+        this._getLineObject()?.drawPreview({ lines: this.layer.preview });
+        if (this.snapPoint) this.drawSnapMarker(this.snapPoint.pt);
     }
 
     /** A line through points, straight from corner to corner, in the active style; none with fewer than two. */
     _draftLine(points: ConstrainedPoint[]): Line | undefined {
-        const style = CONFIG.pczm.lineStyles[this.activeStyle];
-        if (!style || points.length < 2) return undefined;
-        const line = new (style.lineClass as typeof Line)();
-        line.construct(points, this.activeStyle, false);
-        return line;
+        return points.length < 2 ? undefined : this._lineOf(points, false);
     }
 
     /** The unfinished line: its corners joined, on to the pointer, a dot on each corner and the first one lit when a click there closes it. */
@@ -348,9 +323,14 @@ export class DrawLineTool extends Tool {
 
     /** A stroke cut short (MapLayer.cancelDrag): nothing is left to draw on to the pointer. */
     onDragLeftCancel(): void {
+        this._endStroke();
+        this.snapPoint = undefined;
+    }
+
+    /** The drag's stroke, path and grid walk done with. */
+    _endStroke() {
         this.stroke = undefined;
         this.trace = undefined;
-        this.snapPoint = undefined;
         this.walk = null;
         this.head = null;
     }
@@ -362,13 +342,10 @@ export class DrawLineTool extends Tool {
             return;
         }
         if (pathLength(this.stroke.map(pt => pt.point)) > 10) {
-            this._submitStroke();
+            this.layer.addObject(this._getLineObject());
         }
         this.layer.clearPreview();
-        this.stroke = undefined;
-        this.trace = undefined;
-        this.walk = null;
-        this.head = null;
+        this._endStroke();
     }
 
 }
