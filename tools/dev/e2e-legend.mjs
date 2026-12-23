@@ -90,8 +90,8 @@ try {
   const region = await keyState(pl)
   await p.shot(pl, 'key-region')
   const regionRows = ['settlement', 'site', 'danger', 'curiosity', 'barrier', 'area', 'rough', 'minor', 'major', 'pass', 'waypoint']
-  p.check(!!shown && region?.visible && regionRows.every(r => rowsOf(region).includes(r)) && !rowsOf(region).includes('elevation') && !rowsOf(region).includes('structure'),
-    'on, the player sees the key with the Region rows: settlement, site, danger, curiosity, barrier, area, the three paths, pass and waypoint', rowsOf(region))
+  p.check(!!shown && region?.visible && JSON.stringify(rowsOf(region)) === JSON.stringify(regionRows),
+    "on, the player sees the key with the book's Region rows and no other: settlement, site, danger, curiosity, barrier, area, the rough, minor and major paths, pass and waypoint", rowsOf(region))
   p.check(['settlement', 'site', 'danger'].every(r => rowOf(region, r)?.icons === 2) && ['curiosity', 'barrier', 'area', 'rough', 'minor', 'major', 'pass', 'waypoint'].every(r => rowOf(region, r)?.icons === 1) &&
     region?.headings.includes('minor') && region.headings.includes('major'),
   'settlement, site and danger show a minor and a major symbol under those headings; the other rows one icon each', { icons: region?.rows.map(r => [r.row, r.icons]), headings: region?.headings })
@@ -148,7 +148,7 @@ try {
   const site = await keyState(pl)
   await p.shot(pl, 'key-site')
   const siteRows = ['structure', 'nature', 'hazard', 'curiosity', 'barrier', 'area', 'rough', 'minor', 'major', 'pass', 'elevation']
-  p.check(!!siteSet && !!siteShown && siteRows.every(r => rowsOf(site).includes(r)) && !rowsOf(site).includes('waypoint') && !rowsOf(site).includes('settlement') &&
+  p.check(!!siteSet && !!siteShown && JSON.stringify(rowsOf(site)) === JSON.stringify(siteRows) &&
     rowOf(site, 'elevation')?.text.includes('elevation change') && ['structure', 'nature', 'hazard'].every(r => rowOf(site, r)?.icons === 2),
   "Site: the Map kind is saved with the scene, and the player's key names structure, nature and hazard, and an elevation change in place of the waypoint", { siteSet, rows: rowsOf(site), elevation: rowOf(site, 'elevation')?.text })
 
@@ -158,12 +158,12 @@ try {
   await pl.waitForTimeout(scaled(400))
   const scifi = await keyState(pl)
   const scifiSymbols = ['scifi:station', 'scifi:planet', 'scifi:starport', 'scifi:asteroid', 'scifi:jump-gate', 'scifi:derelict']
-  p.check(!!scifiShown && scifiSymbols.every(r => rowOf(scifi, r)?.icons === 1) && ['lane', 'jump', 'dotted', 'barrier', 'area', 'pass'].every(r => rowsOf(scifi).includes(r)) &&
-    !rowsOf(scifi).includes('structure') && !rowsOf(scifi).includes('major') && scifi?.headings.length === 0,
+  p.check(!!scifiShown && scifiSymbols.every(r => rowOf(scifi, r)?.icons === 1) && ['lane', 'jump', 'barrier', 'area', 'pass'].every(r => rowsOf(scifi).includes(r)) &&
+    !rowsOf(scifi).includes('dotted') && !rowsOf(scifi).includes('structure') && !rowsOf(scifi).includes('major') && scifi?.headings.length === 0,
   'the sci-fi theme: a row per symbol, its lanes and jumps, and no minor and major columns', { rows: rowsOf(scifi), headings: scifi?.headings })
   // keyState lowercases the words it reads, so compare against the page itself.
-  const scifiWords = await pl.evaluate(() => Object.fromEntries(['scifi:station', 'scifi:asteroid', 'lane', 'jump', 'dotted'].map(r => [r, document.querySelector(`#pczm-legend [data-row="${r}"] .pczm-legend-word`)?.textContent.trim() ?? null])))
-  p.check(scifiWords['scifi:station'] === 'station' && scifiWords['scifi:asteroid'] === 'asteroid field' && scifiWords.lane === 'lane' && scifiWords.jump === 'jump' && scifiWords.dotted === 'dotted path',
+  const scifiWords = await pl.evaluate(() => Object.fromEntries(['scifi:station', 'scifi:asteroid', 'lane', 'jump'].map(r => [r, document.querySelector(`#pczm-legend [data-row="${r}"] .pczm-legend-word`)?.textContent.trim() ?? null])))
+  p.check(scifiWords['scifi:station'] === 'station' && scifiWords['scifi:asteroid'] === 'asteroid field' && scifiWords.lane === 'lane' && scifiWords.jump === 'jump',
     "the sci-fi rows are worded as the book's rows are, in lowercase, not as the tool bar's labels", scifiWords)
 
   // Off: the player's key closes.

@@ -100,11 +100,13 @@ export function pczmConfig() {
                 lineClass: BarrierLine,
                 selectTolerance: 13
             },
+            // Not in the map's key: the book's key has rough, minor and major paths and no dotted one.
             dotted: {
                 label: 'pczm.lineStyles.dotted',
                 icon: assetPath('lines/dotted.svg'),
                 lineClass: DotLine,
-                selectTolerance: 6
+                selectTolerance: 6,
+                legend: false
             },
             // The sci-fi theme's: a thin trade lane, and a jump in long dashes.
             lane: {

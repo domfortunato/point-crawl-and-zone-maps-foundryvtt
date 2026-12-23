@@ -106,6 +106,8 @@ export class LegendApp extends api.HandlebarsApplicationMixin(api.ApplicationV2)
         const singles: LegendRow[] = [];
         const paired = new Set<string>();
         for (const [key, def] of Object.entries(symbols)) {
+            // An entry with `legend: false` is left out of the key.
+            if (def.legend === false) continue;
             const m = key.match(/^(minor|major)-(.+)$/);
             const other = m ? `${m[1] === "minor" ? "major" : "minor"}-${m[2]}` : null;
             if (m && other in symbols) {
@@ -126,11 +128,11 @@ export class LegendApp extends api.HandlebarsApplicationMixin(api.ApplicationV2)
 
         // The lines: the barrier stands with the marks, the paths in their own column.
         const lineRow = (key: string): LegendRow => ({ row: key, label: word([`pczm.legend.rows.${key}`], lines[key].label, key), icons: [{ src: lines[key].icon, kind: "line" }] });
-        const paths = Object.keys(lines).filter(k => k !== "barrier")
+        const paths = Object.keys(lines).filter(k => k !== "barrier" && lines[k].legend !== false)
             .sort((a, b) => (PATH_ORDER.includes(a) ? PATH_ORDER.indexOf(a) : 9) - (PATH_ORDER.includes(b) ? PATH_ORDER.indexOf(b) : 9))
             .map(lineRow);
         const marks: LegendRow[] = pairs.length ? [...singles] : [];
-        if (lines.barrier) marks.push(lineRow("barrier"));
+        if (lines.barrier && lines.barrier.legend !== false) marks.push(lineRow("barrier"));
         const pattern: any = Object.values(CONFIG.pczm.patterns ?? {}).find((p: any) => p.texture);
         if (pattern) marks.push({ row: "area", label: game.i18n.localize("pczm.legend.rows.area"), icons: [], swatch: pattern.texture });
 

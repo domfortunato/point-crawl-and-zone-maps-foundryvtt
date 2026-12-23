@@ -139,7 +139,6 @@
                 "rough": "rough path",
                 "minor": "minor path",
                 "major": "major path",
-                "dotted": "dotted path",
                 "pass": "pass",
                 "lane": "lane",
                 "jump": "jump",
