@@ -1,7 +1,7 @@
 import { DocumentLinks } from "../classes/links.js";
 import { lookOption } from "../classes/looks.js";
 import { arrowsOption } from "../classes/arrows.js";
-import { isClosedLine, zoneOfLine } from "../classes/enclose.js";
+import { ringOf, zoneOfRing } from "../classes/enclose.js";
 import { colorOption } from "../classes/colors.js";
 import { fontOption } from "../classes/fonts.js";
 import { keyOf, tip, withKey } from "../classes/tips.js";
@@ -228,14 +228,17 @@ export class SelectTool extends Tool {
                     }
                 } : {})
             } : {};
-            // A closed line (a town wall): a zone with its corners, laid under it for a fill and a name.
-            const wallOptions = isClosedLine(single) ? {
+            // A ring of lines (a town wall: one closed line, or several joined end to end): a zone with its
+            // corners, laid under it for a fill and a name.
+            const ring = ringOf(this.layer, this.layer.selection);
+            const liveRing = this._live(ring?.lines ?? []);
+            const wallOptions = ring ? {
                 makeZone: {
                     icon: 'fa-fill-drip',
                     label: 'pczm.menu.makeZone',
                     handler: () => {
-                        const line = liveSingle()[0];
-                        if (isClosedLine(line)) zoneOfLine(this.layer, line);
+                        const live = ringOf(this.layer, liveRing());
+                        if (live) zoneOfRing(this.layer, live);
                     }
                 }
             } : {};
