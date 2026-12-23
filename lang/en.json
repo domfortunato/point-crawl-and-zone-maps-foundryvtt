@@ -16,7 +16,7 @@
             "layers": "Layers: hide or lock a kind of object while you edit",
             "export": "Export the map as an image or PDF",
             "guide": "Guide: how to draw and run maps with these tools",
-            "legend": "Key: what the symbols and lines mean. In Grimwild mode players always see it",
+            "legend": "Key: what the symbols and lines mean. Always display key for players, in the settings, shows it to every player",
             "control": "Point Crawl and Zone Maps"
         },
         "tips": {
@@ -128,7 +128,7 @@
         },
         "legend": {
             "title": "Key",
-            "setting": "Grimwild mode",
+            "setting": "Always display key for players",
             "settingHint": "Players always see the map's key, as on a Grimwild map page: a small window naming the symbols and lines, which they can move but not close. Its words follow each scene's Map kind.",
             "minor": "minor",
             "major": "major",

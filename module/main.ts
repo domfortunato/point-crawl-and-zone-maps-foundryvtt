@@ -36,8 +36,9 @@ Hooks.on("init", () => {
         default: false,
         onChange: () => PaletteApp.refresh()
     });
-    // Grimwild mode: players always see the map's key (apps/legend.ts). A world setting, Gamemasters only.
-    game.settings.register(MODULE_ID, "grimwildMode", {
+    // Always display key for players: players always see the map's key (apps/legend.ts). A world setting,
+    // Gamemasters only.
+    game.settings.register(MODULE_ID, "keyForPlayers", {
         name: "pczm.legend.setting",
         hint: "pczm.legend.settingHint",
         scope: "world",
@@ -45,11 +46,8 @@ Hooks.on("init", () => {
         config: true,
         type: Boolean,
         default: false,
-        // The key shows or goes; an open line or symbol tool shows the book's sets, or the whole ones again.
-        onChange: () => {
-            LegendApp.sync();
-            canvas.pczm?.showThemedTools();
-        }
+        // The players' key shows or goes.
+        onChange: () => LegendApp.sync()
     });
     // The key opened with the Key button (this browser), and where it was dragged.
     game.settings.register(MODULE_ID, "legendOpen", {

@@ -31,9 +31,10 @@ const PATH_ORDER = ["rough", "minor", "major"];
  * pairs (sci-fi) lists its symbols one by one. The words follow the scene's Map kind (the scene settings)
  * and its theme.
  *
- * Grimwild mode (a world setting) holds it open on every player's screen: they drag it, kept in their
- * browser, but cannot close it, and Escape leaves it. A Gamemaster, or a player picked to draw, opens and
- * closes it for themselves with the Key button in the tools column and the palette (a client setting).
+ * Always display key for players (a world setting) holds it open on every player's screen: they drag
+ * it, kept in their browser, but cannot close it, and Escape leaves it. A Gamemaster, or a player picked
+ * to draw, opens and closes it for themselves with the Key button in the tools column and the palette
+ * (a client setting).
  */
 export class LegendApp extends floatingApp(api.HandlebarsApplicationMixin(api.ApplicationV2)) {
     static DEFAULT_OPTIONS = {
@@ -61,9 +62,9 @@ export class LegendApp extends floatingApp(api.HandlebarsApplicationMixin(api.Ap
         return { left: Math.max(120, Math.round(window.innerWidth - 820)), top: 70 };
     }
 
-    /** Grimwild mode: players always see the key (a world setting). */
+    /** Always display key for players: players always see the key (a world setting). */
     static get mode(): boolean {
-        try { return !!game.settings.get(MODULE_ID, "grimwildMode"); } catch { return false; }
+        try { return !!game.settings.get(MODULE_ID, "keyForPlayers"); } catch { return false; }
     }
 
     /** This user asked for the key with the Key button (a client setting). */
@@ -71,7 +72,7 @@ export class LegendApp extends floatingApp(api.HandlebarsApplicationMixin(api.Ap
         try { return !!game.settings.get(MODULE_ID, "legendOpen"); } catch { return false; }
     }
 
-    /** Held open for this user: Grimwild mode, and not a Gamemaster. */
+    /** Held open for this user: the key is displayed for players, and this is not a Gamemaster. */
     static get held(): boolean {
         return LegendApp.mode && !game.user?.isGM;
     }
@@ -98,8 +99,8 @@ export class LegendApp extends floatingApp(api.HandlebarsApplicationMixin(api.Ap
         const singles: LegendRow[] = [];
         const paired = new Set<string>();
         for (const [key, def] of Object.entries(symbols)) {
-            // An entry with `grimwild: false` is left out of the key.
-            if (def.grimwild === false) continue;
+            // A retired entry is left out of the key.
+            if (def.retired) continue;
             const m = key.match(/^(minor|major)-(.+)$/);
             const other = m ? `${m[1] === "minor" ? "major" : "minor"}-${m[2]}` : null;
             if (m && other in symbols) {
@@ -120,11 +121,11 @@ export class LegendApp extends floatingApp(api.HandlebarsApplicationMixin(api.Ap
 
         // The lines: the barrier stands with the marks, the paths in their own column.
         const lineRow = (key: string): LegendRow => ({ row: key, label: word([`pczm.legend.rows.${key}`], lines[key].label, key), icons: [{ src: lines[key].icon, kind: "line" }] });
-        const paths = Object.keys(lines).filter(k => k !== "barrier" && lines[k].grimwild !== false)
+        const paths = Object.keys(lines).filter(k => k !== "barrier" && !lines[k].retired)
             .sort((a, b) => (PATH_ORDER.includes(a) ? PATH_ORDER.indexOf(a) : 9) - (PATH_ORDER.includes(b) ? PATH_ORDER.indexOf(b) : 9))
             .map(lineRow);
         const marks: LegendRow[] = pairs.length ? [...singles] : [];
-        if (lines.barrier && lines.barrier.grimwild !== false) marks.push(lineRow("barrier"));
+        if (lines.barrier && !lines.barrier.retired) marks.push(lineRow("barrier"));
         const pattern: any = Object.values(CONFIG.pczm.patterns ?? {}).find((p: any) => p.texture);
         if (pattern) marks.push({ row: "area", label: game.i18n.localize("pczm.legend.rows.area"), icons: [], swatch: pattern.texture });
 
@@ -149,11 +150,11 @@ export class LegendApp extends floatingApp(api.HandlebarsApplicationMixin(api.Ap
 
     _onRender(context: any, options: any) {
         super._onRender?.(context, options);
-        // A player in Grimwild mode has no close control.
+        // A player the key is held open for has no close control.
         this.element.classList.toggle("pczm-legend-held", LegendApp.held);
     }
 
-    /** A player in Grimwild mode cannot close it at all; only sync does, when the mode goes off. Escape never does. */
+    /** A player it is held open for cannot close it at all; only sync does, when the setting goes off. Escape never does. */
     async close(options: any = {}) {
         if (LegendApp.held && !options.pczmSync) return this;
         return super.close(options);
@@ -166,7 +167,7 @@ export class LegendApp extends floatingApp(api.HandlebarsApplicationMixin(api.Ap
         LegendApp.controlsChanged();
     }
 
-    /** The Key button: open the key for this user, or close it. Held open (a player in Grimwild mode), it stays. */
+    /** The Key button: open the key for this user, or close it. Held open (a player, with the key displayed for players), it stays. */
     static async toggle(active: boolean) {
         if (LegendApp.held) {
             LegendApp.sync();

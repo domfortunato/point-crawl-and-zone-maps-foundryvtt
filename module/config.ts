@@ -86,14 +86,14 @@ export function pczmConfig() {
                 lineClass: BarrierLine,
                 selectTolerance: 13
             },
-            // Not in the book, whose paths are rough, minor and major: left out of the map's key, and out of
-            // the tools while Grimwild mode is on (`grimwild: false`).
+            // Retired: no theme lists it and the tools never offer it, nor the key. Maps drawn with it still
+            // draw it, and its lines can still be edited.
             dotted: {
                 label: 'pczm.lineStyles.dotted',
                 icon: assetPath('lines/dotted.svg'),
                 lineClass: DotLine,
                 selectTolerance: 6,
-                grimwild: false
+                retired: true
             },
             // The sci-fi theme's: a thin trade lane, and a jump in long dashes.
             lane: {
@@ -163,7 +163,7 @@ export function pczmConfig() {
                 haloColor: '#efe0bb',
                 background: assetPath('themes/fantasy/parchment.svg'),
                 symbols: [...FANTASY_SYMBOLS, 'curiosity'],
-                lineStyles: ['major', 'minor', 'rough', 'barrier', 'dotted']
+                lineStyles: ['major', 'minor', 'rough', 'barrier']
             },
             scifi: {
                 label: 'pczm.themes.scifi',
@@ -173,7 +173,7 @@ export function pczmConfig() {
                 haloColor: '#070b18',
                 background: assetPath('themes/scifi/starfield.svg'),
                 symbols: SCIFI_SYMBOLS.map(name => `scifi:${name}`),
-                lineStyles: ['lane', 'jump', 'dotted', 'barrier']
+                lineStyles: ['lane', 'jump', 'barrier']
             },
             // A ship's computer terminal: phosphor green on a dark screen, in a terminal's raster font.
             terminal: {
@@ -184,7 +184,7 @@ export function pczmConfig() {
                 haloColor: '#031a08',
                 background: assetPath('themes/terminal/screen.svg'),
                 symbols: SCIFI_SYMBOLS.map(name => `scifi:${name}`),
-                lineStyles: ['lane', 'jump', 'dotted', 'barrier']
+                lineStyles: ['lane', 'jump', 'barrier']
             }
         },
         patterns: {
