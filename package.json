@@ -60,7 +60,8 @@
         "dev:textbox": "node tools/dev/e2e-textbox.mjs",
         "dev:review4": "node tools/dev/e2e-review4.mjs",
         "dev:tips": "node tools/dev/e2e-tips.mjs",
-    "dev:arrows": "node tools/dev/e2e-arrows.mjs"
+    "dev:arrows": "node tools/dev/e2e-arrows.mjs",
+    "dev:settlement": "node tools/dev/e2e-settlement.mjs"
     },
     "private": true,
     "devDependencies": {
