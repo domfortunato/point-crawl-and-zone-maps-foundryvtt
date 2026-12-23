@@ -18,7 +18,7 @@ export interface PointerPress {
  * they are removed by identity, and the presses they follow. A left press becomes a click, a drag or a
  * double click (a second click within 250 ms and 3 px) for the active tool, and the export's one-off
  * drag (the layer's capture) takes the mouse first. Made once with the layer, which attaches and
- * detaches the handlers and reads and clears the presses through its interactionData accessors.
+ * detaches the handlers, reads the left press through its interactionData getter and clears both.
  */
 export class PointerInput {
     // Stage handlers bound once, so _deactivate removes exactly what _activate added.
@@ -63,7 +63,7 @@ export class PointerInput {
         if (event.button !== 0) return;
         (this.layer.tools.selectObject as SelectTool)?.closeMenu();
         // A record still due (a nudge) is made before this press makes another edit.
-        this.layer.recordNow();
+        this.layer.store.recordNow();
         const pt = event.data.getLocalPosition(canvas.app.stage);
         if (this.layer.capture) {
             this.layer.capture.down(pt);
@@ -147,7 +147,7 @@ export class PointerInput {
 
     _rightMouseDown(event) {
         (this.layer.tools.selectObject as SelectTool)?.closeMenu();
-        this.layer.recordNow();
+        this.layer.store.recordNow();
         const pt = event.data.getLocalPosition(canvas.app.stage);
         this.interactionDataRight = {
             screenOrigin: { x: event.global.x, y: event.global.y },

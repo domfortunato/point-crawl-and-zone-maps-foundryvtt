@@ -51,35 +51,14 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
         return this.store.undoHistory;
     }
 
-    set undoHistory(value: HistoryEntry[]) {
-        this.store.undoHistory = value;
-    }
-
     /** Edits undone, newest last, each held as what it put back (MapStore). */
     get redoHistory(): HistoryEntry[] {
         return this.store.redoHistory;
     }
 
-    set redoHistory(value: HistoryEntry[]) {
-        this.store.redoHistory = value;
-    }
-
-    /** The map as last saved or loaded, deep-copied: an edit is the difference from it (MapStore). */
-    get baseline(): LayerData | undefined {
-        return this.store.baseline;
-    }
-
-    set baseline(value: LayerData | undefined) {
-        this.store.baseline = value;
-    }
-
     /** Whether the viewed Scene's map is loaded, so an edit can be told from it (MapStore). */
     get loaded(): boolean {
         return this.store.loaded;
-    }
-
-    set loaded(value: boolean) {
-        this.store.loaded = value;
     }
 
     tools: Record<string, Tool> = {};
@@ -161,7 +140,7 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
         const theme = CONFIG.pczm.themes?.[id];
         if (!theme) return;
         // An edit still waiting to be recorded (a slide) is recorded first, apart from the theme.
-        this.recordNow();
+        this.store.recordNow();
         this.theme = id;
         if (MapLayer.haloColorOf(theme.color)) this.color = theme.color.toLowerCase();
         if (CONFIG.pczm.labelFonts.includes(theme.labelFont)) this.labelFont = theme.labelFont;
@@ -262,19 +241,6 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
         return this.pointer.interactionData;
     }
 
-    set interactionData(value: PointerPress | undefined) {
-        this.pointer.interactionData = value;
-    }
-
-    /** The right button held now (PointerInput). */
-    get interactionDataRight(): PointerPress | undefined {
-        return this.pointer.interactionDataRight;
-    }
-
-    set interactionDataRight(value: PointerPress | undefined) {
-        this.pointer.interactionDataRight = value;
-    }
-
     // The name core records to restore the active layer after a canvas redraw, and the scene
     // control activate() switches to. Unset, it was "", so a redraw dropped the GM onto Tokens.
     static get layerOptions() {
@@ -310,7 +276,7 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
             if (grid && ("type" in grid || "size" in grid) && userId === game.user.id) MapLayer._noticeGridChange(obj);
             const own = ownRelay || (userId === game.user.id && options?.pczmGeneration !== undefined);
             const shown = own && (ownRelay ? relay.generation : options.pczmGeneration) === this.store.generation;
-            if (obj === canvas.scene && updates.flags?.[MODULE_ID] && !shown) this._mergeRemote(updates.flags[MODULE_ID], own);
+            if (obj === canvas.scene && updates.flags?.[MODULE_ID] && !shown) this.store._mergeRemote(updates.flags[MODULE_ID], own);
         });
 
         // A canvas draw restores the active layer (layerOptions.name) and only afterwards clears every
@@ -397,7 +363,7 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
     _deactivate() {
         // An export area being picked is given up: the drag would go to another layer's tools.
         this.capture?.cancel();
-        this.recordNow();
+        this.store.recordNow();
         this.pointer.detach();
         // A drag under way is cancelled: its objects go back as saved, and the saves that came in
         // during it are taken in. Dropping the press alone left them half-moved, and those saves
@@ -407,8 +373,8 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
         // re-activates it when the GM comes back to the control.
         this.clearTool();
         this.routes.clear();
-        this.undoHistory = [];
-        this.redoHistory = [];
+        this.store.undoHistory = [];
+        this.store.redoHistory = [];
     }
 
     activateTool(tool: string) {
@@ -450,7 +416,7 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
         if (this.activeTool?.actsOn(key)) {
             if (this.selection.length && MapAccess.refusePaused()) return;
             this._beforeOwnEdit();
-        } else this.recordNow();
+        } else this.store.recordNow();
         this.activeTool?.hotkeyPressed(key);
     }
 
@@ -609,7 +575,7 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
 
         await this._texturesLoaded();
         this.fetchData();
-        this.loaded = true;
+        this.store.loaded = true;
         this.redraw();
 
         this.visible = true;
@@ -632,11 +598,6 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
      */
     async _texturesLoaded() {
         await Promise.race([Promise.all(this.renderer.artLoads), new Promise(resolve => setTimeout(resolve, 20000))]);
-    }
-
-    /** tintFilter in render/map-renderer.ts. */
-    tintFilter(color: string): any {
-        return this.renderer.tintFilter(color);
     }
 
     /** redraw in render/map-renderer.ts: the objects drawn again into the layer's sprite. */
@@ -683,13 +644,13 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
         this.capture?.cancel();
         // The Export window, if open, shows the next Scene once it is drawn.
         if (ExportApp.instance?.rendered) Hooks.once("canvasReady", () => ExportApp.refresh());
-        this.recordNow();
-        this.loaded = false;
+        this.store.recordNow();
+        this.store.loaded = false;
         this.links.clear();
         this.clear(false);
         // Another Scene, or this one drawn again: the record names this map's objects.
-        this.undoHistory = [];
-        this.redoHistory = [];
+        this.store.undoHistory = [];
+        this.store.redoHistory = [];
         // Saves deferred during a drag on this map: the next draw reads the Scene, them included.
         this.store.deferredMerges = [];
         this.renderer.disposeDisplays();
@@ -788,8 +749,8 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
      */
     cancelDrag() {
         const dragging = this.interactionData?.isDragging;
-        this.interactionData = undefined;
-        this.interactionDataRight = undefined;
+        this.pointer.interactionData = undefined;
+        this.pointer.interactionDataRight = undefined;
         // The tools' own drag state goes too: the select tool's kept the arrow keys from nudging.
         for (const tool of Object.values(this.tools)) tool.onDragLeftCancel();
         if (dragging) this.putBack();
@@ -798,10 +759,10 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
 
     /** Show the map as last saved: what a drag or a refused edit did to it goes. */
     putBack() {
-        if (!this.baseline) return;
+        if (!this.store.baseline) return;
         const state = this._captureState();
         this.clearPreview();
-        this.applyData(structuredClone(this.baseline));
+        this.applyData(structuredClone(this.store.baseline));
         this.redraw();
         this._stateInvalidated(state);
     }
@@ -821,7 +782,7 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
      */
     _beforeOwnEdit() {
         if (this.interactionData?.isDragging) this.cancelDrag();
-        this.recordNow();
+        this.store.recordNow();
     }
 
     /** Escape closes the right-click menu (core's Escape closes framed windows only). */
@@ -865,11 +826,6 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
         this.store.recordSoon(ms);
     }
 
-    /** recordNow in map-store.ts: make a record that is due now. */
-    recordNow() {
-        this.store.recordNow();
-    }
-
     /** registerHistory in map-store.ts: record an edit for undo and save it. */
     registerHistory(): Promise<void> {
         return this.store.registerHistory();
@@ -908,7 +864,7 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
      */
     async applyEdit(data: LayerData) {
         // An edit still waiting to be recorded (a nudge) is recorded apart from this one.
-        this.recordNow();
+        this.store.recordNow();
         const state = this._captureState();
         this.applyData(data);
         this.redraw();
@@ -931,19 +887,9 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
         this.store.fetchData();
     }
 
-    /** _mergeRemote in map-store.ts: take in another user's save. */
-    _mergeRemote(changes: any, lateOwn = false) {
-        this.store._mergeRemote(changes, lateOwn);
-    }
-
     /** _flushMerges in map-store.ts: take in the saves that came in during a drag; then the edits that waited for it go on. */
     _flushMerges() {
         this.store._flushMerges();
-    }
-
-    /** dragEnd in map-store.ts: settles once the drag under way is dropped or cancelled. */
-    dragEnd(): Promise<void> {
-        return this.store.dragEnd();
     }
 
     /** buildObjects in map-data.ts. */
