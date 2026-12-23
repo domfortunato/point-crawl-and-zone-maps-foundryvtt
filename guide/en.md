@@ -42,9 +42,9 @@ You can draw six kinds of object:
 - **Waypoints (W):** symbols that sit on a line, for days of travel, portals and elevation changes.
 - **Text (T):** labels.
 - **Images (G):** pictures drawn inside the map, under its lines, symbols and labels.
-- **Zones (Z):** shapes filled with a pattern. Named, they are the places of a zone map, each with a
-  few short tags (see [Zone maps](#zone-maps)). Unnamed, they are lakes, forests and other regions
-  (see [Shapes and patterns](#shapes-and-patterns)).
+- **Zones (Z):** shapes filled with a pattern; Grimwild calls them areas. Named, they are the places
+  of a zone map, each with a few short tags (see [Zone maps](#zone-maps)). Unnamed, they are lakes,
+  forests and other regions (see [Shapes and patterns](#shapes-and-patterns)).
 
 ## The right-click menu
 
@@ -65,13 +65,13 @@ select tool first, and the tool you were using stays picked.
 
 ## Zone maps
 
+**A zone and an area are the same thing.** Grimwild calls them areas; this module calls them zones.
+What the Zone tool draws is what the book means by an area, and the map key lists it as area/zone.
+
 A zone map is a handful of named places drawn roughly, with no grid and no lines between them. Zones
 that touch are next to each other, and a token can stand anywhere inside one. Each zone carries a
 few short tags that say what it is like right now ("slippery", "on fire", "dark"), and you change
 the tags as play goes on.
-
-Grimwild calls these areas. A zone and an area are the same thing: what the Zone tool draws is what
-the book means by an area, and the map key lists it as area/zone.
 
 - **Drawing:** pick the **Zone** tool (Z) and drag a box, or click corner by corner and press Enter
   (see [Shapes and patterns](#shapes-and-patterns)). A new zone gets a light wash. You can give it
