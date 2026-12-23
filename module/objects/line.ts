@@ -145,6 +145,15 @@ export class Line extends ObjectType {
         return new PIXI.Graphics();
     }
 
+    /** Graphics with an open stroke along points, at the line's width and colour (each style's main stroke). */
+    _strokeOpen(points: Vec2[]): any {
+        const poly = new PIXI.Polygon(...points.flat());
+        poly.closeStroke = false;
+        return new PIXI.Graphics()
+            .lineStyle(this.strokeWidth, this._currentColorHex)
+            .drawPolygon(poly);
+    }
+
     /** The ends that have an arrowhead: 0 the start, 1 the end. */
     get arrowEnds(): (0 | 1)[] {
         return this.arrows === "both" ? [0, 1] : this.arrows === "start" ? [0] : this.arrows === "end" ? [1] : [];

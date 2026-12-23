@@ -97,11 +97,7 @@ export class WaveLine extends Line {
     }
 
     makeGraphics(): any {
-        const gfx = new PIXI.Graphics()
-            .lineStyle(this.strokeWidth, this._currentColorHex);
-        const poly = new PIXI.Polygon(...this.path.flatMap(p => p));
-        poly.closeStroke = false;
-        return gfx.drawPolygon(poly);
+        return this._strokeOpen(this.path);
     }
 
     getSnapPoints(pt: Vec2, types: SnapType[]) {

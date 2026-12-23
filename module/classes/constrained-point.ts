@@ -57,14 +57,10 @@ export class ConstrainedPoint {
             ui.notifications.warn(game.i18n.localize('pczm.error.cyclicConstraint'));
         }
 
-        if (!isCyclic && other.sourceObject) {
-            this.unconstrainedPoint = other.unconstrainedPoint;
-            this.sourceObject = other.sourceObject;
-            this.sourceT = other.sourceT;
-        } else {
-            this.unconstrainedPoint = other.unconstrainedPoint;
-            this.sourceObject = this.sourceT = undefined;
-        }
+        const linked = !isCyclic && !!other.sourceObject;
+        this.unconstrainedPoint = other.unconstrainedPoint;
+        this.sourceObject = linked ? other.sourceObject : undefined;
+        this.sourceT = linked ? other.sourceT : undefined;
     }
 
     /** A saved point, linked to the object of its saved id among those loaded with it. */
@@ -73,10 +69,6 @@ export class ConstrainedPoint {
     }
 
     static fromSnapOrPoint(type: PointType, point: Vec2, snapPoint: SnapPoint): ConstrainedPoint {
-        if (snapPoint) {
-            return new ConstrainedPoint(type, [...point], snapPoint.object, snapPoint.t);
-        } else {
-            return new ConstrainedPoint(type, [...point], undefined, undefined);
-        }
+        return new ConstrainedPoint(type, [...point], snapPoint?.object, snapPoint?.t);
     }
 }

@@ -33,6 +33,11 @@ export function normalize(v: Vec2): Vec2 {
     return [v[0]/l, v[1]/l];
 }
 
+/** A number to the hundredth: how corners are kept after a shape is scaled or an ellipse laid out. */
+export function hundredth(v: number): number {
+    return Math.round(v * 100) / 100;
+}
+
 /** The box points fill: [left, top, right, bottom] (infinite for none). */
 export function boundsOf(points: Vec2[]): [number, number, number, number] {
     const xs = points.map(pt => pt[0]), ys = points.map(pt => pt[1]);

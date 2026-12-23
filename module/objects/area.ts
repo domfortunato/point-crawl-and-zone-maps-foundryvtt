@@ -1,7 +1,7 @@
 import { ConstrainedPoint } from "../classes/constrained-point.js";
 import { ObjectData, ObjectDrawLayers, ObjectIdMapping, ObjectType, PointMover } from "../classes/object.js";
 import { AdjustmentPoint, ELLIPSE_HANDLES, PointType, SnapPoint, SnapType, Vec2 } from "../dto.js";
-import { add2, boundsOf, compareDistance, distanceToLine, dotProduct, length2, lengthAndUnitVector, mult2, nearestOnPath, pathLength, pointAlongPath, sub2 } from "../helpers/utils.js";
+import { add2, boundsOf, compareDistance, distanceToLine, dotProduct, hundredth, length2, lengthAndUnitVector, mult2, nearestOnPath, pathLength, pointAlongPath, sub2 } from "../helpers/utils.js";
 
 export interface AreaData extends ObjectData {
     points: Vec2[];
@@ -43,10 +43,9 @@ export class Area extends ObjectType {
     static ellipsePoints([left, top, right, bottom]: Box): Vec2[] {
         const cx = (left + right) / 2, cy = (top + bottom) / 2, rx = (right - left) / 2, ry = (bottom - top) / 2;
         const n = Area.EllipseCorners;
-        const round = (v: number) => Math.round(v * 100) / 100;
         return Array.from({ length: n }, (_, i) => {
             const a = i / n * 2 * Math.PI;
-            return [round(cx + rx * Math.cos(a)), round(cy + ry * Math.sin(a))] as Vec2;
+            return [hundredth(cx + rx * Math.cos(a)), hundredth(cy + ry * Math.sin(a))] as Vec2;
         });
     }
 
@@ -141,8 +140,7 @@ export class Area extends ObjectType {
         const [x0, y0, x1, y1] = boundsOf(from);
         const cx = (x0 + x1) / 2;
         const cy = (y0 + y1) / 2;
-        const round = (v: number) => Math.round(v * 100) / 100;
-        this.points = from.map(([x, y]) => [round(cx + (x - cx) * factor), round(cy + (y - cy) * factor)] as Vec2);
+        this.points = from.map(([x, y]) => [hundredth(cx + (x - cx) * factor), hundredth(cy + (y - cy) * factor)] as Vec2);
     }
 
     /** Whether it has anything to draw: its points (a grid area's cells). */
@@ -186,6 +184,29 @@ export class Area extends ObjectType {
         `, { uSampler: texture, tintColor, fillAlpha });
     }
 
+    /**
+     * A mesh filling triangles with a pattern laid across them in map space, at its texture's size. The
+     * texture coordinates are of the positions' own kind: a plain array, or a Float32Array.
+     */
+    static fillMesh(positions: any, indices: any, texture: any, tintColor?: [number, number, number], fillAlpha?: number): any {
+        const uvs = positions.map((v: number) => v / texture.width);
+        const geometry = new PIXI.Geometry()
+            .addAttribute("aVertexPosition", positions, 2)
+            .addAttribute("aTextureCoord", uvs, 2)
+            .addIndex(indices);
+        return new PIXI.Mesh(geometry, Area.fillShader(texture, tintColor, fillAlpha), undefined, PIXI.DRAW_MODES.TRIANGLES);
+    }
+
+    /** How wide a pattern draws an outline. */
+    static patternLineWidth(pattern: string): number {
+        return CONFIG.pczm.patterns[pattern]?.lineWidth ?? 4;
+    }
+
+    /** Where its fill and outline go: over the lines, or with the other areas under them. */
+    _targetIn(layers: ObjectDrawLayers): any {
+        return this.over ? (layers.overAreas ?? layers.areas) : layers.areas;
+    }
+
     get _polygon(): any {
         const poly = new PIXI.Polygon(...this.points.flatMap(pt => pt));
         poly.closeStroke = true;
@@ -198,24 +219,15 @@ export class Area extends ObjectType {
 
     /** Its fill (a mesh with the pattern, tinted) and its outline, on the areas layer or over the lines. */
     drawShape(layers: ObjectDrawLayers) {
-        const target = this.over ? (layers.overAreas ?? layers.areas) : layers.areas;
+        const target = this._targetIn(layers);
         const poly = this._polygon;
         const texture = canvas.pczm.renderer.patternTextures[this.pattern]?.icon;
         if (texture) {
-            const points = poly.points;
-            const uvs = points.map(pt => pt / texture.width);
-            const indices = PIXI.utils.earcut(points);
-            const geometry = new PIXI.Geometry();
-            geometry.addAttribute('aVertexPosition', points, 2);
-            geometry.addAttribute('aTextureCoord', uvs, 2);
-            geometry.addIndex(indices);
-            const mesh = new PIXI.Mesh(geometry, Area.fillShader(texture, this._currentColor, this.fillAlpha), undefined, PIXI.DRAW_MODES.TRIANGLES);
-            target?.addChild(mesh);
+            target?.addChild(Area.fillMesh(poly.points, PIXI.utils.earcut(poly.points), texture, this._currentColor, this.fillAlpha));
         }
 
-        const lineWidth = CONFIG.pczm.patterns[this.pattern]?.lineWidth ?? 4;
         const gfx = new PIXI.Graphics()
-            .lineStyle(lineWidth, this._currentColorHex)
+            .lineStyle(Area.patternLineWidth(this.pattern), this._currentColorHex)
             .drawPolygon(poly);
         this._fadeWhole(gfx, 0.2, layers);
         target?.addChild(gfx);

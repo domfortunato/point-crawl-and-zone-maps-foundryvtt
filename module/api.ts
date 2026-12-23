@@ -156,15 +156,13 @@ export class MapApi {
      */
     async addTag(id: string, tag: string, options: SceneOption = {}): Promise<boolean> {
         this._zoneData(id, options);
-        return this._retag(id, options, tags => Zone.cleanTags([...tags, tag]));
+        return this._retag(id, options, tags => Zone.withTag(tags, tag));
     }
 
     /** Remove a tag from a zone (in any case). Whether it was there. */
     async removeTag(id: string, tag: string, options: SceneOption = {}): Promise<boolean> {
         this._zoneData(id, options);
-        // Cut as a kept tag is, so a long one is found by the text it was added with.
-        const key = Zone.tagKey(tag);
-        return this._retag(id, options, tags => tags.filter(t => t.toLocaleLowerCase() !== key));
+        return this._retag(id, options, tags => Zone.withoutTag(tags, tag));
     }
 
     /**

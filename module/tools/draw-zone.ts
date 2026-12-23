@@ -80,7 +80,7 @@ export class DrawZoneTool extends Tool {
 
     /** The width of the active pattern's outline, for the outline of a shape being dragged. */
     get _lineWidth(): number {
-        return CONFIG.pczm.patterns[this.activePattern]?.lineWidth ?? 4;
+        return Area.patternLineWidth(this.activePattern);
     }
 
     activate() {

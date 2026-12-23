@@ -12,11 +12,7 @@ export class BarrierLine extends Line {
     }
 
     makeGraphics(): any {
-        const poly = new PIXI.Polygon(...this.drawPath.flat());
-        poly.closeStroke = false;
-        const gfx = new PIXI.Graphics()
-            .lineStyle(this.strokeWidth, this._currentColorHex)
-            .drawPolygon(poly);
+        const gfx = this._strokeOpen(this.drawPath);
 
         // A tick across each end, square to the end segment a to b, at the point at.
         const tick = (at: Vec2, a: Vec2, b: Vec2) => {

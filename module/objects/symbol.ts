@@ -81,13 +81,18 @@ export class Symbol extends AnchoredObject {
         const textures = canvas.pczm.renderer.texturesAt(this.artConfig, this.textureCollection, this.symbol, scale * (canvas.pczm.exportScale ?? 1));
         const icon = textures?.icon;
         const footprint = textures?.footprint;
-        if (this.isVisible && icon) {
-            const sprite = new PIXI.Sprite(icon);
+        // A sprite of its art (or its footprint), centred on its point, turned and scaled as it is drawn.
+        const place = (texture: any) => {
+            const sprite = new PIXI.Sprite(texture);
             sprite.anchor.set(0.5);
             sprite.x = pt[0];
             sprite.y = pt[1];
             sprite.rotation = this.orientation;
             sprite.scale = { x: scale, y: scale };
+            return sprite;
+        };
+        if (this.isVisible && icon) {
+            const sprite = place(icon);
             const alpha = this._alpha(0.4);
             sprite.alpha = alpha;
 
@@ -101,13 +106,7 @@ export class Symbol extends AnchoredObject {
             this.sprite = sprite;
 
             if (footprint) {
-                const sprite = new PIXI.Sprite(footprint);
-                sprite.anchor.set(0.5);
-                sprite.x = pt[0];
-                sprite.y = pt[1];
-                sprite.scale = { x: scale, y: scale };
-                sprite.rotation = this.orientation;
-                
+                const sprite = place(footprint);
                 // A see-through symbol cuts the lines under it only as much: a faint one lets them show.
                 sprite.alpha = this.alphaShown;
                 layers.footprints?.addChild(sprite);

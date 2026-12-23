@@ -235,28 +235,20 @@ export function withCells<TBase extends AreaClass>(Base: TBase) {
          * its cells, pattern or outline change.
          */
         drawShape(layers: ObjectDrawLayers) {
-            const target = this.over ? (layers.overAreas ?? layers.areas) : layers.areas;
+            const target = this._targetIn(layers);
             const geo = this.geometry;
             const [ox, oy] = this._dragOffset ?? [0, 0];
             const texture = canvas.pczm.renderer.patternTextures[this.pattern]?.icon;
             if (texture) {
-                const mesh = canvas.pczm.renderer.cachedDisplay(`${this.id}:fill`, `${geo.serial}:${this.pattern}:${texture.width}`, () => {
-                    const { positions, indices } = geo.fill;
-                    const uvs = new Float32Array(positions.length);
-                    for (let i = 0; i < positions.length; i++) uvs[i] = positions[i] / texture.width;
-                    const geometry = new PIXI.Geometry()
-                        .addAttribute("aVertexPosition", positions, 2)
-                        .addAttribute("aTextureCoord", uvs, 2)
-                        .addIndex(indices);
-                    return new PIXI.Mesh(geometry, Area.fillShader(texture), undefined, PIXI.DRAW_MODES.TRIANGLES);
-                });
+                const mesh = canvas.pczm.renderer.cachedDisplay(`${this.id}:fill`, `${geo.serial}:${this.pattern}:${texture.width}`,
+                    () => Area.fillMesh(geo.fill.positions, geo.fill.indices, texture));
                 mesh.shader.uniforms.tintColor = this._currentColor;
                 mesh.shader.uniforms.fillAlpha = this.fillAlpha;
                 mesh.position.set(ox, oy);
                 target?.addChild(mesh);
                 this.fill = mesh;
             }
-            const lineWidth = CONFIG.pczm.patterns[this.pattern]?.lineWidth ?? 4;
+            const lineWidth = Area.patternLineWidth(this.pattern);
             const gfx = canvas.pczm.renderer.cachedDisplay(`${this.id}:border`, `${geo.serial}:${lineWidth}:${this.outline}`, () => {
                 const g = new PIXI.Graphics().lineStyle(lineWidth, 0xffffff);
                 for (const ring of geo.rings) g.drawPolygon(ring.flat());

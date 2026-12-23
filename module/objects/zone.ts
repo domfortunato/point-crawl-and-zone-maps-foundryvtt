@@ -1,7 +1,7 @@
 import type { ConstrainedPoint } from "../classes/constrained-point.js";
 import { ObjectDrawLayers, ObjectIdMapping, ObjectType, PointMover } from "../classes/object.js";
 import { AdjustmentPoint, NAME_HANDLE, PointType, Vec2 } from "../dto.js";
-import { boundsOf, poleOfInaccessibility } from "../helpers/utils.js";
+import { boundsOf, hundredth, poleOfInaccessibility } from "../helpers/utils.js";
 import { isLight } from "../map-data.js";
 import { Area, AreaData } from "./area.js";
 import { Text } from "./text.js";
@@ -61,14 +61,19 @@ export class Zone extends Area {
         return ObjectType.sizeWithin(Text.SizeRange, size);
     }
 
+    /** Text as a name or tag is kept: one line, spaces collapsed, trimmed, cut to a length. */
+    static _clean(value: any, max: number): string {
+        return String(value ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+    }
+
     /** A name as kept: one line, spaces collapsed, trimmed, cut to the longest allowed. */
     static cleanName(value: any): string {
-        return String(value ?? "").replace(/\s+/g, " ").trim().slice(0, Zone.MaxNameLength);
+        return Zone._clean(value, Zone.MaxNameLength);
     }
 
     /** What a tag is matched by: cleaned and cut as a kept one is, in lower case. */
     static tagKey(value: any): string {
-        return String(value ?? "").replace(/\s+/g, " ").trim().slice(0, Zone.MaxTagLength).toLocaleLowerCase();
+        return Zone._clean(value, Zone.MaxTagLength).toLocaleLowerCase();
     }
 
     /** Tags as kept: each one cleaned like a name, no blanks, no repeats (in any case), at most MaxTags. */
@@ -77,7 +82,7 @@ export class Zone extends Area {
         const seen = new Set<string>();
         const tags: string[] = [];
         for (const raw of list) {
-            const tag = String(raw ?? "").replace(/\s+/g, " ").trim().slice(0, Zone.MaxTagLength);
+            const tag = Zone._clean(raw, Zone.MaxTagLength);
             const key = tag.toLocaleLowerCase();
             if (!tag || seen.has(key)) continue;
             seen.add(key);
@@ -150,8 +155,7 @@ export class Zone extends Area {
         super.scale(factor, from);
         const b1 = Zone._bounds(this.points);
         if (!np || !b0 || !b1) return;
-        const round = (v: number) => Math.round(v * 100) / 100;
-        this.namePoint = [round(b1.x + (np[0] - b0.x) / b0.w * b1.w), round(b1.y + (np[1] - b0.y) / b0.h * b1.h)];
+        this.namePoint = [hundredth(b1.x + (np[0] - b0.x) / b0.w * b1.w), hundredth(b1.y + (np[1] - b0.y) / b0.h * b1.h)];
     }
 
     static _bounds(points: Vec2[]): { x: number, y: number, w: number, h: number } | null {
@@ -161,9 +165,20 @@ export class Zone extends Area {
         return b.w > 0 && b.h > 0 ? b : null;
     }
 
+    /** Tags with one more: the same tags when it is blank, there already (in any case) or there is no room. */
+    static withTag(tags: string[], tag: string): string[] {
+        return Zone.cleanTags([...tags, tag]);
+    }
+
+    /** Tags without one (in any case), cut as a kept tag is, so a long one is found by the text it was added with. */
+    static withoutTag(tags: string[], tag: string): string[] {
+        const key = Zone.tagKey(tag);
+        return tags.filter(t => t.toLocaleLowerCase() !== key);
+    }
+
     /** Add a tag; whether it was added (not blank, not there already, room for it). */
     addTag(tag: string): boolean {
-        const next = Zone.cleanTags([...this.tags, tag]);
+        const next = Zone.withTag(this.tags, tag);
         if (next.length === this.tags.length) return false;
         this.tags = next;
         return true;
@@ -171,8 +186,7 @@ export class Zone extends Area {
 
     /** Remove a tag (in any case); whether it was there. */
     removeTag(tag: string): boolean {
-        const key = Zone.tagKey(tag);
-        const next = this.tags.filter(t => t.toLocaleLowerCase() !== key);
+        const next = Zone.withoutTag(this.tags, tag);
         if (next.length === this.tags.length) return false;
         this.tags = next;
         return true;
@@ -221,10 +235,6 @@ export class Zone extends Area {
         };
     }
 
-    _text(id: string, content: string, options: any): any {
-        return Text.cachedText(id, content, options);
-    }
-
     undraw() {
         super.undraw();
         this.nameSprite = undefined;
@@ -248,10 +258,10 @@ export class Zone extends Area {
         const width = Math.round(Math.max(160, distance * 1.8));
         // Faded with the outline: a fainter fill than the pattern's own fades the name and tags too.
         const alpha = this._alpha(0.4);
-        const name = this.name ? this._text(`${this.id}:name`, this.name, this._textOptions(1, width)) : undefined;
+        const name = this.name ? Text.cachedText(`${this.id}:name`, this.name, this._textOptions(1, width)) : undefined;
         // A tag's own spaces do not break: the line wraps between tags only.
         const tagLine = this.tags.map(t => t.replace(/ /g, " ")).join(" · ");
-        const tags = this.tags.length ? this._text(`${this.id}:tags`, tagLine, this._textOptions(0.6, width)) : undefined;
+        const tags = this.tags.length ? Text.cachedText(`${this.id}:tags`, tagLine, this._textOptions(0.6, width)) : undefined;
 
         // The name and the tags under it, as a block centred on the pole.
         const nameH = name?.height ?? 0, tagsH = tags?.height ?? 0;

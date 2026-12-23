@@ -6,10 +6,6 @@ export class SolidLine extends Line {
     }
 
     makeGraphics(): any {
-        const poly = new PIXI.Polygon(...this.drawPath.flat());
-        poly.closeStroke = false;
-        return new PIXI.Graphics()
-            .lineStyle(this.strokeWidth, this._currentColorHex)
-            .drawPolygon(poly);
+        return this._strokeOpen(this.drawPath);
     }
 }
