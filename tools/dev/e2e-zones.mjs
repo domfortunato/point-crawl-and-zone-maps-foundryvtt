@@ -7,7 +7,8 @@
 // - The name is drawn inside the zone (inside an L-shaped one too), the tags under it.
 // - The right-click menu renames a zone and adds and removes tags, each one undo step. A name typed
 //   without Enter is kept when the pointer leaves the menu and it closes. A tag the zone has already
-//   (in any case) is refused with a warning, the text left in the field.
+//   (in any case) is refused with a warning, the text left in the field. With what is inside a zone selected
+//   along with it (a drag over the zone), the menu still names the zone; with two zones selected, it does not.
 // - A player sees names and tags, and a tag added in play without reloading; a hidden zone is not drawn
 //   for them and is dimmed for the GM.
 // - A zone's name and tags fade with its fill, by the fill's share of the pattern's own (a solid zone at
@@ -446,6 +447,49 @@ try {
   await gm.waitForTimeout(scaled(500))
   p.check(typedSaved === 'Kitchen Garden' && typedOn.name === 'Kitchen Garden' && typedOn.tag === 'shady' && typedOn.focused === 'zoneTag',
     'a name left by a click into the tag field is saved, and what is typed next goes into the tag field', { typedSaved, ...typedOn })
+
+  // 12d. A drag over a whole zone selects what is in it too: the menu still has the zone's name field, renames
+  // the zone and leaves the rest selected. With two zones selected it has Name size, but no name field.
+  const orchard = await gm.evaluate(async (api) => {
+    const a = eval(api)
+    const [zone, tree, path] = await a.add([
+      a.zone({ points: [[1450, 1150], [1900, 1150], [1900, 1850], [1450, 1850]] }),
+      a.symbol({ x: 1600, y: 1400 }),
+      a.line({ from: [1500, 1700], to: [1850, 1700] })
+    ])
+    return { zone, tree, path }
+  }, API)
+  await until(gm, (id) => !!canvas.pczm.objects.find(o => o.id === id)?.sprite, orchard.tree)
+  const closeMenu = async () => {
+    await gm.mouse.move(5, 5, { steps: 4 })
+    await gm.evaluate(async () => { await foundry.applications.instances.get('pczm-context-menu')?.close({ animate: false }) })
+    await gm.waitForTimeout(scaled(300))
+  }
+  const all3 = (ids) => [orchard.zone, orchard.tree, orchard.path].every(id => ids.includes(id))
+  await tool(gm, 'selectObject')
+  await gm.evaluate(() => canvas.pczm.setSelection())
+  await dragThrough(gm, [{ x: 1420, y: 1120 }, { x: 1700, y: 1500 }, { x: 1930, y: 1880 }])
+  await gm.waitForTimeout(scaled(500))
+  const swept = await gm.evaluate(() => canvas.pczm.selection.map(o => o.id))
+  await clickAt(gm, { x: 1750, y: 1250 }, { button: 'right' })
+  await gm.waitForTimeout(scaled(400))
+  const mixedField = (await menuInput(gm, 'zoneName').count()) > 0
+  if (mixedField) await menuEnter(gm, 'zoneName', 'Orchard')
+  const mixed = {
+    swept: swept.length,
+    mixedField,
+    name: (await saved(gm, orchard.zone))?.name ?? null,
+    after: await gm.evaluate(() => canvas.pczm.selection.map(o => o.id))
+  }
+  await closeMenu()
+  p.check(all3(swept) && mixedField && mixed.name === 'Orchard' && all3(mixed.after),
+    'with a zone dragged over, what is in it selected too, its menu still names the zone and the rest stays selected', { ...mixed, after: mixed.after.length })
+  await gm.evaluate((ids) => { const L = canvas.pczm; L.setSelection(...L.objects.filter(o => ids.includes(o.id))) }, [orchard.zone, pk.yard])
+  await clickAt(gm, { x: 1750, y: 1250 }, { button: 'right' })
+  await gm.waitForTimeout(scaled(400))
+  const twoZones = { field: await menuInput(gm, 'zoneName').count(), nameSize: await menuInput(gm, 'nameSize').count() }
+  await closeMenu()
+  p.check(twoZones.field === 0 && twoZones.nameSize > 0, 'with two zones selected the menu has Name size but no name field', twoZones)
 
   // 13. A drag only a few pixels high makes no zone.
   await tool(gm, 'drawZone')
