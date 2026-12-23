@@ -1,5 +1,5 @@
 import { MODULE_ID, templatePath } from "../constants.js";
-import { LayersApp } from "./layers.js";
+import { LayersApp, groupActions } from "./layers.js";
 import { cardHtml, cardsShown } from "../classes/tips.js";
 import { floatingApp } from "./singleton.js";
 
@@ -26,8 +26,7 @@ export class PaletteApp extends floatingApp(api.HandlebarsApplicationMixin(api.A
         position: { width: 'auto', height: 'auto' },
         actions: {
             tool: PaletteApp.onTool,
-            toggleHidden: LayersApp.toggleHidden,
-            toggleLocked: LayersApp.toggleLocked
+            ...groupActions
         }
     };
 

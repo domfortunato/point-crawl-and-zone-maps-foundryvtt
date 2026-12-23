@@ -5,13 +5,9 @@ import { ObjectType } from "../classes/object.js";
 
 const { api } = foundry.applications;
 
-export class ScenePropertiesApp extends singletonApp(api.HandlebarsApplicationMixin(
-	api.ApplicationV2
-)) {
+export class ScenePropertiesApp extends singletonApp(api.HandlebarsApplicationMixin(api.ApplicationV2)) {
     /** Only a Gamemaster changes the map's settings (a player picked to draw has no Settings button either). */
-    static activate() {
-        if (game.user.isGM) super.activate();
-    }
+    static gmOnly = true;
 
 	static DEFAULT_OPTIONS = {
 		id: 'pczm-scene-properties',
@@ -33,24 +29,22 @@ export class ScenePropertiesApp extends singletonApp(api.HandlebarsApplicationMi
 	};
 
     _prepareContext(options: any) {
-        const color = canvas.pczm.color;
-        const symbolScale = canvas.pczm.symbolScale;
-        const labelFont = canvas.pczm.labelFont;
-        const labelFonts = Object.fromEntries((CONFIG.pczm.labelFonts as string[]).map(f => [f, f]));
-
-        const halo = canvas.pczm.halo;
-        const haloColor = canvas.pczm.haloColorShown;
-
-        const theme = canvas.pczm.theme ?? "";
-        const themes = {
-            "": "pczm.themes.none",
-            ...Object.fromEntries(Object.entries(CONFIG.pczm.themes ?? {}).map(([id, t]: [string, any]) => [id, t.label ?? id]))
+        const layer = canvas.pczm;
+        return {
+            color: layer.color,
+            symbolScale: layer.symbolScale,
+            labelFont: layer.labelFont,
+            labelFonts: Object.fromEntries((CONFIG.pczm.labelFonts as string[]).map(f => [f, f])),
+            halo: layer.halo,
+            haloColor: layer.haloColorShown,
+            theme: layer.theme ?? "",
+            themes: {
+                "": "pczm.themes.none",
+                ...Object.fromEntries(Object.entries(CONFIG.pczm.themes ?? {}).map(([id, t]: [string, any]) => [id, t.label ?? id]))
+            },
+            mapKind: layer.mapKind ?? "region",
+            mapKinds: { region: "pczm.ui.mapKinds.region", site: "pczm.ui.mapKinds.site" }
         };
-
-        const mapKind = canvas.pczm.mapKind ?? "region";
-        const mapKinds = { region: "pczm.ui.mapKinds.region", site: "pczm.ui.mapKinds.site" };
-
-        return { color, symbolScale, labelFont, labelFonts, halo, haloColor, theme, themes, mapKind, mapKinds };
     }
 
     static async handleSubmit(event, form, formData) {

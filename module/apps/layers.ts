@@ -3,6 +3,17 @@ import { singletonApp } from "./singleton.js";
 
 const { api } = foundry.applications;
 
+/** A click on a group's eye or lock: the group hidden or locked for this user, or back. */
+function toggles(flag: "hidden" | "locked") {
+    return async (event: any, target: any) => {
+        const group = target.closest("[data-group]")?.dataset.group;
+        if (group) await canvas.pczm.setGroup(group, flag, !canvas.pczm.groups[flag].includes(group));
+    };
+}
+
+/** The actions of a group's row, in this window and in the palette's layers. */
+export const groupActions = { toggleHidden: toggles("hidden"), toggleLocked: toggles("locked") };
+
 /**
  * The Layers window: a row per group of objects (images, areas, lines, symbols and waypoints, labels),
  * each with an eye that hides the group and a lock that makes it unclickable, for this user only: the
@@ -17,10 +28,7 @@ export class LayersApp extends singletonApp(api.HandlebarsApplicationMixin(api.A
             icon: 'fas fa-layer-group'
         },
         position: { width: 280 },
-        actions: {
-            toggleHidden: LayersApp.toggleHidden,
-            toggleLocked: LayersApp.toggleLocked
-        }
+        actions: { ...groupActions }
     };
 
     static PARTS = {
@@ -44,15 +52,5 @@ export class LayersApp extends singletonApp(api.HandlebarsApplicationMixin(api.A
 
     async _prepareContext(options: any) {
         return { groups: LayersApp.groupRows() };
-    }
-
-    static async toggleHidden(event: any, target: any) {
-        const group = target.closest("[data-group]")?.dataset.group;
-        if (group) await canvas.pczm.setGroup(group, "hidden", !canvas.pczm.groups.hidden.includes(group));
-    }
-
-    static async toggleLocked(event: any, target: any) {
-        const group = target.closest("[data-group]")?.dataset.group;
-        if (group) await canvas.pczm.setGroup(group, "locked", !canvas.pczm.groups.locked.includes(group));
     }
 }

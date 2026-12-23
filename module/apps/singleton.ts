@@ -10,6 +10,8 @@ import { MODULE_ID } from "../constants.js";
 export function singletonApp<T extends new (...args: any[]) => any>(Base: T) {
     return class extends Base {
         declare static instance: any;
+        /** Only a Gamemaster opens it (a subclass sets it). */
+        declare static gmOnly: boolean;
 
         /** Render the window again, if it is open. */
         static refresh() {
@@ -18,6 +20,7 @@ export function singletonApp<T extends new (...args: any[]) => any>(Base: T) {
 
         /** Open the window (made the first time) and bring it to the front. */
         static activate() {
+            if (this.gmOnly && !game.user.isGM) return;
             this.instance = this.instance ?? new this();
             this.instance.render({ force: true });
         }

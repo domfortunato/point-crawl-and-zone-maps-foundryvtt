@@ -168,18 +168,19 @@ export class GuideApp extends singletonApp(api.HandlebarsApplicationMixin(api.Ap
     async _follow(id: string) {
         const sections = await GuideApp.load().catch(() => [] as GuideSection[]);
         const target = sections.find(s => s.slug === id) ?? sections.find(s => s.ids.includes(id));
-        if (!target) return;
-        this.section = target.slug;
-        this.anchor = target.slug === id ? "" : id;
+        if (target) this._open(target.slug, target.slug === id ? "" : id);
+    }
+
+    /** Show a section, scrolled to a heading inside it when one is named. */
+    _open(slug: string, anchor = "") {
+        this.section = slug;
+        this.anchor = anchor;
         this.render();
     }
 
     static onSection(this: GuideApp, event: any, target: any) {
         const slug = target.dataset.section;
-        if (!slug || slug === this.section) return;
-        this.section = slug;
-        this.anchor = "";
-        this.render();
+        if (slug && slug !== this.section) this._open(slug);
     }
 }
 
