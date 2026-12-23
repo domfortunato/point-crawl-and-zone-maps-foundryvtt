@@ -10,7 +10,7 @@ import { MapAccess } from "../classes/access.js";
 import { Tool, ToolHotkey } from "../classes/tool.js";
 import { AdjustmentPoint, Vec2 } from "../dto.js";
 import { eq2, sub2 } from "../helpers/utils.js";
-import { ContextMenu, SliderOption, ZoneOption } from "../apps/context-menu.js";
+import { ContextMenu, MenuOption, SliderOption, ZoneOption } from "../apps/context-menu.js";
 import { ConstrainedPoint } from "../classes/constrained-point.js";
 import { Waypoint } from "../objects/waypoint.js";
 import { Text } from "../objects/text.js";
@@ -145,164 +145,76 @@ export class SelectTool extends Tool {
         };
     }
 
+    /** One button of the right-click menu, labelled by its key unless told otherwise; the tool is refreshed after it. */
+    _button(key: string, icon: string, handler: () => any, label = `pczm.menu.${key}`): Record<string, MenuOption> {
+        return { [key]: { icon, label, handler: this._thenRefresh(handler) } };
+    }
+
     /** The right-click menu, in any tool (Tool.onClickRight): for the object under the pointer, or the selection. */
     openMenu(event: any): void {
         const { x, y } = event.interactionData.origin;
         this._selectForMenu([x, y]);
-        if (this.layer.selection.length) {
-            if (MapAccess.refusePaused()) return;
-            this.closeMenu();
-            const screenCoords = this.layer.worldTransform.apply({ x, y });
-            const images = this.layer.selection.filter(o => o instanceof MapImage) as MapImage[];
-            const areas = this.layer.selection.filter(o => o instanceof Area) as Area[];
-            const liveImages = this._live(images);
-            const liveAreas = this._live(areas);
-            const allOver = areas.length && areas.every(a => a.over);
-            const areaOptions = !areas.length ? {} : allOver ? {
-                underLines: {
-                    icon: 'fa-arrow-down-short-wide',
-                    label: 'pczm.menu.underLines',
-                    handler: () => setAreasOver(this.layer, liveAreas(), false)
-                }
-            } : {
-                overLines: {
-                    icon: 'fa-arrow-up-wide-short',
-                    label: 'pczm.menu.overLines',
-                    handler: () => setAreasOver(this.layer, liveAreas(), true)
-                }
-            };
-            const grids = this.layer.selection.filter(o => o.isGrid) as (GridArea | GridZone)[];
-            const liveGrids = this._live(grids);
-            const sceneGrid = snapshotOf(canvas.grid);
-            const gridOptions = !grids.length ? {} : {
-                ...(grids.every(g => g.outline === "cells") ? {
-                    outlineOuter: {
-                        icon: 'fa-square',
-                        label: 'pczm.menu.outlineOuter',
-                        handler: () => setGridOutline(this.layer, liveGrids(), null)
-                    }
-                } : {
-                    outlineCells: {
-                        icon: 'fa-table-cells',
-                        label: 'pczm.menu.outlineCells',
-                        handler: () => setGridOutline(this.layer, liveGrids(), "cells")
-                    }
-                }),
-                ...(sceneGrid && grids.some(g => !sameGrid(g.grid, sceneGrid)) ? {
-                    fitGrid: {
-                        icon: 'fa-border-all',
-                        label: 'pczm.menu.fitGrid',
-                        handler: () => fitToGrid(this.layer, liveGrids())
-                    }
-                } : {})
-            };
-            const imageOptions = images.length ? {
-                fitToScene: {
-                    icon: 'fa-expand',
-                    label: 'pczm.menu.fitToScene',
-                    handler: () => fitImagesToScene(this.layer, liveImages())
-                },
-                bringForward: {
-                    icon: 'fa-arrow-up',
-                    label: 'pczm.menu.bringForward',
-                    handler: () => reorderImages(this.layer, liveImages(), 1)
-                },
-                sendBack: {
-                    icon: 'fa-arrow-down',
-                    label: 'pczm.menu.sendBack',
-                    handler: () => reorderImages(this.layer, liveImages(), -1)
-                }
-            } : {};
-            const single: any = this.layer.selection.length === 1 ? this.layer.selection[0] : null;
-            const liveSingle = this._live(single ? [single] : []);
-            const linkOptions = game.user.isGM && DocumentLinks.linkable(single) ? {
-                linkDocument: {
-                    icon: 'fa-link',
-                    label: 'pczm.menu.linkDocument',
-                    handler: () => this.layer.links.prompt(single)
-                },
-                ...(single.link ? {
-                    unlinkDocument: {
-                        icon: 'fa-link-slash',
-                        label: 'pczm.menu.unlinkDocument',
-                        handler: () => this.layer.links.setLink(liveSingle(), null)
-                    }
-                } : {})
-            } : {};
-            // A ring of lines (a town wall: one closed line, or several joined end to end): a zone with its
-            // corners, laid under it for a fill and a name.
-            const ring = ringOf(this.layer, this.layer.selection);
-            const liveRing = this._live(ring?.lines ?? []);
-            const wallOptions = ring ? {
-                makeZone: {
-                    icon: 'fa-fill-drip',
-                    label: 'pczm.menu.makeZone',
-                    handler: () => {
-                        const live = ringOf(this.layer, liveRing());
-                        if (live) zoneOfRing(this.layer, live);
-                    }
-                }
-            } : {};
-            // Zones whose names were placed with the adjust tool: back in the middle, as one edit.
-            const placed = this.layer.selection.filter(o => o instanceof Zone && !!o.namePoint) as Zone[];
-            const livePlaced = this._live(placed);
-            const nameOptions = placed.length ? {
-                centreName: {
-                    icon: 'fa-crosshairs',
-                    label: 'pczm.menu.centreName',
-                    handler: () => {
-                        const zones = livePlaced().filter(z => z.namePoint);
-                        if (!zones.length) return;
-                        zones.forEach(z => { z.namePoint = null; });
-                        this.layer.commitEdit();
-                    }
-                }
-            } : {};
-            const options: Record<string, { icon: string, label: string, handler: () => any }> = {
-                duplicate: {
-                    icon: 'fa-clone',
-                    label: 'pczm.menu.duplicate',
-                    handler: () => { this.layer.duplicateSelection().catch((err: any) => console.error(err)); }
-                },
-                bringToFront: {
-                    icon: 'fa-angles-up',
-                    label: 'pczm.menu.bringToFront',
-                    handler: () => reorderObjects(this.layer, this.layer.selection, "front")
-                },
-                sendToBack: {
-                    icon: 'fa-angles-down',
-                    label: 'pczm.menu.sendToBack',
-                    handler: () => reorderObjects(this.layer, this.layer.selection, "back")
-                },
-                ...areaOptions,
-                ...gridOptions,
-                ...imageOptions,
-                ...linkOptions,
-                ...wallOptions,
-                ...nameOptions,
-                ...(game.user.isGM ? {
-                    left: {
-                        icon: 'fa-eye-slash',
-                        label: this._actsNow(ToolHotkey.hide) ? withKey('pczm.menu.hide', 'hideObjects') : 'pczm.menu.hide',
-                        handler: () => {
-                            this.setRevealed(false, false);
-                        }
-                    },
-                    right: {
-                        icon: 'fa-eye',
-                        label: this._actsNow(ToolHotkey.reveal) ? withKey('pczm.menu.reveal', 'revealObjects') : 'pczm.menu.reveal',
-                        handler: () => {
-                            this.setRevealed(true, false);
-                        }
-                    }
-                } : {})
-            };
-            for (const option of Object.values(options)) option.handler = this._thenRefresh(option.handler);
-            const menu = new ContextMenu(options, this._sliders(), lookOption(this.layer, this.layer.selection), colorOption(this.layer, this.layer.selection), this._zoneOption(single), fontOption(this.layer, this.layer.selection), arrowsOption(this.layer, this.layer.selection));
-            menu.render({ force: true, position: { left: screenCoords.x, top: screenCoords.y } });
-            this.menu = menu;
-            this.menuAt = { x: screenCoords.x, y: screenCoords.y };
-        }
+        if (!this.layer.selection.length || MapAccess.refusePaused()) return;
+        this.closeMenu();
+        const screenCoords = this.layer.worldTransform.apply({ x, y });
+        const images = this.layer.selection.filter(o => o instanceof MapImage) as MapImage[];
+        const areas = this.layer.selection.filter(o => o instanceof Area) as Area[];
+        const liveImages = this._live(images);
+        const liveAreas = this._live(areas);
+        const allOver = areas.length && areas.every(a => a.over);
+        const grids = this.layer.selection.filter(o => o.isGrid) as (GridArea | GridZone)[];
+        const liveGrids = this._live(grids);
+        const sceneGrid = snapshotOf(canvas.grid);
+        const single: any = this.layer.selection.length === 1 ? this.layer.selection[0] : null;
+        const liveSingle = this._live(single ? [single] : []);
+        const linkable = game.user.isGM && DocumentLinks.linkable(single);
+        // A ring of lines (a town wall: one closed line, or several joined end to end): a zone with its
+        // corners, laid under it for a fill and a name.
+        const ring = ringOf(this.layer, this.layer.selection);
+        const liveRing = this._live(ring?.lines ?? []);
+        // Zones whose names were placed with the adjust tool: back in the middle, as one edit.
+        const placed = this.layer.selection.filter(o => o instanceof Zone && !!o.namePoint) as Zone[];
+        const livePlaced = this._live(placed);
+        const options: Record<string, MenuOption> = {
+            ...this._button("duplicate", "fa-clone", () => { this.layer.duplicateSelection().catch((err: any) => console.error(err)); }),
+            ...this._button("bringToFront", "fa-angles-up", () => reorderObjects(this.layer, this.layer.selection, "front")),
+            ...this._button("sendToBack", "fa-angles-down", () => reorderObjects(this.layer, this.layer.selection, "back")),
+            ...(!areas.length ? {} : allOver
+                ? this._button("underLines", "fa-arrow-down-short-wide", () => setAreasOver(this.layer, liveAreas(), false))
+                : this._button("overLines", "fa-arrow-up-wide-short", () => setAreasOver(this.layer, liveAreas(), true))),
+            ...(!grids.length ? {} : grids.every(g => g.outline === "cells")
+                ? this._button("outlineOuter", "fa-square", () => setGridOutline(this.layer, liveGrids(), null))
+                : this._button("outlineCells", "fa-table-cells", () => setGridOutline(this.layer, liveGrids(), "cells"))),
+            ...(grids.length && sceneGrid && grids.some(g => !sameGrid(g.grid, sceneGrid))
+                ? this._button("fitGrid", "fa-border-all", () => fitToGrid(this.layer, liveGrids())) : {}),
+            ...(images.length ? {
+                ...this._button("fitToScene", "fa-expand", () => fitImagesToScene(this.layer, liveImages())),
+                ...this._button("bringForward", "fa-arrow-up", () => reorderImages(this.layer, liveImages(), 1)),
+                ...this._button("sendBack", "fa-arrow-down", () => reorderImages(this.layer, liveImages(), -1))
+            } : {}),
+            ...(linkable ? this._button("linkDocument", "fa-link", () => this.layer.links.prompt(single)) : {}),
+            ...(linkable && single.link ? this._button("unlinkDocument", "fa-link-slash", () => this.layer.links.setLink(liveSingle(), null)) : {}),
+            ...(ring ? this._button("makeZone", "fa-fill-drip", () => {
+                const live = ringOf(this.layer, liveRing());
+                if (live) zoneOfRing(this.layer, live);
+            }) : {}),
+            ...(placed.length ? this._button("centreName", "fa-crosshairs", () => {
+                const zones = livePlaced().filter(z => z.namePoint);
+                if (!zones.length) return;
+                zones.forEach(z => { z.namePoint = null; });
+                this.layer.commitEdit();
+            }) : {}),
+            ...(game.user.isGM ? {
+                ...this._button("left", "fa-eye-slash", () => { this.setRevealed(false, false); },
+                    this._actsNow(ToolHotkey.hide) ? withKey('pczm.menu.hide', 'hideObjects') : 'pczm.menu.hide'),
+                ...this._button("right", "fa-eye", () => { this.setRevealed(true, false); },
+                    this._actsNow(ToolHotkey.reveal) ? withKey('pczm.menu.reveal', 'revealObjects') : 'pczm.menu.reveal')
+            } : {})
+        };
+        const menu = new ContextMenu(options, this._sliders(), lookOption(this.layer, this.layer.selection), colorOption(this.layer, this.layer.selection), this._zoneOption(single), fontOption(this.layer, this.layer.selection), arrowsOption(this.layer, this.layer.selection));
+        menu.render({ force: true, position: { left: screenCoords.x, top: screenCoords.y } });
+        this.menu = menu;
+        this.menuAt = { x: screenCoords.x, y: screenCoords.y };
     }
 
     /**
