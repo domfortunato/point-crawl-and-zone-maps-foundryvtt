@@ -31,6 +31,8 @@ below and publishes it as the release's notes, so write it before releasing.
 - **The right-click menu stays open on the way to a button.** It used to close when the pointer
   crossed the gap between the circle and the row of buttons above it. Now it closes once the pointer
   moves away from it.
+- **Name a zone you dragged over.** Dragging over a zone selects what is inside it too, and the menu
+  then had no name field. It has one now, for the zone, as long as only one zone is selected.
 - **Fixed:** Escape with the cursor in the right-click menu's name or tag field closes the menu;
   Escape while an export area is being picked cancels the pick and brings the Export window back,
   instead of closing it; a zone's name left by clicking into the tag field no longer pulls the cursor

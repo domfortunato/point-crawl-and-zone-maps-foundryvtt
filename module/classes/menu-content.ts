@@ -113,13 +113,14 @@ export class MenuContent {
     }
 
     /**
-     * The menu's name and tag fields, for one zone selected. The zone is found again by its id at each
-     * change, since another user's save rebuilds the map's objects.
+     * The menu's name and tag fields, for the one zone in the selection: also with what is inside it
+     * selected (a drag over the zone selects that too), never for two zones. The zone is found again by
+     * its id at each change, since another user's save rebuilds the map's objects.
      */
     zoneOption(): ZoneOption | undefined {
-        const single = this.single;
-        if (!(single instanceof Zone)) return undefined;
-        const id = single.id;
+        const zones = this.layer.selection.filter(o => o instanceof Zone);
+        if (zones.length !== 1) return undefined;
+        const id = zones[0].id;
         const layer = this.layer;
         const live = () => layer.objects.find(o => o.id === id) as Zone | undefined;
         const edit = (change: (zone: Zone) => boolean): boolean => {

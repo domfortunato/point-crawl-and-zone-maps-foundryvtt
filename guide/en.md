@@ -81,7 +81,8 @@ the tags as play goes on.
 - **Placing the name:** with the adjust tool (A), drag the handle on a zone's name to put the name
   and its tags anywhere, inside the zone or beside it. They move with the zone from then on. **Put
   the name back in the middle**, in the zone's right-click menu, undoes that.
-- **During play:** right-click a zone, with any tool. The menu shows its name and tags. Click a
+- **During play:** right-click a zone, with any tool. The menu shows its name and tags, also when
+  you have dragged over the zone and what is inside it is selected too (not with two zones). Click a
   tag's × to remove it, or type in the field and press Enter to add one. Players see each change at
   once, and each is a single undo step. Clear the name to take it off the map; the zone itself
   stays. A zone holds up to 12 tags of up to 40 characters each. Blanks and repeats are ignored.
