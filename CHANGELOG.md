@@ -44,8 +44,9 @@ below and publishes it as the release's notes, so write it before releasing.
 - **Fixed:** Escape with the cursor in the right-click menu's name or tag field closes the menu;
   Escape while an export area is being picked cancels the pick and brings the Export window back,
   instead of closing it; a zone's name left by clicking into the tag field no longer pulls the cursor
-  back into the name field; and a saved object this build cannot read is kept as it is, where it
-  stopped the whole scene from drawing.
+  back into the name field; a saved object this build cannot read is kept as it is, where it
+  stopped the whole scene from drawing; and a waypoint, label or line end on a rough path with
+  corners or curves sits on its waves, as on a straight one, and a click on a crest links to it.
 - **Needs Foundry 14.368 or later**, the oldest build it is tested on. Earlier 14 builds no longer
   offer to install it.
 
