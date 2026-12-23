@@ -39,3 +39,8 @@ The sci-fi symbols are by Lorc and Delapouite, from [game-icons.net](https://gam
 ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)). Some are changed;
 [this list](assets/themes/scifi/CREDITS.md) says which. The fonts are under the SIL Open Font License,
 with their licences in `assets/fonts/`. The module is [MIT licensed](LICENSE).
+
+The map key follows Grimwild by J. D. Maxwell
+([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), as presented in the Grimwild Community
+Edition ([CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)). The module is not endorsed by
+or affiliated with either.

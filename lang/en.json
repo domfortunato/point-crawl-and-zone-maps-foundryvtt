@@ -16,6 +16,7 @@
             "layers": "Layers: hide or lock a kind of object while you edit",
             "export": "Export the map as an image or PDF",
             "guide": "Guide: how to draw and run maps with these tools",
+            "legend": "Key: what the symbols and lines mean. In Grimwild mode players always see it",
             "control": "Point Crawl and Zone Maps"
         },
         "tips": {
@@ -125,6 +126,36 @@
             "scaleOption": "{s}×",
             "popupBlocked": "The print window was blocked: allow pop-ups for this site to save a PDF."
         },
+        "legend": {
+            "title": "Key",
+            "setting": "Grimwild mode",
+            "settingHint": "Players always see the map's key, as on a Grimwild map page: a small window naming the symbols and lines, which they can move but not close. Its words follow each scene's Map kind.",
+            "minor": "minor",
+            "major": "major",
+            "rows": {
+                "curiosity": "curiosity",
+                "barrier": "barrier",
+                "area": "area",
+                "rough": "rough path",
+                "minor": "minor path",
+                "major": "major path",
+                "dotted": "dotted path",
+                "pass": "pass"
+            },
+            "region": {
+                "settlement": "settlement",
+                "site": "site",
+                "danger": "danger",
+                "waypoint": "waypoint",
+                "waypointNote": "(a day's ride)"
+            },
+            "site": {
+                "structure": "structure",
+                "nature": "nature",
+                "hazard": "hazard",
+                "elevation": "elevation change"
+            }
+        },
         "palette": {
             "title": "Point Crawl and Zone Maps",
             "setting": "Floating tool palette",
@@ -193,6 +224,12 @@
             "pasteKey": "the Paste key",
             "theme": "Theme",
             "themeHint": "Picking a theme sets the color, label font, halo and background picture, and the symbols and lines the tools offer. Everything it sets can still be changed.",
+            "mapKind": "Map kind",
+            "mapKindHint": "What the key names: a Region map's settlements, sites and dangers, with a waypoint a day's ride, or a Site map's structures, nature and hazards, with elevation changes.",
+            "mapKinds": {
+                "region": "Region map",
+                "site": "Site map"
+            },
             "halo": "Halo",
             "haloHint": "An outline in this color behind symbols and labels, to set them apart from what lies under the map.",
             "confirmDelete": "Delete all scene content?",

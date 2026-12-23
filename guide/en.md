@@ -478,6 +478,24 @@ undone with Ctrl+Z; to go back, pick the theme you had.
 
 A map with no theme offers the fantasy symbols and paths.
 
+## Grimwild mode and the key
+
+A Grimwild map page carries a small key saying what the symbols and lines mean. Turn on **Grimwild
+mode** in Configure Settings (Point Crawl and Zone Maps, a world setting) and every player always sees
+that key, the **Key**, in a small window as soon as a scene is on their screen. They can drag it
+anywhere, and their browser remembers where, but they cannot close it, and Escape leaves it alone.
+Turn the setting off and it closes for them.
+
+The key's words follow the scene's **Map kind**, in the scene settings. A **Region map**, the default,
+names settlement, site and danger, each with its minor and major symbol, then curiosity, barrier and
+area, the rough, minor and major paths, the pass, and the waypoint, a day's ride. A **Site map** names
+structure, nature and hazard instead, and an elevation change in place of the waypoint. Another theme
+lists its own symbols one by one, with its own lines.
+
+You, and a player picked to draw, open and close the key for yourselves with the **Key** button in the
+tools column, or in the palette; your browser remembers it. The key, its symbols and their meanings
+follow Grimwild: see [Credits and licences](#credits-and-licences).
+
 ## Other settings
 
 Access other scene specific settings using the settings layer control button.
@@ -491,6 +509,8 @@ Access other scene specific settings using the settings layer control button.
 - Turn on the halo: an outline behind symbols, waypoints and labels that sets them apart from an
   image or a busy scene background under the map. It is the content color's opposite (white for a
   dark map) until you pick another color beside the switch. A symbol's halo also fills its gaps
+- Pick the **Map kind**, Region or Site: the words of the key (see
+  [Grimwild mode and the key](#grimwild-mode-and-the-key))
 
 ### Floating tool palette
 
@@ -623,6 +643,14 @@ The sci-fi symbols are icons made by Lorc and Delapouite, available on https://g
 under the Creative Commons Attribution 3.0 licence (https://creativecommons.org/licenses/by/3.0/).
 Some are changed; the [icon credits](https://github.com/domfortunato/point-crawl-and-zone-maps-foundryvtt/blob/main/assets/themes/scifi/CREDITS.md) list each icon, its author and the changes.
 The starfield and the parchment were written for this module.
+
+### Grimwild
+
+The map key, its symbols and their meanings follow Grimwild by J. D. Maxwell (Oddity Press), under the
+Creative Commons Attribution 4.0 licence (https://creativecommons.org/licenses/by/4.0/), as presented in
+Grimwild: Community Edition by the Grimwild Community Project, whose text is in the public domain under
+CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/). This module is not endorsed by or
+affiliated with either.
 
 ### Licence
 

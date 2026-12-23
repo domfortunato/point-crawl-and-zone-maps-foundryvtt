@@ -1,0 +1,21 @@
+<div class="pczm-legend-key" data-kind="{{kind}}">
+    {{#each columns}}
+        <section class="pczm-legend-column">
+            {{#if headings}}
+                <div class="pczm-legend-headings">
+                    <span class="pczm-legend-heading">{{localize "pczm.legend.minor"}}</span>
+                    <span class="pczm-legend-heading">{{localize "pczm.legend.major"}}</span>
+                </div>
+            {{/if}}
+            {{#each rows}}
+                <div class="pczm-legend-row" data-row="{{row}}">
+                    <span class="pczm-legend-word">{{label}}{{#if note}} <small class="pczm-legend-note">{{note}}</small>{{/if}}</span>
+                    <span class="pczm-legend-icons">
+                        {{#each icons}}<img class="pczm-legend-icon pczm-legend-{{kind}}" src="{{src}}" alt="">{{/each}}
+                        {{#if swatch}}<span class="pczm-legend-swatch" style="background-image: url('{{swatch}}')"></span>{{/if}}
+                    </span>
+                </div>
+            {{/each}}
+        </section>
+    {{/each}}
+</div>

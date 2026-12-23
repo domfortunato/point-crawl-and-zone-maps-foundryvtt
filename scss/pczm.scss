@@ -531,6 +531,117 @@ body.pczm-palette-on #scene-controls-tools {
     }
 }
 
+// The Key window: a light panel laid out as the book's key, in columns. A player in Grimwild mode has no
+// close control.
+.pczm-legend {
+    .window-content {
+        padding: 8px 12px;
+        background: #f3eee2;
+        color: #1c1c1c;
+    }
+
+    &.pczm-legend-held .window-header [data-action="close"] {
+        display: none;
+    }
+
+    .pczm-legend-key {
+        display: flex;
+    }
+
+    .pczm-legend-column {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        padding: 0 10px;
+        border-left: 1px solid #8a8070;
+
+        &:first-child {
+            padding-left: 0;
+            border-left: 0;
+        }
+
+        &:last-child {
+            padding-right: 0;
+        }
+    }
+
+    .pczm-legend-headings {
+        display: flex;
+        justify-content: flex-end;
+        gap: 6px;
+
+        .pczm-legend-heading {
+            width: 24px;
+            text-align: center;
+            font-size: 9px;
+            font-weight: bold;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+        }
+    }
+
+    .pczm-legend-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 22px;
+    }
+
+    .pczm-legend-word {
+        flex: 1;
+        font-style: italic;
+        font-size: 13px;
+        line-height: 1.1;
+        white-space: nowrap;
+
+        .pczm-legend-note {
+            display: block;
+            font-style: normal;
+            font-size: 8px;
+            font-weight: bold;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+        }
+    }
+
+    .pczm-legend-icons {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 6px;
+    }
+
+    .pczm-legend-icon {
+        flex: 0 0 auto;
+        border: 0;
+        object-fit: contain;
+
+        &.pczm-legend-symbol {
+            width: 24px;
+            height: 24px;
+        }
+
+        &.pczm-legend-line {
+            width: 40px;
+            height: 14px;
+        }
+
+        &.pczm-legend-waypoint {
+            width: 24px;
+            height: 18px;
+        }
+    }
+
+    .pczm-legend-swatch {
+        display: inline-block;
+        width: 40px;
+        height: 16px;
+        border: 1px solid #1c1c1c;
+        background-color: #fff;
+        background-size: 12px 12px;
+    }
+}
+
 // The guide window: its sections listed on the left, the one shown on the right, each scrolling on its own.
 .pczm-guide {
     .window-content {

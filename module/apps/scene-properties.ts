@@ -1,5 +1,6 @@
 import { templatePath } from "../constants.js";
 import { singletonApp } from "./singleton.js";
+import { LegendApp } from "./legend.js";
 
 const { api } = foundry.applications;
 
@@ -45,7 +46,10 @@ export class ScenePropertiesApp extends singletonApp(api.HandlebarsApplicationMi
             ...Object.fromEntries(Object.entries(CONFIG.pczm.themes ?? {}).map(([id, t]: [string, any]) => [id, t.label ?? id]))
         };
 
-        return { color, symbolScale, labelFont, labelFonts, halo, haloColor, theme, themes };
+        const mapKind = canvas.pczm.mapKind ?? "region";
+        const mapKinds = { region: "pczm.ui.mapKinds.region", site: "pczm.ui.mapKinds.site" };
+
+        return { color, symbolScale, labelFont, labelFonts, halo, haloColor, theme, themes, mapKind, mapKinds };
     }
 
     static async handleSubmit(event, form, formData) {
@@ -72,8 +76,11 @@ export class ScenePropertiesApp extends singletonApp(api.HandlebarsApplicationMi
         canvas.pczm.symbolScale = Number.isFinite(scale) ? Math.min(Math.max(scale, 1), 2) : 1.0;
         const font = form.elements.labelFont?.value;
         if (CONFIG.pczm.labelFonts.includes(font)) canvas.pczm.labelFont = font;
+        // The map kind: what the key names. Region is the default and saved as none.
+        canvas.pczm.mapKind = form.elements.mapKind?.value === "site" ? "site" : null;
         canvas.pczm.redraw();
         await canvas.pczm.dataChanged();
+        LegendApp.refresh();
         // No theme: an open symbol or line tool shows the plain sets, as picking a theme shows its own.
         if (themeChanged) canvas.pczm.showThemedTools();
 

@@ -290,6 +290,8 @@ export async function dismissChrome (page) {
     try { globalThis.ui?.notifications?.clear?.() } catch { /* pre-ready */ }
     document.querySelectorAll('#notifications > li').forEach(e => e.remove())
     for (const app of [...(globalThis.foundry?.applications?.instances?.values() ?? [])]) {
+      // The map's Key stays: closing it would turn it off for the Gamemaster, and a player's cannot be closed.
+      if (app.id === 'pczm-legend') continue
       if (app.hasFrame && app.rendered) await app.close({ animate: false }).catch(() => {})
     }
   }).catch(() => {})

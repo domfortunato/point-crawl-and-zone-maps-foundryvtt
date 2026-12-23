@@ -10,6 +10,9 @@ import { MAX_CELLS, normalizeCells, readSnapshot, snapshotOf } from "./helpers/g
  * the API, probes and other packages call.
  */
 
+/** What the key names: a Region map (settlements, sites, dangers, a waypoint a day's ride) or a Site map. */
+export type MapKind = "region" | "site";
+
 export interface LayerData {
     objects: ObjectData[];
     // The content color, "#rrggbb". Maps saved before it existed have only isLightMode.
@@ -24,6 +27,8 @@ export interface LayerData {
     haloColor?: string | null;
     /** The theme last picked (a CONFIG.pczm.themes key), or null for none. */
     theme?: string | null;
+    /** A Site map, or null for a Region map (the default). */
+    mapKind?: MapKind | null;
 }
 
 /** The settings part of a map as settingsOf writes it (flags.point-crawl-and-zone-maps.map). */
@@ -35,6 +40,7 @@ export interface MapSettings {
     halo: true | null;
     haloColor: string | null;
     theme: string | null;
+    mapKind: MapKind | null;
 }
 
 export const DEFAULT_COLOR = "#000000";
@@ -58,13 +64,14 @@ export function haloColorOf(c: any): string | null {
 }
 
 /** The settings part of a map, as it is saved in flags.point-crawl-and-zone-maps.map. */
-export function settingsOf(data: { color?: string, isLightMode?: boolean, symbolScale?: number, labelFont?: string, halo?: boolean | null, haloColor?: string | null, theme?: string | null } | undefined): MapSettings {
+export function settingsOf(data: { color?: string, isLightMode?: boolean, symbolScale?: number, labelFont?: string, halo?: boolean | null, haloColor?: string | null, theme?: string | null, mapKind?: string | null } | undefined): MapSettings {
     const color = colorOf(data);
     return {
         color, isLightMode: isLight(color), symbolScale: data?.symbolScale, labelFont: data?.labelFont,
         halo: data?.halo ? true : null,
         haloColor: haloColorOf(data?.haloColor),
-        theme: typeof data?.theme === "string" && data.theme ? data.theme : null
+        theme: typeof data?.theme === "string" && data.theme ? data.theme : null,
+        mapKind: data?.mapKind === "site" ? "site" : null
     };
 }
 

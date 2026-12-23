@@ -119,6 +119,7 @@ try {
     ['drawImage', 'pczm.tools.drawImage', 'fas fa-image', 'tool'], ['clearObjects', 'pczm.tools.trash', 'fas fa-trash', 'button'],
     ['newObjectsRevealed', 'pczm.tools.newObjectsRevealed', 'fas fa-eye', 'toggle'], ['adjustLinked', 'pczm.tools.adjustLinked', 'fas fa-arrows-left-right', 'toggle'],
     ['pczmLayers', 'pczm.tools.layers', 'fas fa-layer-group', 'button'], ['pczmExport', 'pczm.tools.export', 'fas fa-file-export', 'button'],
+    ['pczmLegend', 'pczm.tools.legend', 'fas fa-key', 'toggle'],
     ['pczmSettings', 'pczm.tools.settings', 'fas fa-cog', 'button'], ['pczmGuide', 'pczm.tools.guide', 'fas fa-circle-question', 'button']
   ].map(([name, title, icon, kind], i) => ({ key: name, name, order: i + 1, title, icon, kind, visible: kind === 'toggle' ? null : true, named: true }))
   const control = await gm.evaluate(() => {

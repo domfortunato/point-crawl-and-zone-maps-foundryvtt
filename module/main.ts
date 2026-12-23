@@ -1,6 +1,7 @@
 import { MapApi } from "./api.js";
 import { MapLayer } from "./map-layer.js";
 import { PaletteApp } from "./apps/palette.js";
+import { LegendApp } from "./apps/legend.js";
 import { GuideMenu } from "./apps/guide.js";
 import { MODULE_ID } from "./constants.js";
 import { pczmConfig, registerFonts } from "./config.js";
@@ -34,6 +35,31 @@ Hooks.on("init", () => {
         default: false,
         onChange: () => PaletteApp.refresh()
     });
+    // Grimwild mode: players always see the map's key (apps/legend.ts). A world setting, Gamemasters only.
+    game.settings.register(MODULE_ID, "grimwildMode", {
+        name: "pczm.legend.setting",
+        hint: "pczm.legend.settingHint",
+        scope: "world",
+        restricted: true,
+        config: true,
+        type: Boolean,
+        default: false,
+        onChange: () => LegendApp.sync()
+    });
+    // The key opened with the Key button (this browser), and where it was dragged.
+    game.settings.register(MODULE_ID, "legendOpen", {
+        scope: "client",
+        config: false,
+        type: Boolean,
+        default: false,
+        onChange: () => LegendApp.sync()
+    });
+    game.settings.register(MODULE_ID, "legendPosition", {
+        scope: "client",
+        config: false,
+        type: Object,
+        default: {}
+    });
     // Whenever the scene controls render (a tool, a toggle or a control changed), the palette follows.
     Hooks.on("renderSceneControls", () => PaletteApp.sync());
     // A key changed in Configure Controls: the cards over the tools name it.
@@ -58,6 +84,8 @@ Hooks.on("init", () => {
     Hooks.on("updateUser", (user: any, changes: any) => { if (changes && "role" in changes) MapAccess.refresh(); });
     Hooks.once("ready", () => MapAccess.start());
     Hooks.on("pauseGame", () => canvas.pczm?.gamePaused());
+    // A Scene's map is on the canvas: the key shows for whoever should see it, with that Scene's words.
+    Hooks.on("pczmReady", () => LegendApp.sync());
     // The guide (apps/guide.ts), from Configure Settings as well as the tools' Guide button.
     game.settings.registerMenu(MODULE_ID, "guide", {
         name: "pczm.guide.menuName",

@@ -5,6 +5,11 @@ below and publishes it as the release's notes, so write it before releasing.
 
 ## Unreleased
 
+- **Grimwild mode.** A world setting: players always see the map's **Key**, a small window naming the
+  symbols and lines as the top of a Grimwild map page does, which they can move but not close. Its
+  words follow the new **Map kind** in the scene settings, Region or Site, and the scene's theme. The
+  Key button in the tools column opens it for you. The key follows Grimwild by J. D. Maxwell (CC BY
+  4.0) and the Grimwild Community Edition (CC0 1.0): see the licence file.
 - **Settlement maps.** The line tool has a **Corners** toggle: click each corner, click the first again
   to close the line (a closed barrier is a town wall, with no end ticks), double-click or Enter to
   finish, Escape to drop it. A zone's corners now snap onto lines and onto other zones' corners and

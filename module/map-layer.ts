@@ -9,6 +9,7 @@ import { ScenePropertiesApp } from "./apps/scene-properties.js";
 import { LayersApp } from "./apps/layers.js";
 import { ExportApp } from "./apps/export.js";
 import { PaletteApp } from "./apps/palette.js";
+import { LegendApp } from "./apps/legend.js";
 import { GuideApp } from "./apps/guide.js";
 import { MapImage } from "./objects/image.js";
 import { DocumentLinks } from "./classes/links.js";
@@ -23,7 +24,7 @@ import { GROUPS, groupOf, groups, groupsChanged, pickable, setGroup } from "./cl
 import { fitImagesToScene, reorderImages, reorderObjects, resizeObjects, setAreasOver, stepSizes } from "./classes/arrange.js";
 import { MapClipboard } from "./classes/clipboard.js";
 import { MODULE_ID } from "./constants.js";
-import type { LayerData, MapSettings } from "./map-data.js";
+import type { LayerData, MapKind, MapSettings } from "./map-data.js";
 import { DEFAULT_COLOR, announceChanges, buildObjects, colorOf, compareSort, deletion, flagUpdate, haloColorOf, isLight, isObjectEntry, onPreUpdateScene, readFlag, settingsOf, strayDeletions } from "./map-data.js";
 import { readSnapshot, sameGrid, snapshotOf } from "./helpers/grid-cells.js";
 import { MapAccess } from "./classes/access.js";
@@ -101,6 +102,8 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
     halo = false;
     haloColor: string | null = null;
     theme: string | null = null;
+    /** What the key names: a Site map, or null for a Region map. */
+    mapKind: MapKind | null = null;
 
     static defaultColor = DEFAULT_COLOR;
     /** How far the halo reaches beyond a symbol's art and a label's glyphs, in Scene pixels. */
@@ -122,7 +125,7 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
     }
 
     /** settingsOf in map-data.ts. */
-    static settingsOf(data: { color?: string, isLightMode?: boolean, symbolScale?: number, labelFont?: string, halo?: boolean | null, haloColor?: string | null, theme?: string | null } | undefined): MapSettings {
+    static settingsOf(data: { color?: string, isLightMode?: boolean, symbolScale?: number, labelFont?: string, halo?: boolean | null, haloColor?: string | null, theme?: string | null, mapKind?: string | null } | undefined): MapSettings {
         return settingsOf(data);
     }
 
@@ -176,6 +179,7 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
         this.redraw();
         await this.dataChanged();
         this.showThemedTools();
+        LegendApp.refresh();
     }
 
     /** A symbol, waypoint or line tool already open shows the theme's sets (its bar is filled when it opens). */
@@ -1077,8 +1081,20 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
                             ExportApp.activate();
                         }
                     },
-                    pczmSettings: {
+                    pczmLegend: {
                         order: 14,
+                        name: "pczmLegend",
+                        title: "pczm.tools.legend",
+                        icon: "fas fa-key",
+                        toggle: true,
+                        // Live state: open for this user, by the Key button or Grimwild mode.
+                        active: LegendApp.wanted,
+                        onChange: (event, active) => {
+                            LegendApp.toggle(active);
+                        }
+                    },
+                    pczmSettings: {
+                        order: 15,
                         name: "pczmSettings",
                         title: "pczm.tools.settings",
                         icon: "fas fa-cog",
@@ -1089,7 +1105,7 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
                         }
                     },
                     pczmGuide: {
-                        order: 15,
+                        order: 16,
                         name: "pczmGuide",
                         title: "pczm.tools.guide",
                         icon: "fas fa-circle-question",

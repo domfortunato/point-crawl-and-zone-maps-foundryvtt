@@ -9,6 +9,15 @@
         <p class="hint">{{localize "pczm.ui.themeHint"}}</p>
     </div>
     <div class="form-group">
+        <label>{{localize "pczm.ui.mapKind"}}</label>
+        <div class="form-fields">
+            <select name="mapKind">
+                {{selectOptions mapKinds selected=mapKind localize=true}}
+            </select>
+        </div>
+        <p class="hint">{{localize "pczm.ui.mapKindHint"}}</p>
+    </div>
+    <div class="form-group">
         <label>{{localize "pczm.ui.contentColor"}}</label>
         <div class="form-fields">
             <color-picker name="color" value="{{color}}"></color-picker>

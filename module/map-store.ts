@@ -1,6 +1,7 @@
 import type { MapLayer } from "./map-layer.js";
 import type { ObjectData } from "./classes/object.js";
 import { ScenePropertiesApp } from "./apps/scene-properties.js";
+import { LegendApp } from "./apps/legend.js";
 import { FLAG_MAP, FLAG_OBJECTS } from "./constants.js";
 import type { LayerData } from "./map-data.js";
 import { buildObjects, colorOf, flagUpdate, haloColorOf, isOperator, readFlag, settingsOf, strayDeletions } from "./map-data.js";
@@ -354,7 +355,10 @@ export class MapStore {
         }
         this.layer.redraw();
         this.layer._stateInvalidated(state);
-        if (whole || changes.map) ScenePropertiesApp.refresh();
+        if (whole || changes.map) {
+            ScenePropertiesApp.refresh();
+            LegendApp.refresh();
+        }
         // Another Gamemaster picked another theme: an open symbol or line tool shows its sets.
         if (this.layer.theme !== theme) this.layer.showThemedTools();
     }
@@ -407,7 +411,9 @@ export class MapStore {
             layer.labelFont = data.labelFont || L.defaultLabelFont;
             layer.halo = !!data.halo;
             layer.haloColor = haloColorOf(data.haloColor);
-            layer.theme = settingsOf(data).theme;
+            const settings = settingsOf(data);
+            layer.theme = settings.theme;
+            layer.mapKind = settings.mapKind;
         } else {
             // A scene with no drawing yet starts from the defaults. The layer outlives scenes, so
             // without this the previous scene's color and scale showed here and were saved into
@@ -419,6 +425,7 @@ export class MapStore {
             layer.halo = false;
             layer.haloColor = null;
             layer.theme = null;
+            layer.mapKind = null;
         }
     }
 }
