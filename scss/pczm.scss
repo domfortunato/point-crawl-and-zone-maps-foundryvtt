@@ -500,8 +500,8 @@ body.pczm-palette-on #scene-controls-tools {
     }
 }
 
-// The Key window: a light panel laid out as the book's key, in columns. A player in Grimwild mode has no
-// close control.
+// The Key window: a light panel laid out as the book's key, in columns. A player it is always displayed
+// for has no close control.
 .pczm-legend {
     .window-content {
         padding: 8px 12px;

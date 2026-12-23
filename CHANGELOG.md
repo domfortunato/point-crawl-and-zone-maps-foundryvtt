@@ -34,6 +34,10 @@ below and publishes it as the release's notes, so write it before releasing.
 - **The right-click menu stays open on the way to a button.** It used to close when the pointer
   crossed the gap between the circle and the row of buttons above it. Now it closes once the pointer
   moves away from it.
+- **Take a point away with the adjust tool.** Double-click a line's corner or end, or a zone's
+  corner, or click it and press Delete. A line keeps its two ends and a zone three corners, and a
+  closed line stays closed. A corner that zones share goes from all of them. Until now a line's
+  corners stayed for good.
 - **Name a zone you dragged over.** Dragging over a zone selects what is inside it too, and the menu
   then had no name field. It has one now, for the zone, as long as only one zone is selected.
 - **Fixed:** Escape with the cursor in the right-click menu's name or tag field closes the menu;

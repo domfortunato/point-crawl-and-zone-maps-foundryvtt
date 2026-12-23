@@ -127,6 +127,9 @@ Enter. Backspace takes back the last corner. Escape, or changing tool, drops the
 last corners link to whatever you placed them on, just as a dragged line's ends do. The corners in
 between are plain points. Dragging still draws a line the way it always did.
 
+Afterwards, move a corner with the adjust tool (A), or double-click it to take it away. That works on
+any line, and on its ends too: a line keeps at least its two ends, and a closed line three corners.
+
 ## Curved lines
 
 Turn on **Freehand** (the signature button at the end of the line tool's options bar) and drag. The
@@ -286,8 +289,9 @@ With the zone tool (Z), draw a shape in one of three ways:
   corner-by-corner shape. Ellipse and Grid are never on together; turning one on turns the other
   off.
 
-You can reshape a zone afterwards. Move its corners with the adjust tool (A), or, with the zone
-tool, double-click an edge to add a corner or a corner to delete it. An ellipse has four handles
+You can reshape a zone afterwards. Move its corners with the adjust tool (A), and double-click one to
+take it away; a corner that zones share goes from all of them. With the zone tool, double-click an
+edge to add a corner or a corner to delete it. An ellipse has four handles
 instead of corners, on its right, bottom, left and top, with either tool. Drag one to move that
 side. It stays an ellipse when you move, grow or copy it.
 
@@ -462,8 +466,8 @@ without this module.
 - **Alt and Shift with Grid on:** Alt erases cells and Shift paints a box of them (zone tool); Shift
   at the start of a drag draws an ordinary line (line tool). See [Grid mode](#grid-mode)
 - **Delete or Backspace:** delete the selected objects, in any tool. In the zone tool, the corner
-  you clicked goes first. While you draw corner by corner, they take back the last corner (line and
-  zone tools)
+  you clicked goes first. In the adjust tool, the corners and line ends you clicked go. While you draw
+  corner by corner, they take back the last corner (line and zone tools)
 - **Enter and Escape:** finish or drop a line or a zone drawn corner by corner. With Grid on,
   Escape lets go of the grid zone being painted (zone tool)
 - **Ctrl+C, Ctrl+X and Ctrl+V:** copy, cut and paste the selected objects (paste puts them at the

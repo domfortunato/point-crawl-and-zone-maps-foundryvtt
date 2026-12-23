@@ -26,7 +26,7 @@ export function tip(text: string, actions: Record<string, string> = {}): string 
 /** What each tool's card says (pczm.tips.<tool>.<item>.what and .how), in order. */
 const ITEMS: Record<string, string[]> = {
     selectObject: ["select", "add", "move", "options", "reveal", "route"],
-    adjustObject: ["reshape", "attach", "name", "several"],
+    adjustObject: ["reshape", "remove", "attach", "name", "several"],
     drawLine: ["draw", "attach", "corners", "arrows", "more"],
     drawSymbol: ["place", "kind", "options"],
     drawWaypoint: ["place", "flip", "route"],
