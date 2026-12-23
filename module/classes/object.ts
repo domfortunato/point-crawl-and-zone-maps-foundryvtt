@@ -79,8 +79,11 @@ export class ObjectType {
         return false;
     }
 
-    /** A saved font's name, or null for the map's label font. One this build does not know is kept, and drawn in the map's. */
-    static fontOf(value: any): string | null {
+    /**
+     * A saved name or id (a font, a document link, a theme): a string that is not empty, else null. A font or
+     * theme this build does not know is kept, and drawn as the default.
+     */
+    static nameOf(value: any): string | null {
         return typeof value === "string" && value ? value : null;
     }
 
@@ -185,7 +188,7 @@ export class ObjectType {
         this.sort = data.sort ?? this.sort;
         this.color = this.colorable ? ObjectType.colorOf(data.color) : null;
         if (this.opacityable) this.opacity = ObjectType.opacityOf(data.opacity);
-        if (this.fontable) this.font = ObjectType.fontOf(data.font);
+        if (this.fontable) this.font = ObjectType.nameOf(data.font);
     }
 
     /**
@@ -320,8 +323,9 @@ export class ObjectType {
         return 0;
     }
 
+    /** Whether one of its points is linked to an object, or to something linked to it, however far down. */
     hasConstraintTo(object: ObjectType): boolean {
-        return false;
+        return this.constrainedPoints.some(cp => cp.sourceObject === object || !!cp.sourceObject?.hasConstraintTo(object));
     }
 }
 

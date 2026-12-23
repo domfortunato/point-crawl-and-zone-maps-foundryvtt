@@ -91,7 +91,7 @@ export class Zone extends Area {
         super.deserialize(data, objectMap);
         this.name = Zone.cleanName(data.name);
         this.tags = Zone.cleanTags(data.tags);
-        this.link = typeof data.link === "string" && data.link ? data.link : null;
+        this.link = ObjectType.nameOf(data.link);
         this.namePoint = Zone.readPoint(data.namePoint);
         this.nameSize = Zone.clampNameSize(data.nameSize);
     }

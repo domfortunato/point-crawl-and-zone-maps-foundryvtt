@@ -1,31 +1,23 @@
-import { ConstrainedPoint, ConstrainedPointData } from "../classes/constrained-point.js";
-import { ObjectData, ObjectDrawLayers, ObjectIdMapping, ObjectType, PointMover } from "../classes/object.js";
-import { AdjustmentPoint, PointType, SnapPoint, SnapType, Vec2 } from "../dto.js";
+import { ConstrainedPoint } from "../classes/constrained-point.js";
+import { ObjectDrawLayers, ObjectIdMapping } from "../classes/object.js";
+import { AnchoredData, AnchoredObject } from "./anchored.js";
+import { AdjustmentPoint, SnapPoint, SnapType, Vec2 } from "../dto.js";
 import { add2, containsAabb, intersectAabb, length2, sub2 } from "../helpers/utils.js";
 import type { TextureCollection } from "../map-layer.js";
 
-export interface SymbolData extends ObjectData {
-    point: ConstrainedPointData;
+export interface SymbolData extends AnchoredData {
     symbol: string;
     /** 1 to 4, multiplying the scene's symbol scale; null at 1. */
     size?: number | null;
-    /** The UUID of a document it links to, or null. */
-    link?: string | null;
 }
 
-export class Symbol extends ObjectType {
+export class Symbol extends AnchoredObject {
     static type = "symbol"
     static group = "symbols"
     static pickRank = 0
     static lookKind = "symbol"
 
-    point: ConstrainedPoint;
     symbol: string;
-    size = 1;
-    /** The UUID of a document this symbol opens (DocumentLinks), or null. */
-    link: string | null = null;
-
-    sprite: any;
 
     construct(point: ConstrainedPoint, symbol: string) {
         this.point = point;
@@ -34,28 +26,7 @@ export class Symbol extends ObjectType {
 
     deserialize(data: SymbolData, objectMap: ObjectIdMapping) {
         super.deserialize(data, objectMap);
-        this.construct(
-            new ConstrainedPoint(this.pointType, data.point.point, objectMap[data.point.sourceId], data.point.sourceT),
-            data.symbol
-        );
-        this.size = this.clampSize(data.size);
-        this.link = typeof data.link === "string" && data.link ? data.link : null;
-    }
-
-    static moveData(data: SymbolData, move: PointMover): SymbolData {
-        return data.point?.point ? { ...data, point: { ...data.point, point: move(data.point.point) } } : data;
-    }
-
-    get constrainedPoints(): ConstrainedPoint[] {
-        return [this.point];
-    }
-
-    get colorable(): boolean {
-        return true;
-    }
-
-    get opacityable(): boolean {
-        return true;
+        this.construct(ConstrainedPoint.fromData(this.pointType, data.point, objectMap), data.symbol);
     }
 
     get serialized(): SymbolData {
@@ -98,10 +69,6 @@ export class Symbol extends ObjectType {
 
     get textAscent(): number {
         return (this.sprite?.height ?? 0) / 2 + 5;
-    }
-
-    undraw() {
-        this.sprite = undefined;
     }
 
     draw(layers: ObjectDrawLayers) {
@@ -197,13 +164,5 @@ export class Symbol extends ObjectType {
     setAdjustmentPoint(index: number, point: ConstrainedPoint, isFinal: boolean): boolean {
         this.point.setFrom(point, this, isFinal);
         return true;
-    }
-
-    getParametricPoint(t: number, type: PointType): Vec2 {
-        return this.point.point;
-    }
-
-    hasConstraintTo(object: ObjectType): boolean {
-        return this.point.sourceObject === object || this.point.sourceObject?.hasConstraintTo(object);
     }
 }

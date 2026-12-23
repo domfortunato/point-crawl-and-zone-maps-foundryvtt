@@ -1,6 +1,7 @@
-import { ConstrainedPoint, ConstrainedPointData } from "../classes/constrained-point.js";
-import { ObjectData, ObjectDrawLayers, ObjectIdMapping, ObjectType, PointMover } from "../classes/object.js";
-import { AdjustmentPoint, PointType, Vec2 } from "../dto.js";
+import { ConstrainedPoint } from "../classes/constrained-point.js";
+import { ObjectDrawLayers, ObjectIdMapping } from "../classes/object.js";
+import { AnchoredData, AnchoredObject } from "./anchored.js";
+import { AdjustmentPoint, Vec2 } from "../dto.js";
 import { add2, containsAabb, intersectAabb, length2, sub2, vec2fromXY } from "../helpers/utils.js";
 import { maxTextureSize } from "../helpers/texture-size.js";
 import { HALO_WIDTH } from "../constants.js";
@@ -14,22 +15,19 @@ export enum TextStyle {
     bolditalic = 'bolditalic'
 }
 
-export interface TextData extends ObjectData {
-    point: ConstrainedPointData;
+export interface TextData extends AnchoredData {
     offset: Vec2;
     text: string;
     style: TextStyle;
     /** 0.5 to 12, multiplying the font size; null at 1. */
     size?: number | null;
-    /** The UUID of a document it links to, or null. */
-    link?: string | null;
     /** Degrees, -180 to 180, turned on top of the direction of a line it is on; null at 0. */
     rotation?: number | null;
     /** A label font of its own (a CONFIG.pczm.labelFonts name), or null for the map's. */
     font?: string | null;
 }
 
-export class Text extends ObjectType {
+export class Text extends AnchoredObject {
     static type = "text"
     static group = "labels"
 
@@ -39,17 +37,11 @@ export class Text extends ObjectType {
     static MaxPictureSide = 8192;
     static MaxPicturePixels = 4096 * 4096;
 
-    point: ConstrainedPoint;
     offset: Vec2;
     text: string;
     style: TextStyle;
-    size = 1;
-    /** The UUID of a document this label opens (DocumentLinks), or null. */
-    link: string | null = null;
     /** Degrees the label is turned in place (the right-click menu's slider), on top of a line's direction. */
     rotation = 0;
-
-    sprite: any;
 
     construct(point: ConstrainedPoint, offset: Vec2, text: string, style: TextStyle = TextStyle.normal) {
         this.point = point;
@@ -60,14 +52,7 @@ export class Text extends ObjectType {
 
     deserialize(data: TextData, objectMap: ObjectIdMapping) {
         super.deserialize(data, objectMap);
-        this.construct(
-            new ConstrainedPoint(this.pointType, data.point.point, objectMap[data.point.sourceId], data.point.sourceT),
-            data.offset,
-            data.text,
-            data.style
-        );
-        this.size = this.clampSize(data.size);
-        this.link = typeof data.link === "string" && data.link ? data.link : null;
+        this.construct(ConstrainedPoint.fromData(this.pointType, data.point, objectMap), data.offset, data.text, data.style);
         this.rotation = Text.clampRotation(data.rotation);
     }
 
@@ -81,14 +66,6 @@ export class Text extends ObjectType {
 
     get _rotationRadians(): number {
         return this.rotation * Math.PI / 180;
-    }
-
-    static moveData(data: TextData, move: PointMover): TextData {
-        return data.point?.point ? { ...data, point: { ...data.point, point: move(data.point.point) } } : data;
-    }
-
-    get constrainedPoints(): ConstrainedPoint[] {
-        return [this.point];
     }
 
     get serialized(): TextData {
@@ -112,14 +89,6 @@ export class Text extends ObjectType {
     }
 
     get fontable(): boolean {
-        return true;
-    }
-
-    get colorable(): boolean {
-        return true;
-    }
-
-    get opacityable(): boolean {
         return true;
     }
 
@@ -247,10 +216,6 @@ export class Text extends ObjectType {
         }
     }
 
-    undraw() {
-        this.sprite = undefined;
-    }
-
     textSprites(): any[] {
         return [this.sprite];
     }
@@ -343,14 +308,6 @@ export class Text extends ObjectType {
         }
 
         return true;
-    }
-
-    getParametricPoint(t: number, type: PointType): Vec2 {
-        return this.point.point;
-    }
-
-    hasConstraintTo(object: ObjectType): boolean {
-        return this.point.sourceObject === object || this.point.sourceObject?.hasConstraintTo(object);
     }
 
     /** Move a label along its offset, away from what it is linked to (or towards it, by a negative distance). */

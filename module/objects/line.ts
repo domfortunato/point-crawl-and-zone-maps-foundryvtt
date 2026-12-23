@@ -53,7 +53,7 @@ export class Line extends ObjectType {
     deserialize(data: LineData, objectMap: ObjectIdMapping) {
         super.deserialize(data, objectMap);
         this.construct(
-            data.points.map(ptData => new ConstrainedPoint(PointType.line, ptData.point, objectMap[ptData.sourceId], ptData.sourceT)),
+            data.points.map(ptData => ConstrainedPoint.fromData(PointType.line, ptData, objectMap)),
             data.style,
             !!data.smooth
         );
@@ -334,7 +334,4 @@ export class Line extends ObjectType {
         return Math.atan2(d[1], d[0]);
     }
 
-    hasConstraintTo(object: ObjectType): boolean {
-        return !!this.points.find(pt => pt.sourceObject === object || pt.sourceObject?.hasConstraintTo(object));
-    }
 }

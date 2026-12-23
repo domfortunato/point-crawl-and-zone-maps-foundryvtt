@@ -67,6 +67,11 @@ export class ConstrainedPoint {
         }
     }
 
+    /** A saved point, linked to the object of its saved id among those loaded with it. */
+    static fromData(type: PointType, data: ConstrainedPointData, objectMap: Record<string, ObjectType>): ConstrainedPoint {
+        return new ConstrainedPoint(type, data.point, objectMap[data.sourceId], data.sourceT);
+    }
+
     static fromSnapOrPoint(type: PointType, point: Vec2, snapPoint: SnapPoint): ConstrainedPoint {
         if (snapPoint) {
             return new ConstrainedPoint(type, [...point], snapPoint.object, snapPoint.t);

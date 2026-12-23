@@ -72,7 +72,7 @@ export function settingsOf(data: { color?: string, isLightMode?: boolean, symbol
         color, isLightMode: isLight(color), symbolScale: data?.symbolScale, labelFont: data?.labelFont,
         halo: data?.halo ? true : null,
         haloColor: haloColorOf(data?.haloColor),
-        theme: typeof data?.theme === "string" && data.theme ? data.theme : null,
+        theme: ObjectType.nameOf(data?.theme),
         mapKind: data?.mapKind === "site" ? "site" : null
     };
 }
