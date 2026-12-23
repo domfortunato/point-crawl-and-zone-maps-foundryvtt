@@ -1,3 +1,63 @@
+// The ring round the picked choice: a tool bar's, and a row's in the right-click menu.
+@mixin active-ring {
+    border: 2px solid var(--color-warm-2);
+    box-shadow: 0 0 4px var(--color-warm-3);
+}
+
+// A round choice, its picture or icon in the middle.
+@mixin disc($size) {
+    flex: 0 0 $size;
+    height: $size;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+}
+
+// A pattern's swatch: one with no picture (plain, barrier) is a black bar as thick as its outline;
+// Solid is a wash, shown at its default opacity, not as a black disc.
+@mixin pattern-swatch {
+    .pczm-area-placeholder {
+        width: 100%;
+        background: black;
+        scale: 1.0 0.5;
+    }
+
+    &.area img[src$="solid.svg"] { opacity: 0.35; }
+}
+
+// A round black button of the right-click menu.
+@mixin menu-button($size, $font-size) {
+    background: rgba(0, 0, 0, .8);
+    border-radius: 50%;
+    color: white;
+    width: $size;
+    height: $size;
+    text-align: center;
+    line-height: $size + 1;
+    font-size: $font-size;
+}
+
+// A dark rounded row under the menu's buttons, its choices centred.
+@mixin menu-row {
+    display: flex;
+    justify-content: center;
+    gap: 3px;
+    width: max-content;
+    margin-top: 2px;
+    padding: 4px;
+    background: rgba(0, 0, 0, .8);
+    border-radius: 12px;
+}
+
+// A text field or a dropdown on the menu's dark rows.
+@mixin dark-field {
+    color: white;
+    background: rgba(255, 255, 255, .12);
+    border: 1px solid rgba(255, 255, 255, .4);
+    border-radius: 6px;
+}
+
 #pczm-tool-options {
     float: left;
     margin-top: 20px;
@@ -13,14 +73,10 @@
     gap: 3px;
 
     a {
-        flex: 0 0 55px;
-        height: 55px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
+        @include disc(55px);
         border: 1px solid black;
-        border-radius: 50%;
         background: rgba(255, 255, 255, 0.5);
+        @include pattern-swatch;
 
         img {
             border: 0;
@@ -28,12 +84,6 @@
             &.symbol {
                 scale: 0.5;
             }
-        }
-
-        .pczm-area-placeholder {
-            width: 100%;
-            background: black;
-            scale: 1.0 0.5;
         }
     }
 
@@ -51,18 +101,13 @@
     }
 
     a.active {
-        border: 2px solid var(--color-warm-2);
-        box-shadow: 0 0 4px var(--color-warm-3);
+        @include active-ring;
     }
 
-    a.area {
-        img {
-            position: absolute;
-            transform: scale(0.4);
-            clip-path: circle(60px at center);
-        }
-        // Solid is a wash: shown at its default opacity, not as a black disc.
-        img[src$="solid.svg"] { opacity: 0.35; }
+    a.area img {
+        position: absolute;
+        transform: scale(0.4);
+        clip-path: circle(60px at center);
     }
 
     .spacer {
@@ -93,22 +138,15 @@
     }
 
     .pczm-menu-item {
+        @include menu-button(60px, 23px);
         position: absolute;
         top: 20px;
         left: 20px;
-        background: rgba(0, 0, 0, .8);
-        border-radius: 50%;
-        color: white;
-        width: 60px;
-        height: 60px;
-        text-align: center;
-        line-height: 61px;
-        font-size: 23px;
-    
+
         &.pczm-menu-item-left {
             margin-left: -50px;
         }
-        
+
         &.pczm-menu-item-right {
             margin-left: 50px;
         }
@@ -126,14 +164,7 @@
     }
 
     .pczm-menu-extra {
-        background: rgba(0, 0, 0, .8);
-        border-radius: 50%;
-        color: white;
-        width: 36px;
-        height: 36px;
-        text-align: center;
-        line-height: 37px;
-        font-size: 15px;
+        @include menu-button(36px, 15px);
     }
 
     // Under the two buttons, centred on the click, touching the circle so the pointer can reach it
@@ -148,96 +179,58 @@
         align-items: center;
     }
 
-    .pczm-menu-look {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: center;
-        gap: 3px;
-        width: max-content;
-        max-width: 360px;
-        margin-top: 2px;
-        padding: 4px;
-        background: rgba(0, 0, 0, .8);
-        border-radius: 12px;
+    // The looks and the colors wrap; a line's arrowheads (none, at the start, at the end, both) fit on one row.
+    .pczm-menu-look, .pczm-menu-arrows, .pczm-menu-colors {
+        @include menu-row;
+    }
 
-        a {
-            flex: 0 0 34px;
-            height: 34px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            overflow: hidden;
-            border: 1px solid black;
-            border-radius: 50%;
-            background: rgba(255, 255, 255, .6);
+    .pczm-menu-look, .pczm-menu-colors {
+        flex-wrap: wrap;
+        max-width: 360px;
+    }
+
+    .pczm-menu-look a, .pczm-menu-arrows a {
+        @include disc(34px);
+        border: 1px solid black;
+        background: rgba(255, 255, 255, .6);
+
+        &.active {
+            @include active-ring;
+        }
+    }
+
+    .pczm-menu-look a {
+        overflow: hidden;
+        @include pattern-swatch;
+
+        img {
+            width: 26px;
+            height: 26px;
+            object-fit: contain;
+            border: 0;
+        }
+
+        &.area img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        // Line styles are wide strips: a pill, not a circle.
+        &.wide {
+            flex-basis: 64px;
+            border-radius: 17px;
 
             img {
-                width: 26px;
-                height: 26px;
-                object-fit: contain;
-                border: 0;
-            }
-
-            &.area img {
-                width: 100%;
-                height: 100%;
-                object-fit: cover;
-            }
-
-            &.area img[src$="solid.svg"] { opacity: 0.35; }
-
-            // Line styles are wide strips: a pill, not a circle.
-            &.wide {
-                flex-basis: 64px;
-                border-radius: 17px;
-
-                img {
-                    width: 56px;
-                    height: 16px;
-                }
-            }
-
-            .pczm-area-placeholder {
-                width: 100%;
-                background: black;
-                scale: 1.0 0.5;
-            }
-
-            &.active {
-                border: 2px solid var(--color-warm-2);
-                box-shadow: 0 0 4px var(--color-warm-3);
+                width: 56px;
+                height: 16px;
             }
         }
     }
 
-    // A line's arrowheads: none, at the start, at the end, both.
-    .pczm-menu-arrows {
-        display: flex;
-        justify-content: center;
-        gap: 3px;
-        width: max-content;
-        margin-top: 2px;
-        padding: 4px;
-        background: rgba(0, 0, 0, .8);
-        border-radius: 12px;
-
-        a {
-            flex: 0 0 34px;
-            height: 34px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            border: 1px solid black;
-            border-radius: 50%;
-            background: rgba(255, 255, 255, .6);
-            color: black;
-            font-size: 15px;
-
-            &.active {
-                border: 2px solid var(--color-warm-2);
-                box-shadow: 0 0 4px var(--color-warm-3);
-            }
-        }
+    .pczm-menu-arrows a {
+        color: black;
+        font-size: 15px;
     }
 
     // A zone's name, its tags (each with a × to remove it) and a field that adds one.
@@ -252,12 +245,9 @@
         border-radius: 12px;
 
         input[type="text"] {
+            @include dark-field;
             width: 100%;
             height: 26px;
-            color: white;
-            background: rgba(255, 255, 255, .12);
-            border: 1px solid rgba(255, 255, 255, .4);
-            border-radius: 6px;
 
             &::placeholder { color: rgba(255, 255, 255, .55); }
         }
@@ -293,25 +283,9 @@
     }
 
     .pczm-menu-colors {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: center;
-        gap: 3px;
-        width: max-content;
-        max-width: 360px;
-        margin-top: 2px;
-        padding: 4px;
-        background: rgba(0, 0, 0, .8);
-        border-radius: 12px;
-
         .pczm-menu-color {
-            flex: 0 0 24px;
-            height: 24px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
+            @include disc(24px);
             border: 1px solid rgba(255, 255, 255, .6);
-            border-radius: 50%;
             font-size: 11px;
 
             i {
@@ -320,8 +294,7 @@
             }
 
             &.active {
-                border: 2px solid var(--color-warm-2);
-                box-shadow: 0 0 4px var(--color-warm-3);
+                @include active-ring;
             }
         }
 
@@ -332,10 +305,6 @@
 
     .pczm-menu-slider {
         width: 140px;
-
-        // A range with many steps (a label's size): each step far enough from the next to stop on.
-        &.pczm-menu-slider-long { width: 260px; }
-
         align-items: center;
         gap: 6px;
         margin-bottom: 2px;
@@ -346,6 +315,9 @@
         border-radius: 14px;
         display: flex;
 
+        // A range with many steps (a label's size): each step far enough from the next to stop on.
+        &.pczm-menu-slider-long { width: 260px; }
+
         input[type="range"] {
             flex: 1;
             margin: 0;
@@ -353,13 +325,10 @@
 
         // The dropdown of fonts.
         select {
+            @include dark-field;
             flex: 1;
             height: 24px;
             margin: 0;
-            color: white;
-            background: rgba(255, 255, 255, .12);
-            border: 1px solid rgba(255, 255, 255, .4);
-            border-radius: 6px;
 
             option {
                 color: white;
