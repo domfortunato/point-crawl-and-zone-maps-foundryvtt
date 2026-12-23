@@ -269,7 +269,23 @@ try {
   p.check(after.length === 3 && JSON.stringify(kept?.tags) === JSON.stringify(['objects on fire', 'dark']) && kept?.link === docs.page && after.some(z => z.name === 'Bend' && z.tags?.[0] === 'muddy'),
     'after a reload the zones keep their names, tags and link', after)
   const layers = await gm.evaluate((id) => ({ group: canvas.pczm.constructor.groupOf(canvas.pczm.objects.find(o => o.id === id)), groups: canvas.pczm.constructor.Groups }), market.id)
-  p.check(layers.group === 'zones' && layers.groups.includes('zones'), 'zones are a group of their own in the Layers window', layers)
+  p.check(layers.group === 'areas' && !layers.groups.includes('zones'), 'an area drawn with the Z tool is in the Areas row of the Layers window, and there is no Zones row', layers)
+  // The user sees one word, the Grimwild book's: area, never zone (a zone map is still a zone map).
+  const words = await gm.evaluate(() => {
+    const t = (key) => game.i18n.localize(key)
+    return {
+      tool: t('pczm.tools.drawZone'), card: t('pczm.tips.drawZone.title'), cardName: t('pczm.tips.drawZone.name.how'),
+      reshape: t('pczm.tips.adjustObject.reshape.how'), moveName: t('pczm.tips.adjustObject.name.what'),
+      key: t('pczm.keybindings.drawZoneTool'), finish: t('pczm.keybindings.finishArea'),
+      make: t('pczm.menu.makeZone'), field: t('pczm.menu.zoneName'), size: t('pczm.menu.nameSize'),
+      repeated: t('pczm.menu.tagRepeated'), full: t('pczm.menu.tagsFull'),
+      grid: t('pczm.grid.mismatch'), gridOne: t('pczm.grid.mismatchOne'), tooMany: t('pczm.grid.tooMany'),
+      rows: canvas.pczm.constructor.Groups.map(g => t(`pczm.layers.${g}`))
+    }
+  })
+  const zoneWords = Object.entries(words).filter(([, v]) => /\bzones?\b/i.test([v].flat().join(' ')))
+  p.check(zoneWords.length === 0 && /\barea/i.test(words.tool) && words.make === 'Make an area of it' && words.field === 'Area name',
+    "the Z tool, its card and key, the menu and the Layers rows say area, not zone", { zoneWords, tool: words.tool, make: words.make, field: words.field })
 
   // 9. Export draws the name and the tags (opaque text over the zone's 35% fill).
   await gm.evaluate(async ({ api, id }) => { await eval(api).update({ id, color: '#ff0000' }) }, { api: API, id: market.id })
