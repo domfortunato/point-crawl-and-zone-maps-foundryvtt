@@ -3,6 +3,11 @@ import { Line } from "../line.js";
 
 /** Round dots along the line, as Foundry's own dotted stroke draws them. */
 export class DotLine extends Line {
+    /** The dots' diameter. */
+    get strokeWidth(): number {
+        return 6.4 * this.size;
+    }
+
     makeGraphics(): any {
         const path = this.drawPath;
         const length = pathLength(path);

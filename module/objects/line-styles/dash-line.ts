@@ -9,7 +9,7 @@ export class DashLine extends Line {
         const [on, off] = (config?.dash ?? [12, 8]).map((v: number) => v * this.size) as [number, number];
         const period = on + off;
         const gfx = new PIXI.Graphics()
-            .lineStyle((config?.width ?? 4) * this.size, this._currentColorHex);
+            .lineStyle(this.strokeWidth, this._currentColorHex);
 
         const drawSegment = (pt: Vec2, u: Vec2, l: number, coverage: number) => {
             let first = true;

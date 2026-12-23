@@ -150,12 +150,17 @@ export class Line extends ObjectType {
         return this.arrows === "both" ? [0, 1] : this.arrows === "start" ? [0] : this.arrows === "end" ? [1] : [];
     }
 
+    /** How wide the style strokes it, as drawn: the configured width times the size (a style with its own says so). */
+    get strokeWidth(): number {
+        return (CONFIG.pczm.lineStyles[this.style]?.width ?? 4) * this.size;
+    }
+
     /**
-     * The stroke width an arrowhead is sized for: the style's, at most 6 px, times the line's size. A
-     * barrier is 12 px wide, and an arrowhead five times that would be a shape of its own.
+     * The stroke width an arrowhead is sized for: the line's, but at most 6 px per size step. A barrier
+     * is 12 px wide, and an arrowhead five times that would be a shape of its own.
      */
     get arrowWidth(): number {
-        return Math.min(CONFIG.pczm.lineStyles[this.style]?.width ?? 4, 6) * this.size;
+        return Math.min(this.strokeWidth, 6 * this.size);
     }
 
     /** An arrowhead's length, and the width of its base: a filled triangle five stroke widths long. */
@@ -189,8 +194,9 @@ export class Line extends ObjectType {
         const path = this.centerline;
         const ends = this.arrowEnds;
         if (!ends.length || path.length < 2) return path;
+        // Two and a half arrow widths behind the tip the triangle is wider than any stroke it is sized for.
         const w = this.arrowWidth;
-        const cut = (end: 0 | 1) => ends.includes(end) ? this._tipPullback(end) + 2 * w : 0;
+        const cut = (end: 0 | 1) => ends.includes(end) ? this._tipPullback(end) + 2.5 * w : 0;
         return trimPath(path, cut(0), cut(1));
     }
 

@@ -7,11 +7,15 @@ export class BarrierLine extends Line {
         return 0.2;
     }
 
+    get strokeWidth(): number {
+        return 12 * this.size;
+    }
+
     makeGraphics(): any {
         const poly = new PIXI.Polygon(...this.drawPath.flat());
         poly.closeStroke = false;
         const gfx = new PIXI.Graphics()
-            .lineStyle(12 * this.size, this._currentColorHex)
+            .lineStyle(this.strokeWidth, this._currentColorHex)
             .drawPolygon(poly);
 
         // A tick across each end, square to the end segment a to b, at the point at.

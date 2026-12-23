@@ -16,6 +16,10 @@ function pathPoints(gfx: any): Vec2[] {
 }
 
 export class WaveLine extends Line {
+    get strokeWidth(): number {
+        return 3 * this.size;
+    }
+
     get path(): Vec2[] {
         // A path, curve or corners, waves on along it with no break at a corner.
         if (this.isPath) return this._curvedPath();
@@ -94,7 +98,7 @@ export class WaveLine extends Line {
 
     makeGraphics(): any {
         const gfx = new PIXI.Graphics()
-            .lineStyle(3 * this.size, this._currentColorHex);
+            .lineStyle(this.strokeWidth, this._currentColorHex);
         const poly = new PIXI.Polygon(...this.path.flatMap(p => p));
         poly.closeStroke = false;
         return gfx.drawPolygon(poly);

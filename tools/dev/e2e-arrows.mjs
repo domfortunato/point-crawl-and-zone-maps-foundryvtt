@@ -36,10 +36,13 @@ const triangles = (page, id) => page.evaluate((id) => {
     .filter(d => d.fillStyle?.visible && d.shape?.points?.length === 6)
     .map(d => { const pts = d.shape.points; return [[pts[0], pts[1]], [pts[2], pts[3]], [pts[4], pts[5]]] })
 }, id)
-/** Two-point strokes of a line's graphics (a barrier's end ticks). */
+/** A barrier's end ticks: its two-point strokes thinner than its body. */
 const ticks = (page, id) => page.evaluate((id) => {
   const g = canvas.pczm.displayCache.get(id)?.sprite
-  return g ? g.geometry.graphicsData.filter(d => !d.fillStyle?.visible && d.shape?.points?.length === 4).length : null
+  if (!g) return null
+  const strokes = g.geometry.graphicsData.filter(d => !d.fillStyle?.visible && d.shape?.points?.length === 4).map(d => d.lineStyle.width)
+  const body = Math.max(...strokes)
+  return strokes.filter(w => w < body).length
 }, id)
 const near = (a, b, tol = 1.5) => Array.isArray(a) && Array.isArray(b) && Math.abs(a[0] - b[0]) <= tol && Math.abs(a[1] - b[1]) <= tol
 /** The triangle whose tip (the vertex farthest from the other two's middle) is at a point. */

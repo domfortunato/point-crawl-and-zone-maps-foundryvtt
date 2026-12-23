@@ -9,7 +9,7 @@ export class SolidLine extends Line {
         const poly = new PIXI.Polygon(...this.drawPath.flat());
         poly.closeStroke = false;
         return new PIXI.Graphics()
-            .lineStyle((CONFIG.pczm.lineStyles[this.style]?.width ?? 4) * this.size, this._currentColorHex)
+            .lineStyle(this.strokeWidth, this._currentColorHex)
             .drawPolygon(poly);
     }
 }
