@@ -5,12 +5,15 @@ below and publishes it as the release's notes, so write it before releasing.
 
 ## Unreleased
 
-- **Grimwild mode.** A world setting: players always see the map's **Key**, a small window naming the
-  symbols and lines as the top of a Grimwild map page does, which they can move but not close. Its
-  words follow the new **Map kind** in the scene settings, Region or Site, and the scene's theme. The
-  Key button in the tools column opens it for you. While the mode is on, the line tool offers the
-  book's paths only: rough, minor, major and the barrier. The key follows Grimwild by J. D. Maxwell
-  (CC BY 4.0) and the Grimwild Community Edition (CC0 1.0): see the licence file.
+- **The map key.** A small window naming the symbols and lines as the top of a Grimwild map page
+  does. The new world setting **Always display key for players** keeps it on every player's screen,
+  where they can move it but not close it. Its words follow the new **Map kind** in the scene
+  settings, Region or Site, and the scene's theme. The Key button in the tools column opens it for
+  you. The key follows Grimwild by J. D. Maxwell (CC BY 4.0) and the Grimwild Community Edition
+  (CC0 1.0): see the licence file.
+- **No more dotted path.** The line tool offers the book's paths, rough, minor and major, and the
+  barrier; the sci-fi themes their lanes and jumps. Dotted lines already on a map are still drawn
+  and can still be edited.
 - **Settlement maps.** The line tool has a **Corners** toggle: click each corner, click the first again
   to close the line (a closed barrier is a town wall, with no end ticks), double-click or Enter to
   finish, Escape to drop it. A zone's corners now snap onto lines and onto other zones' corners and

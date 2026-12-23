@@ -1,7 +1,7 @@
 {
     "id": "point-crawl-and-zone-maps",
     "title": "Point Crawl and Zone Maps",
-    "description": "Draw point crawl maps of linked symbols and lines, and zone maps of named zones with tags, on a scene layer.",
+    "description": "Draw point crawl maps of linked symbols and lines, and zone maps of named zones with tags, on a scene layer. Written with Grimwild in mind, for any RPG.",
     "authors": [
         {
             "name": "domfortunato",

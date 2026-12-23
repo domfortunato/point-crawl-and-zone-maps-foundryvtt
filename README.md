@@ -2,8 +2,8 @@
 
 # Point Crawl and Zone Maps
 
-A Foundry VTT module for drawing minimalist maps for old school games. It needs Foundry 14.368 or
-later and works with any system.
+A Foundry VTT module for drawing minimalist maps for old school games. It was written with Grimwild
+in mind, but you can use it with any RPG and any system. It needs Foundry 14.368 or later.
 
 For a point crawl, put down symbols for the towns and ruins, join them with roads, and mark off the
 days of travel. If you move a town, its roads come along.
@@ -34,15 +34,18 @@ If something breaks, or you want something added,
 [changelog](CHANGELOG.md) says what changed in each release, and the [roadmap](ROADMAP.md) what is
 planned.
 
-## Grimwild mode
+## Grimwild
 
-If you play Grimwild, turn on **Grimwild mode** in the settings. Your players then get the book's
-map key in a small window they can move but not close, and you get a **Key** button in the tools to
-open and close your own. The key says what each symbol and path means. It is worded for a region
-map or a site map, and you pick which in the scene's settings. The line tool offers the book's three
-paths, rough, minor and major, plus the barrier for walls and cliffs. Town maps work as in the book
-too: draw the wall, the roads and the districts, then name the districts. There is a step-by-step in
-the guide under Settlement maps.
+The symbols, the paths and the map key follow the map pages in the Grimwild book. Where the book
+says area, the module says zone; they are the same thing.
+
+To keep the key in front of your players, turn on **Always display key for players** in the
+settings. They get it in a small window they can move but not close, and you get a **Key** button in
+the tools to open and close your own. The key says what each symbol and path means. It is worded for
+a region map or a site map, and you pick which in the scene's settings. The line tool offers the
+book's three paths, rough, minor and major, plus the barrier for walls and cliffs. Town maps work as
+in the book too: draw the wall, the roads and the districts, then name the districts. There is a
+step-by-step in the guide under Settlement maps.
 
 ## Credits
 

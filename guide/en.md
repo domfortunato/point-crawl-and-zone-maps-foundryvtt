@@ -27,7 +27,7 @@ There is help inside Foundry as well:
    it.
 6. Press **H** to hide what the players have not found yet, and **R** to reveal it when they do.
 
-For a zone map, pick the **Zone** tool (Z) instead and drag a box for each place. Right-click an
+For a zone map, pick the **Zone** tool (Z) instead and drag a box for each place. Right-click a
 zone to name it, and to give it tags during play. See [Zone maps](#zone-maps).
 
 **Ctrl+Z** takes back your last edit. The **Scene settings** button (the cog) sets the theme, the
@@ -69,6 +69,9 @@ A zone map is a handful of named places drawn roughly, with no grid and no lines
 that touch are next to each other, and a token can stand anywhere inside one. Each zone carries a
 few short tags that say what it is like right now ("slippery", "on fire", "dark"), and you change
 the tags as play goes on.
+
+Grimwild calls these areas. A zone and an area are the same thing: what the Zone tool draws is what
+the book means by an area, and the map key lists it as area/zone.
 
 - **Drawing:** pick the **Zone** tool (Z) and drag a box, or click corner by corner and press Enter
   (see [Shapes and patterns](#shapes-and-patterns)). A new zone gets a light wash. You can give it
@@ -129,7 +132,7 @@ between are plain points. Dragging still draws a line the way it always did.
 Turn on **Freehand** (the signature button at the end of the line tool's options bar) and drag. The
 line follows your drag as a smooth curve. Its two ends snap and link like a straight line's, so a
 curve between two symbols follows them when they move, and waypoints and labels snap onto the curve
-itself. Every line style can be drawn curved, the dotted style included.
+itself. Every line style can be drawn curved.
 
 ## Arrowheads
 
@@ -288,12 +291,12 @@ tool, double-click an edge to add a corner or a corner to delete it. An ellipse 
 instead of corners, on its right, bottom, left and top, with either tool. Drag one to move that
 side. It stays an ellipse when you move, grow or copy it.
 
-Earlier versions had an Area tool, for zones without a name or tags. What it drew stays on the map
-and is edited the same way.
+Earlier versions had an Area tool, for zones without a name or tags. What it drew is a zone like any
+other: it stays on the map and is edited the same way.
 
 Besides the hatched, dotted and wavy patterns, a zone can be **Solid**: an even wash in its
 color, 35% opaque by default, for a lake, a kingdom or a blighted region. The right-click menu of a
-selected zone has an **zone opacity** slider, from 5% to 100%, for any pattern: a faint hatch, or a
+selected zone has a **zone opacity** slider, from 5% to 100%, for any pattern: a faint hatch, or a
 solid sea that hides what is under it. Double-click the slider to go back to the pattern's own
 opacity. A fill fainter than its pattern's own fades the outline with it (and a zone's name and
 tags), in proportion: a solid zone at 15% instead of 35% has its outline at 43%. A fuller fill
@@ -334,8 +337,8 @@ move out to stay clear of it. The scene's icon scale (see [Other settings](#othe
 multiplies every symbol's size.
 
 Lines, straight or freehand, take the same slider and keys to be drawn from one to four times as
-thick. The whole style grows: a road's width, a trail's dashes, a river's waves, a dotted line's
-dots, a barrier and its end ticks. A thick line is as easy to click as it looks, and the waypoints
+thick. The whole style grows: a road's width, a trail's dashes, a river's waves, a barrier and its
+end ticks. A thick line is as easy to click as it looks, and the waypoints
 and labels on it stay put.
 
 A zone's name has its own slider in the same menu, from half to twelve times its usual size. Its
@@ -508,11 +511,14 @@ with Ctrl+Z. To go back, pick the theme you had.
 
 A map with no theme offers the fantasy symbols and paths.
 
-## Grimwild mode and the key
+## Grimwild and the key
 
-A Grimwild map page carries a small key saying what the symbols and lines mean. Turn on **Grimwild
-mode** in Configure Settings (under Point Crawl and Zone Maps, a world setting) and every player
-sees that key, the **Key**, in a small window as soon as a scene is on their screen. They can drag
+The module was written with Grimwild in mind: its fantasy symbols, its paths and its map key follow
+the map pages in the book. It works the same with any other game.
+
+A Grimwild map page carries a small key saying what the symbols and lines mean. Turn on **Always
+display key for players** in Configure Settings (under Point Crawl and Zone Maps, a world setting)
+and every player sees that key, the **Key**, in a small window as soon as a scene is on their screen. They can drag
 it anywhere, and their browser remembers where, but they cannot close it, and Escape leaves it
 alone. Turn the setting off and it closes for them.
 
@@ -520,9 +526,8 @@ The key's words follow the scene's **Map kind**, in the scene settings. A **Regi
 default, names settlement, site and danger, each with its minor and major symbol, then curiosity,
 barrier and area/zone, the rough, minor and major paths, the pass, and the waypoint, a day's ride. A
 **Site map** names structure, nature and hazard instead, and an elevation change in place of the
-waypoint. Another theme lists its own symbols one by one, with its own lines. While the mode is on,
-the line tool and the right-click menu offer only the book's paths, rough, minor and major, and the
-barrier. The dotted path is left out, because it is not in the key.
+waypoint. Another theme lists its own symbols one by one, with its own lines. The line tool offers
+the book's paths, rough, minor and major, and the barrier, with the setting on or off.
 
 You, and any player you let draw, can open and close the key for yourselves with the **Key** button
 in the tools column, or in the palette. Your browser remembers it. The key, its symbols and their
@@ -541,8 +546,8 @@ The **Scene settings** button in the tools column opens the settings for this sc
 - Turn on the halo: an outline behind symbols, waypoints and labels that sets them apart from an
   image or a busy scene background under the map. It is the content color's opposite (white for a
   dark map) until you pick another color beside the switch. A symbol's halo also fills its gaps
-- Pick the **Map kind**, Region or Site, for the words of the key. See [Grimwild mode and the
-  key](#grimwild-mode-and-the-key)
+- Pick the **Map kind**, Region or Site, for the words of the key. See [Grimwild and the
+  key](#grimwild-and-the-key)
 
 ### Floating tool palette
 
