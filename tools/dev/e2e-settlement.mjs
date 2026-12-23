@@ -103,6 +103,8 @@ try {
   await gm.waitForTimeout(scaled(500))
   const offered = await gm.locator('.pczm-menu [data-option="makeZone"]').count()
   if (offered) await gm.locator('.pczm-menu [data-option="makeZone"]').first().click()
+  // Without the action, the menu is left open: moving away closes it, so the next clicks reach the map.
+  else await gm.mouse.move(5, 5, { steps: 4 })
   const made = await newOf(gm, 'zone', zBefore)
   const wallKept = (await lines(gm)).some(l => l.id === closed?.id)
   const selected = await gm.evaluate(() => canvas.pczm.selection.map(o => o.id))
