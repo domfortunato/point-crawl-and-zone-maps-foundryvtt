@@ -398,6 +398,7 @@ try {
   }
   p.check(!escField.menuOpen && !escField.mainMenu && JSON.stringify(escField.tags) === JSON.stringify(['muddy']),
     'Escape with the cursor in the tag field closes the menu, and the tag typed there is not added', escField)
+  if (escField.mainMenu) await gm.evaluate(() => ui.menu.close({ animate: false }))
 
   // 12c. A name typed and left with a click into the tag field is saved by the field's change event,
   // and the cursor stays where it went: what is typed next goes into the tag field.

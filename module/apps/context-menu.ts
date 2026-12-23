@@ -153,6 +153,17 @@ export class ContextMenu extends api.HandlebarsApplicationMixin(
                 option.commit();
             });
         }
+        /**
+         * Core leaves Escape to a field that has the focus: here it closes the menu. The key stops here:
+         * the menu closes within the key's own dispatch (nothing in its close waits), so the key went on
+         * to core with no field focused any more, and opened the main menu.
+         */
+        const escapes = (e: any) => {
+            if (e.key !== "Escape") return false;
+            e.stopPropagation();
+            this.close({ animate: false });
+            return true;
+        };
         const fonts = this._fontList;
         let byKey = false;
         fonts?.addEventListener("pointerdown", () => { byKey = false; });
@@ -164,18 +175,11 @@ export class ContextMenu extends api.HandlebarsApplicationMixin(
         });
         fonts?.addEventListener("keydown", (e) => {
             byKey = true;
-            // Core leaves Escape to a field that has the focus.
-            if (e.key === "Escape") this.close({ animate: false });
+            escapes(e);
         });
         const zone = this.zoneOption;
         const nameField = this.element.querySelector('input[name="zoneName"]');
         const tagField = this.element.querySelector('input[name="zoneTag"]');
-        // Core leaves Escape to a field that has the focus, as to the font list above: it closes the menu.
-        const escapes = (e: any) => {
-            if (e.key !== "Escape") return false;
-            this.close({ animate: false });
-            return true;
-        };
         if (zone && nameField) {
             const rename = (refocus: boolean) => {
                 if (nameField.value.trim() === zone.name) return;
