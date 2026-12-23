@@ -7,6 +7,9 @@
 // - A label dragged onto a line by its anchor gets the gap from it the text tool gives, halo or not.
 // - A straight rough line: the waypoint, line and text tools link to it from a crest of its waves
 //   and from its centre line alike, and what is linked to it sits on its waves, as drawn.
+// - So does a rough line with corners, or a curved one: what is linked sits on its waves, and the waypoint
+//   tool links from a crest. A corner the adjust tool adds to a straight rough line leaves what is linked
+//   to it where it was.
 // - ] grows a selected line by half a size; one undo takes a change back; it survives a reload.
 import { clickAt, dragThrough, moduleWarnings, probe, probeScene, reload, scaled, sweep, tool, until, viewScene, writeLabel } from './lib.mjs'
 
@@ -331,6 +334,83 @@ try {
   p.check(!!cl?.saved && cl.saved.sourceId === rough2 && Math.abs(clt - 0.784) < 0.001 && dist(cl.drawn, waveAt(...R2, 1, clt * dist(...R2))) < 0.5 &&
     dist(cl.saved.point, cl.drawn) < 0.01,
     "a label written on a straight rough line's centre line at a crest links to it, saved and anchored on the wave there", cl)
+  await tool(gm, 'selectObject')
+
+  // A rough line with a corner. On its first stretch its waves are those of a straight line from its start
+  // to the corner, so waveAt gives them while the stretch lasts.
+  const C0 = [1800, 1500], C1 = [2300, 1600]
+  const R3 = await gm.evaluate(async ({ C0, C1 }) => {
+    const api = game.modules.get('point-crawl-and-zone-maps').api
+    const [id] = await api.add(api.line({ from: C0, via: [C1], to: [2800, 1500], style: 'rough', smooth: false }))
+    return id
+  }, { C0, C1 })
+  await until(gm, (id) => !!canvas.pczm.displayCache.get(id), R3)
+  const L3 = 2 * dist(C0, C1)
+  // A waypoint through the API, 176 px along (the middle of a wave, 6 px off its centre line).
+  const w3 = await gm.evaluate(async ({ R3, t }) => {
+    const api = game.modules.get('point-crawl-and-zone-maps').api
+    const [id] = await api.add(api.waypoint({ line: R3, t }))
+    return canvas.pczm.objects.find(o => o.id === id)?.point.point ?? null
+  }, { R3, t: 176 / L3 })
+  p.check(!!w3 && dist(w3, waveAt(C0, C1, 1, 176)) < 0.5 && dist(w3, chordAt(C0, C1, 176 / dist(C0, C1))) > 5,
+    'a waypoint on a rough line with corners sits on its wave, 6 px off its centre line, not on the centre line', { w3, wave: waveAt(C0, C1, 1, 176) })
+  // The waypoint tool, clicked on a crest of it, 240 px along: beyond the 5 px a line's centre line catches.
+  const crest3 = waveAt(C0, C1, 1, 240)
+  const before3 = await known()
+  await tool(gm, 'drawWaypoint')
+  await clickAt(gm, { x: crest3[0], y: crest3[1] })
+  const cw3 = await made('waypoint', before3).catch(() => null)
+  p.check(!!cw3?.saved && cw3.saved.sourceId === R3 && Math.abs(cw3.saved.sourceT - 240 / L3) < 0.002 && dist(cw3.drawn, crest3) < 0.5,
+    'a waypoint clicked on a crest of a rough line with corners links to it, drawn on the wave', { cw3, crest3 })
+  await tool(gm, 'selectObject')
+
+  // A curved rough line: a waypoint the middle of a wave along (240 px of its length) sits on its waves as drawn.
+  const R4 = await gm.evaluate(async () => {
+    const api = game.modules.get('point-crawl-and-zone-maps').api
+    const [id] = await api.add(api.line({ from: [1800, 1800], via: [[2300, 1900]], to: [2800, 1800], style: 'rough', smooth: true }))
+    return id
+  })
+  await until(gm, (id) => !!canvas.pczm.displayCache.get(id), R4)
+  const w4 = await gm.evaluate(async (R4) => {
+    const api = game.modules.get('point-crawl-and-zone-maps').api
+    const line = canvas.pczm.objects.find(o => o.id === R4)
+    const c = line.centerline
+    let len = 0
+    for (let i = 0; i < c.length - 1; i++) len += Math.hypot(c[i + 1][0] - c[i][0], c[i + 1][1] - c[i][1])
+    const [id] = await api.add(api.waypoint({ line: R4, t: 240 / len }))
+    const at = canvas.pczm.objects.find(o => o.id === id)?.point.point
+    const near = (path) => {
+      let best = Infinity
+      for (let i = 0; i < path.length - 1; i++) {
+        const [a, b] = [path[i], path[i + 1]]
+        const d = [b[0] - a[0], b[1] - a[1]]
+        const l2 = d[0] * d[0] + d[1] * d[1] || 1
+        const s = Math.max(0, Math.min(1, ((at[0] - a[0]) * d[0] + (at[1] - a[1]) * d[1]) / l2))
+        best = Math.min(best, Math.hypot(at[0] - a[0] - s * d[0], at[1] - a[1] - s * d[1]))
+      }
+      return Math.round(best * 100) / 100
+    }
+    return at ? { at, toWaves: near(line.path), toCentre: near(c) } : null
+  }, R4)
+  p.check(!!w4 && w4.toWaves <= 1 && w4.toCentre > 4, 'a waypoint on a curved rough line sits on its waves as drawn, off its centre line', w4)
+
+  // A straight rough line, a waypoint on its wave, and a corner added with the adjust tool: the waypoint stays.
+  const S0 = [300, 1900], S1 = [1300, 1900]
+  const s5 = await gm.evaluate(async ({ S0, S1 }) => {
+    const api = game.modules.get('point-crawl-and-zone-maps').api
+    const [line] = await api.add(api.line({ from: S0, to: S1, style: 'rough' }))
+    const [wp] = await api.add(api.waypoint({ line, t: 0.176 }))
+    return { line, wp }
+  }, { S0, S1 })
+  await until(gm, (id) => !!canvas.pczm.displayCache.get(id), s5.line)
+  const wpAt = () => gm.evaluate((id) => canvas.pczm.objects.find(o => o.id === id)?.point.point ?? null, s5.wp)
+  const a5 = await wpAt()
+  await tool(gm, 'adjustObject')
+  await clickAt(gm, { x: 800, y: 1900 }, { clicks: 2 })
+  const b5 = await wpAt()
+  const corners5 = await gm.evaluate((id) => canvas.pczm.objects.find(o => o.id === id)?.points.length, s5.line)
+  p.check(corners5 === 3 && !!a5 && dist(a5, waveAt(S0, S1, 1, 176)) < 0.5 && !!b5 && dist(b5, a5) < 1,
+    'a corner the adjust tool adds to a straight rough line leaves a waypoint on its wave where it was', { corners5, a5, b5 })
   await tool(gm, 'selectObject')
 
   // ] grows a barrier by half a size.
