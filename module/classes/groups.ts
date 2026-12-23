@@ -18,9 +18,12 @@ import { Text } from "../objects/text.js";
 
 /**
  * The groups the Layers window shows, bottom to top, as they are drawn. Zones and the areas of the old
- * Area tool share the Areas row: the user knows both as areas.
+ * Area tool share the Zones row: the user knows both as zones.
  */
-export const GROUPS = ["images", "areas", "lines", "symbols", "labels"];
+export const GROUPS = ["images", "zones", "lines", "symbols", "labels"];
+
+/** The old Areas row, in a setting saved before it joined the Zones row. */
+const RENAMED: Record<string, string> = { areas: "zones" };
 
 /** The map's own kinds by type string. */
 const KINDS = new Map<string, typeof ObjectType>([MapImage, Area, Zone, GridArea, GridZone, Line, Symbol, Waypoint, Text].map(C => [C.type, C]));
@@ -43,7 +46,7 @@ export function groups(): { hidden: string[], locked: string[] } {
     if (!MapAccess.toolsAvailable()) return { hidden: [], locked: [] };
     let value: any;
     try { value = game.settings.get(MODULE_ID, "groups"); } catch { value = null; }
-    const list = (v: any) => Array.isArray(v) ? v.filter((g: any) => GROUPS.includes(g)) : [];
+    const list = (v: any) => Array.isArray(v) ? [...new Set(v.map((g: any) => RENAMED[g] ?? g).filter((g: any) => GROUPS.includes(g)))] as string[] : [];
     return { hidden: list(value?.hidden), locked: list(value?.locked) };
 }
 

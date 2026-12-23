@@ -22,7 +22,8 @@ export type Box = [number, number, number, number];
 
 export class Area extends ObjectType {
     static type = "area"
-    static group = "areas"
+    // The user knows these as zones: they share the Layers window's Zones row.
+    static group = "zones"
     static pickRank = 2
     static lookKind = "area"
 

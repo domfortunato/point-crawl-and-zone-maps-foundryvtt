@@ -6,7 +6,7 @@
             "drawLine": "Draw lines",
             "drawSymbol": "Draw symbols",
             "drawWaypoint": "Draw waypoints",
-            "drawZone": "Draw areas: drag a rectangle, or click corner by corner (double-click or Enter to finish). Right-click an area to name it and tag it",
+            "drawZone": "Draw zones: drag a rectangle, or click corner by corner (double-click or Enter to finish). Right-click a zone to name it and tag it",
             "drawText": "Draw text",
             "drawImage": "Place images",
             "trash": "Delete all objects",
@@ -33,9 +33,9 @@
             },
             "adjustObject": {
                 "title": "Adjust",
-                "reshape": { "what": "Reshape", "how": "<span class=\"reference\">Drag</span> a line's end, or a corner of an area or a picture" },
+                "reshape": { "what": "Reshape", "how": "<span class=\"reference\">Drag</span> a line's end, or a corner of a zone or a picture" },
                 "attach": { "what": "Attach", "how": "Drop a line's end, or a label's handle, on a symbol or a line" },
-                "name": { "what": "Move an area's name", "how": "<span class=\"reference\">Drag</span> the handle on the name" },
+                "name": { "what": "Move a zone's name", "how": "<span class=\"reference\">Drag</span> the handle on the name" },
                 "several": { "what": "Several handles", "how": "<span class=\"reference\">SHIFT + Click</span>, or <span class=\"reference\">Click + Drag</span> a box, then drag one" }
             },
             "drawLine": {
@@ -59,10 +59,10 @@
                 "route": { "what": "Count the days", "how": "With the select tool, <span class=\"reference\">Click</span> one symbol and <span class=\"reference\">SHIFT + Click</span> another" }
             },
             "drawZone": {
-                "title": "Draw areas",
+                "title": "Draw zones",
                 "rectangle": { "what": "Rectangle", "how": "<span class=\"reference\">Click + Drag</span>" },
                 "corners": { "what": "Corner by corner", "how": "<span class=\"reference\">Click</span> each corner; <span class=\"reference\">Double Click</span> or <span class=\"reference\">{finish}</span> finishes" },
-                "name": { "what": "Name and tags", "how": "<span class=\"reference\">Right-Click</span> the area, with any tool" },
+                "name": { "what": "Name and tags", "how": "<span class=\"reference\">Right-Click</span> the zone, with any tool" },
                 "reshape": { "what": "Add or remove a corner", "how": "<span class=\"reference\">Double Click</span> an edge or a corner" },
                 "more": { "what": "Ellipses and grid cells", "how": "Ellipse and Grid, in the bar at the top" }
             },
@@ -135,7 +135,7 @@
             "rows": {
                 "curiosity": "curiosity",
                 "barrier": "barrier",
-                "area": "area",
+                "area": "area/zone",
                 "rough": "rough path",
                 "minor": "minor path",
                 "major": "major path",
@@ -171,7 +171,7 @@
         "layers": {
             "title": "Layers",
             "images": "Images",
-            "areas": "Areas",
+            "zones": "Zones",
             "lines": "Lines",
             "symbols": "Symbols and waypoints",
             "labels": "Labels",
@@ -180,7 +180,7 @@
             "hint": "For you only, while you edit: players see the whole map."
         },
         "keybindings": {
-            "finishArea": "Finish a line or area drawn corner by corner",
+            "finishArea": "Finish a line or zone drawn corner by corner",
             "redo": "Redo",
             "nudgeUp": "Nudge the selected objects up (Shift: ten pixels)",
             "nudgeDown": "Nudge the selected objects down (Shift: ten pixels)",
@@ -193,7 +193,7 @@
             "drawWaypointTool": "Activate the draw waypoints tool",
             "drawTextTool": "Activate the draw text tool",
             "drawImageTool": "Activate the place images tool",
-            "drawZoneTool": "Activate the draw areas tool",
+            "drawZoneTool": "Activate the draw zones tool",
             "revealObjects": "Reveal selected objects (select tool)",
             "hideObjects": "Hide selected objects (select tool)",
             "reverseWaypointDirection": "Reverse waypoint direction (select tool)",
@@ -250,10 +250,10 @@
             "gridEraser": "Eraser: strokes erase cells (or hold Alt)"
         },
         "grid": {
-            "mismatch": "{count} grid areas on this scene are still on the grid they were painted on. To put one on the new grid, select it and choose Fit to the scene's grid in its right-click menu.",
-            "mismatchOne": "A grid area on this scene is still on the grid it was painted on. To put it on the new grid, select it and choose Fit to the scene's grid in its right-click menu.",
+            "mismatch": "{count} grid zones on this scene are still on the grid they were painted on. To put one on the new grid, select it and choose Fit to the scene's grid in its right-click menu.",
+            "mismatchOne": "A grid zone on this scene is still on the grid it was painted on. To put it on the new grid, select it and choose Fit to the scene's grid in its right-click menu.",
             "otherGrid": "This one is on another grid than the scene's. Choose Fit to the scene's grid in its right-click menu first.",
-            "tooMany": "A grid area holds at most {max} cells."
+            "tooMany": "A grid zone holds at most {max} cells."
         },
         "access": {
             "setting": "Players who may draw",
@@ -273,11 +273,11 @@
             "hide": "Hide objects",
             "size": "Size (double-click: back to 1)",
             "sizeKeys": "Size, also with {grow} and {shrink} (double-click: back to 1)",
-            "nameSize": "Size of the area's name and tags (double-click: back to 1)",
-            "scale": "Area size (double-click: as it was)",
-            "scaleKeys": "Area size, also with {grow} and {shrink} (double-click: as it was)",
+            "nameSize": "Size of the zone's name and tags (double-click: back to 1)",
+            "scale": "Zone size (double-click: as it was)",
+            "scaleKeys": "Zone size, also with {grow} and {shrink} (double-click: as it was)",
             "objectOpacity": "Opacity of symbols, waypoints, lines, labels and images (double-click: back to full)",
-            "opacity": "Area opacity, fill and outline (double-click: the pattern's own)",
+            "opacity": "Zone opacity, fill and outline (double-click: the pattern's own)",
             "rotation": "Rotation (double-click: back to 0)",
             "fitToScene": "Fit to scene",
             "outlineCells": "Lines around every cell",
@@ -288,10 +288,10 @@
             "sendBack": "Send back",
             "overLines": "Draw over lines",
             "underLines": "Draw under lines",
-            "bringToFront": "Bring to front (within its kind: areas stay under lines)",
+            "bringToFront": "Bring to front (within its kind: zones stay under lines)",
             "sendToBack": "Send to back (within its kind)",
             "duplicate": "Duplicate",
-            "makeZone": "Make an area of it",
+            "makeZone": "Make a zone of it",
             "color": {
                 "label": "Color",
                 "default": "The scene's color",
@@ -314,12 +314,12 @@
                 "both": "Arrowheads at both ends"
             },
             "unlinkDocument": "Unlink document",
-            "zoneName": "Area name",
+            "zoneName": "Zone name",
             "zoneTags": "Tags",
             "addTag": "Add a tag (Enter)",
             "removeTag": "Remove this tag",
-            "tagRepeated": "This area already has the tag “{tag}”.",
-            "tagsFull": "An area keeps at most {max} tags."
+            "tagRepeated": "This zone already has the tag “{tag}”.",
+            "tagsFull": "A zone keeps at most {max} tags."
         },
         "lineStyles": {
             "major": "Major path",
