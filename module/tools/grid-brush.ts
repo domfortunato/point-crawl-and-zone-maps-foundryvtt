@@ -1,7 +1,7 @@
 import type { Vec2 } from "../dto.js";
 import { Cell, CellGeometry, GridSnapshot, MAX_CELLS, cellAt, cellKey, gridFor, sameGrid, snapshotOf } from "../helpers/grid-cells.js";
 import { GridArea, GridZone, isGridShape } from "../objects/grid-shape.js";
-import type { DrawAreaTool } from "./draw-area.js";
+import type { DrawZoneTool } from "./draw-zone.js";
 
 /** How many cells a stroke's preview draws one by one; past that, its outline only. */
 const PREVIEW_CELLS = 1500;
@@ -17,7 +17,7 @@ const PREVIEW_CELLS = 1500;
 export class GridBrush {
     stroke: { cells: Map<string, Cell>, erase: boolean, start: Cell, last: Cell, box: boolean } | null = null;
 
-    constructor(public tool: DrawAreaTool) {}
+    constructor(public tool: DrawZoneTool) {}
 
     get layer() {
         return this.tool.layer;
@@ -167,7 +167,7 @@ export class GridBrush {
             this.layer.redraw();
             return;
         }
-        const shape = this.tool.createGridShape();
+        const shape = new GridZone();
         shape.points = [];
         shape.setCells(add, s);
         shape.pattern = this.tool.activePattern;

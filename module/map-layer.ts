@@ -2,7 +2,7 @@ import { ObjectData, ObjectType } from "./classes/object.js";
 import { Tool, ToolHotkey } from "./classes/tool.js";
 import { Vec2, SnapType, SnapPoint } from "./dto.js";
 import { length2, sub2 } from "./helpers/utils.js";
-import type { DrawAreaTool } from "./tools/draw-area.js";
+import type { DrawZoneTool } from "./tools/draw-zone.js";
 import type { SelectTool } from "./tools/select-tool.js";
 import { TOOLS, toolControls } from "./tools/registry.js";
 import { ScenePropertiesApp } from "./apps/scene-properties.js";
@@ -863,7 +863,7 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
             active.cancel();
             return true;
         }
-        const drafting = game.activeTool === "drawZone" ? this.tools[game.activeTool] as DrawAreaTool : null;
+        const drafting = game.activeTool === "drawZone" ? this.tools[game.activeTool] as DrawZoneTool : null;
         // Painting cells: the next stroke starts a new grid area or zone.
         if (drafting?.gridActive && drafting.brush.target()) {
             this.setSelection();
