@@ -385,6 +385,39 @@ try {
   p.check(JSON.stringify(refused.tags) === JSON.stringify(['muddy']) && refused.field === 'MUDDY' && refused.warnings.length === 1,
     'a tag the zone has already is refused with a warning, its text left in the field', refused)
 
+  // 12b. Escape with the cursor in a field closes the menu, as it does anywhere else (core leaves the
+  // key to the field), and opens no main menu.
+  await openMenu(gm, { x: 2100, y: 1200 })
+  await menuInput(gm, 'zoneTag').fill('wet')
+  await gm.keyboard.press('Escape')
+  await gm.waitForTimeout(scaled(600))
+  const escField = {
+    menuOpen: (await gm.locator('.pczm-menu').count()) > 0,
+    mainMenu: await gm.evaluate(() => !!document.querySelector('#menu')),
+    tags: (await saved(gm, pk.yard))?.tags ?? null
+  }
+  p.check(!escField.menuOpen && !escField.mainMenu && JSON.stringify(escField.tags) === JSON.stringify(['muddy']),
+    'Escape with the cursor in the tag field closes the menu, and the tag typed there is not added', escField)
+
+  // 12c. A name typed and left with a click into the tag field is saved by the field's change event,
+  // and the cursor stays where it went: what is typed next goes into the tag field.
+  await openMenu(gm, { x: 2100, y: 1200 })
+  await menuInput(gm, 'zoneName').fill('Kitchen Garden')
+  await menuInput(gm, 'zoneTag').click()
+  await gm.waitForTimeout(scaled(700))
+  await gm.keyboard.type('shady')
+  await gm.waitForTimeout(scaled(300))
+  const typedOn = await gm.evaluate(() => ({
+    name: document.querySelector('.pczm-menu input[name="zoneName"]')?.value ?? null,
+    tag: document.querySelector('.pczm-menu input[name="zoneTag"]')?.value ?? null,
+    focused: document.activeElement?.getAttribute('name') ?? null
+  }))
+  const typedSaved = (await saved(gm, pk.yard))?.name ?? null
+  await gm.mouse.move(5, 5, { steps: 4 })
+  await gm.waitForTimeout(scaled(500))
+  p.check(typedSaved === 'Kitchen Garden' && typedOn.name === 'Kitchen Garden' && typedOn.tag === 'shady' && typedOn.focused === 'zoneTag',
+    'a name left by a click into the tag field is saved, and what is typed next goes into the tag field', { typedSaved, ...typedOn })
+
   // 13. A drag only a few pixels high makes no zone.
   await tool(gm, 'drawZone')
   await gm.evaluate(() => canvas.pczm.setSelection())

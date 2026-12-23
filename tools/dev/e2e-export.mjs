@@ -279,6 +279,20 @@ try {
   await gm.evaluate(() => canvas.pczm.capture?.cancel())
   await gm.waitForTimeout(scaled(400))
 
+  // Escape during a pick cancels the pick, and the window comes back: core's Escape closes every framed
+  // window first, and it closed this one with the pick.
+  await gm.locator('#pczm-export [data-action="pick"]').first().click()
+  await gm.waitForTimeout(scaled(600))
+  const pickingEsc = await gm.evaluate(() => ({ capture: !!canvas.pczm.capture, minimized: !!foundry.applications.instances.get('pczm-export')?.minimized }))
+  await gm.keyboard.press('Escape')
+  await gm.waitForTimeout(scaled(900))
+  const escaped = await gm.evaluate(() => {
+    const app = foundry.applications.instances.get('pczm-export')
+    return { capture: !!canvas.pczm.capture, open: !!app?.rendered, minimized: !!app?.minimized, mainMenu: !!document.querySelector('#menu') }
+  })
+  p.check(pickingEsc.capture && pickingEsc.minimized && !escaped.capture && escaped.open && !escaped.minimized && !escaped.mainMenu,
+    'Escape during a pick cancels the pick, and the window comes back', { ...pickingEsc, ...escaped })
+
   p.check(moduleWarnings(p.warnings).length === 0, 'no deprecation warning from this module in the whole probe', moduleWarnings(p.warnings))
 } catch (err) {
   await p.threw(err)

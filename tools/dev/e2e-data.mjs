@@ -6,8 +6,9 @@
 //   raised level as on the ground one.
 // - A big map (hundreds of objects) redraws fast enough to drag on: one low-quality redraw, the
 //   kind every mouse move of a drag makes, within a frame; still so with every object at 50% opacity.
-// - A saved map holding an object type, a symbol or a line style that this build does not know
-//   still loads and draws the rest, raises no error, and keeps the unknown entry when it is saved.
+// - A saved map holding an object type, a symbol or a line style that this build does not know, or an
+//   object of a known type in a shape it cannot read, still loads and draws the rest, raises no error,
+//   and keeps the entry as it was when it is saved.
 import { at, clickAt, dragThrough, probe, probeScene, reload, sweep, tool, until, viewScene } from './lib.mjs'
 
 const p = probe('dev:data', { watchdogMs: 300000 })
@@ -154,7 +155,10 @@ try {
           goodSymbol000001: { id: 'goodSymbol000001', type: 'symbol', isRevealed: true, sort: 0, point: { point: pt(0.2, 0.5) }, symbol: 'curiosity' },
           unknownType00001: { id: 'unknownType00001', type: 'no-such-type', isRevealed: true, sort: 1, extra: 42 },
           unknownSymbol001: { id: 'unknownSymbol001', type: 'symbol', isRevealed: true, sort: 2, point: { point: pt(0.4, 0.5) }, symbol: 'no-such-symbol' },
-          unknownStyle0001: { id: 'unknownStyle0001', type: 'line', isRevealed: true, sort: 3, style: 'no-such-style', points: [{ point: pt(0.5, 0.6) }, { point: pt(0.8, 0.6) }] }
+          unknownStyle0001: { id: 'unknownStyle0001', type: 'line', isRevealed: true, sort: 3, style: 'no-such-style', points: [{ point: pt(0.5, 0.6) }, { point: pt(0.8, 0.6) }] },
+          // Known types in a shape this build cannot read: another package's writing, or a later build's field.
+          brokenLine000001: { id: 'brokenLine000001', type: 'line', isRevealed: true, sort: 4, style: 'minor', points: null },
+          brokenSymbol0001: { id: 'brokenSymbol0001', type: 'symbol', isRevealed: true, sort: 5, point: null, symbol: 'curiosity' }
         }
       }
     })
@@ -163,28 +167,30 @@ try {
   await viewScene(page, sceneId)
   const loaded = await until(page, () => {
     const L = canvas.pczm
-    if (!L?.objects?.length) return null
+    if (!L?.objects?.length || !canvas.ready) return null
     const good = L.objects.find(o => o.id === 'goodSymbol000001')
-    return { count: L.objects.length, goodDrawn: !!good?.sprite?.parent }
+    return { count: L.objects.length, goodDrawn: !!good?.sprite?.parent, mapLoaded: L.loaded }
   })
-  p.check(loaded?.goodDrawn, 'a map holding unknown entries still loads and draws the known symbol', loaded)
+  p.check(loaded?.goodDrawn && loaded.count === 6 && loaded.mapLoaded,
+    'a map holding unknown entries, and entries of a known type in a shape it cannot read, still loads and draws the known symbol', loaded)
   await tool(page, 'selectObject')
   await clickAt(page, await at(page, 0.65, 0.6))
   await tool(page, 'drawSymbol')
   await clickAt(page, await at(page, 0.6, 0.3))
   const kept = await until(page, () => {
     const saved = canvas.pczm.constructor.readFlag(canvas.scene)?.objects ?? []
-    return saved.length >= 5 ? saved.map(o => ({ id: o.id, type: o.type, extra: o.extra, symbol: o.symbol, style: o.style })) : null
+    return saved.length >= 7 ? saved.map(o => ({ id: o.id, type: o.type, extra: o.extra, symbol: o.symbol, style: o.style, points: o.points, point: o.point })) : null
   }, null, { timeout: 8000 })
   const byId = Object.fromEntries((kept ?? []).map(o => [o.id, o]))
   p.check(byId.unknownType00001?.type === 'no-such-type' && byId.unknownType00001?.extra === 42 &&
-    byId.unknownSymbol001?.symbol === 'no-such-symbol' && byId.unknownStyle0001?.style === 'no-such-style',
-    'an edit saves the unknown entries back unchanged', kept)
+    byId.unknownSymbol001?.symbol === 'no-such-symbol' && byId.unknownStyle0001?.style === 'no-such-style' &&
+    byId.brokenLine000001?.points === null && byId.brokenSymbol0001?.point === null && byId.brokenSymbol0001?.symbol === 'curiosity',
+    'an edit saves the unknown and unreadable entries back unchanged', kept)
   const format = await page.evaluate(() => {
     const f = canvas.scene.flags['point-crawl-and-zone-maps'] ?? {}
     return { objects: Object.keys(f.objects ?? {}).length, map: !!f.map, keys: Object.keys(f).sort() }
   })
-  p.check(format.objects === 5 && format.map && format.keys.join() === 'map,objects',
+  p.check(format.objects === 7 && format.map && format.keys.join() === 'map,objects',
     'the map is saved as one flag key per object beside its settings, and nothing else', format)
   p.check(p.errors.length === e0, 'loading, clicking and saving that map raises no error', p.errors.slice(e0, e0 + 3))
 } catch (err) {
