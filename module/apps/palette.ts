@@ -1,6 +1,7 @@
 import { MODULE_ID, templatePath } from "../constants.js";
 import { LayersApp } from "./layers.js";
 import { cardHtml, cardsShown } from "../classes/tips.js";
+import { floatingApp } from "./singleton.js";
 
 const { api } = foundry.applications;
 
@@ -12,7 +13,7 @@ const { api } = foundry.applications;
  * Foundry's scene controls: a click does what the same button on the left bar does, except Layers, which
  * opens the layers in the palette itself, under the tools, and closes them again (kept in a client setting).
  */
-export class PaletteApp extends api.HandlebarsApplicationMixin(api.ApplicationV2) {
+export class PaletteApp extends floatingApp(api.HandlebarsApplicationMixin(api.ApplicationV2)) {
     static DEFAULT_OPTIONS = {
         id: 'pczm-palette',
         classes: ['pczm-palette'],
@@ -41,8 +42,10 @@ export class PaletteApp extends api.HandlebarsApplicationMixin(api.ApplicationV2
     };
 
     static instance: PaletteApp | null = null;
-    /** The palette is being closed because the Point Crawl and Zone Maps control was left, not by its close button. */
-    static closingForSync = false;
+    static positionSetting = "palettePosition";
+    static defaultPosition() {
+        return { left: 110, top: 90 };
+    }
 
     static get enabled(): boolean {
         try { return !!game.settings.get(MODULE_ID, "floatingPalette"); } catch { return false; }
@@ -63,17 +66,6 @@ export class PaletteApp extends api.HandlebarsApplicationMixin(api.ApplicationV2
         const open = !PaletteApp.layersOpen;
         if (open && LayersApp.instance?.rendered) await LayersApp.instance.close();
         await game.settings.set(MODULE_ID, "paletteLayers", open);
-    }
-
-    static get savedPosition(): { left?: number, top?: number } {
-        try { return game.settings.get(MODULE_ID, "palettePosition") ?? {}; } catch { return {}; }
-    }
-
-    constructor(options: any = {}) {
-        const saved = PaletteApp.savedPosition;
-        const left = Number.isFinite(saved.left) ? saved.left : 110;
-        const top = Number.isFinite(saved.top) ? saved.top : 90;
-        super(foundry.utils.mergeObject({ position: { left, top } }, options));
     }
 
     async _prepareContext(options: any) {
@@ -137,36 +129,11 @@ export class PaletteApp extends api.HandlebarsApplicationMixin(api.ApplicationV2
         ui.controls.activate({ control: "pczm", tool: name });
     }
 
-    /** Where it was dragged, kept for the next time (a client setting), a moment after the drag. */
-    _savePosition = foundry.utils.debounce((left: number, top: number) => {
-        game.settings.set(MODULE_ID, "palettePosition", { left: Math.round(left), top: Math.round(top) });
-    }, 300);
-
-    _onPosition(position: any) {
-        super._onPosition?.(position);
-        if (Number.isFinite(position?.left) && Number.isFinite(position?.top)) this._savePosition(position.left, position.top);
-    }
-
-    /**
-     * Escape closes every framed window first, and would turn the palette off before the layer saw the
-     * key (dropping a drawing, closing the menu): the palette stays, as Foundry's own tools column does.
-     */
-    async close(options: any = {}) {
-        if (options.closeKey) return this;
-        return super.close(options);
-    }
-
     /** Closed by its close button: the palette is turned off, and the tools go back to the left bar. */
     _onClose(options: any) {
-        super._onClose?.(options);
-        if (PaletteApp.instance === this) PaletteApp.instance = null;
-        if (!PaletteApp.closingForSync && PaletteApp.enabled) game.settings.set(MODULE_ID, "floatingPalette", false);
+        super._onClose(options);
+        if (!options.pczmSync && PaletteApp.enabled) game.settings.set(MODULE_ID, "floatingPalette", false);
         document.body.classList.remove("pczm-palette-on");
-    }
-
-    /** Show the current tool and toggles again, when the palette is open. */
-    static refresh() {
-        if (PaletteApp.instance?.rendered) PaletteApp.instance.render();
     }
 
     /**
@@ -183,10 +150,7 @@ export class PaletteApp extends api.HandlebarsApplicationMixin(api.ApplicationV2
             // drawn again often (a tool, a canvas draw, another package), lifting it over the window in use.
             PaletteApp.instance.render({ force: !PaletteApp.instance.rendered });
         } else if (PaletteApp.instance) {
-            const app = PaletteApp.instance;
-            PaletteApp.instance = null;
-            PaletteApp.closingForSync = true;
-            Promise.resolve(app.close({ animate: false })).finally(() => { PaletteApp.closingForSync = false; });
+            PaletteApp.closeForSync();
         }
     }
 }

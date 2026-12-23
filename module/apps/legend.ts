@@ -1,6 +1,7 @@
 import { MODULE_ID, templatePath } from "../constants.js";
 import type { MapKind } from "../map-data.js";
 import { PaletteApp } from "./palette.js";
+import { floatingApp } from "./singleton.js";
 
 const { api } = foundry.applications;
 
@@ -34,7 +35,7 @@ const PATH_ORDER = ["rough", "minor", "major"];
  * browser, but cannot close it, and Escape leaves it. A Gamemaster, or a player picked to draw, opens and
  * closes it for themselves with the Key button in the tools column and the palette (a client setting).
  */
-export class LegendApp extends api.HandlebarsApplicationMixin(api.ApplicationV2) {
+export class LegendApp extends floatingApp(api.HandlebarsApplicationMixin(api.ApplicationV2)) {
     static DEFAULT_OPTIONS = {
         id: "pczm-legend",
         classes: ["pczm-legend"],
@@ -54,8 +55,11 @@ export class LegendApp extends api.HandlebarsApplicationMixin(api.ApplicationV2)
     };
 
     static instance: LegendApp | null = null;
-    /** Being closed by sync (the mode or the setting went off), not by its close button. */
-    static closingForSync = false;
+    static positionSetting = "legendPosition";
+    /** To the right of the canvas, clear of the sidebar, until it is dragged somewhere. */
+    static defaultPosition() {
+        return { left: Math.max(120, Math.round(window.innerWidth - 820)), top: 70 };
+    }
 
     /** Grimwild mode: players always see the key (a world setting). */
     static get mode(): boolean {
@@ -75,18 +79,6 @@ export class LegendApp extends api.HandlebarsApplicationMixin(api.ApplicationV2)
     /** Whether this user should see the key. */
     static get wanted(): boolean {
         return LegendApp.held || LegendApp.openSetting;
-    }
-
-    static get savedPosition(): { left?: number, top?: number } {
-        try { return game.settings.get(MODULE_ID, "legendPosition") ?? {}; } catch { return {}; }
-    }
-
-    constructor(options: any = {}) {
-        const saved = LegendApp.savedPosition;
-        // To the right of the canvas, clear of the sidebar, until it is dragged somewhere.
-        const left = Number.isFinite(saved.left) ? saved.left : Math.max(120, Math.round(window.innerWidth - 820));
-        const top = Number.isFinite(saved.top) ? saved.top : 70;
-        super(foundry.utils.mergeObject({ position: { left, top } }, options));
     }
 
     async _prepareContext(options: any) {
@@ -161,37 +153,17 @@ export class LegendApp extends api.HandlebarsApplicationMixin(api.ApplicationV2)
         this.element.classList.toggle("pczm-legend-held", LegendApp.held);
     }
 
-    /** Where it was dragged, kept for the next time (a client setting), a moment after the drag. */
-    _savePosition = foundry.utils.debounce((left: number, top: number) => {
-        game.settings.set(MODULE_ID, "legendPosition", { left: Math.round(left), top: Math.round(top) });
-    }, 300);
-
-    _onPosition(position: any) {
-        super._onPosition?.(position);
-        if (Number.isFinite(position?.left) && Number.isFinite(position?.top)) this._savePosition(position.left, position.top);
-    }
-
-    /**
-     * Escape closes every framed window first: the key stays, as the palette does. A player in Grimwild
-     * mode cannot close it at all; only sync does, when the mode goes off.
-     */
+    /** A player in Grimwild mode cannot close it at all; only sync does, when the mode goes off. Escape never does. */
     async close(options: any = {}) {
-        if (options.closeKey) return this;
         if (LegendApp.held && !options.pczmSync) return this;
         return super.close(options);
     }
 
     /** Closed by its close button: the key is turned off for this user, and the Key button shows it. */
     _onClose(options: any) {
-        super._onClose?.(options);
-        if (LegendApp.instance === this) LegendApp.instance = null;
-        if (!LegendApp.closingForSync && LegendApp.openSetting) game.settings.set(MODULE_ID, "legendOpen", false);
+        super._onClose(options);
+        if (!options.pczmSync && LegendApp.openSetting) game.settings.set(MODULE_ID, "legendOpen", false);
         LegendApp.controlsChanged();
-    }
-
-    /** Draw the key again, if it is open: the scene, its map kind or its theme changed. */
-    static refresh() {
-        if (LegendApp.instance?.rendered) LegendApp.instance.render();
     }
 
     /** The Key button: open the key for this user, or close it. Held open (a player in Grimwild mode), it stays. */
@@ -230,10 +202,7 @@ export class LegendApp extends api.HandlebarsApplicationMixin(api.ApplicationV2)
             // Forced only to open it: a forced render brings the window to the front.
             LegendApp.instance.render({ force: !LegendApp.instance.rendered });
         } else if (LegendApp.instance) {
-            const app = LegendApp.instance;
-            LegendApp.instance = null;
-            LegendApp.closingForSync = true;
-            Promise.resolve(app.close({ animate: false, pczmSync: true })).finally(() => { LegendApp.closingForSync = false; });
+            LegendApp.closeForSync();
         }
         LegendApp.controlsChanged();
     }
