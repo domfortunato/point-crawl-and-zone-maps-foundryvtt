@@ -796,6 +796,11 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
         // A Gamemaster, or a player picked in the editors setting while a Gamemaster is online (classes/access.ts);
         // for one rebuild, a player who has just lost them while on the map's control.
         if (MapAccess.toolsAvailable() || MapAccess.keepActiveControl()) {
+            // The control's buttons and toggles, after its drawing tools; a toggle shows the state it is given.
+            const button = (order: number, name: string, title: string, icon: string, onChange: () => any, visible = true) =>
+                ({ [name]: { order, name, title: `pczm.tools.${title}`, icon, visible, button: true, onChange } });
+            const toggle = (order: number, name: string, title: string, icon: string, active: boolean, onChange: (event: any, active: boolean) => void, toolclip?: any) =>
+                ({ [name]: { order, name, title: `pczm.tools.${title}`, icon, toggle: true, ...(toolclip ? { toolclip } : {}), active, onChange } });
             const control = {
                 name: "pczm",
                 // After core's controls (0 to 8 in v14). Unset, core's sort compared against
@@ -813,118 +818,45 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
                 },
                 tools: {
                     ...toolControls(),
-                    clearObjects: {
-                        order: 9,
-                        name: "clearObjects",
-                        title: "pczm.tools.trash",
-                        icon: "fas fa-trash",
-                        visible: true,
-                        button: true,
-                        onChange: async () => {
-                            const scene = canvas.scene;
-                            if (await foundry.applications.api.DialogV2.confirm({
-                                window: { title: 'pczm.ui.confirmDeleteTitle' },
-                                content: game.i18n.localize('pczm.ui.confirmDelete'),
-                                modal: true
-                            })) {
-                                // Confirmed for the map it was asked on: another Gamemaster can put
-                                // another Scene on the canvas while the dialog is open.
-                                if (scene !== canvas.scene || !canvas.pczm.loaded) return;
-                                // clear() saves and records history; a redraw replaces the old
-                                // _draw() call, which made a second set of textures and children.
-                                const state = canvas.pczm._captureState();
-                                canvas.pczm.clear();
-                                canvas.pczm.redraw();
-                                canvas.pczm._stateInvalidated(state);
-                            }
+                    ...button(9, "clearObjects", "trash", "fas fa-trash", async () => {
+                        const scene = canvas.scene;
+                        if (await foundry.applications.api.DialogV2.confirm({
+                            window: { title: 'pczm.ui.confirmDeleteTitle' },
+                            content: game.i18n.localize('pczm.ui.confirmDelete'),
+                            modal: true
+                        })) {
+                            // Confirmed for the map it was asked on: another Gamemaster can put
+                            // another Scene on the canvas while the dialog is open.
+                            if (scene !== canvas.scene || !canvas.pczm.loaded) return;
+                            // clear() saves and records history; a redraw replaces the old
+                            // _draw() call, which made a second set of textures and children.
+                            const state = canvas.pczm._captureState();
+                            canvas.pczm.clear();
+                            canvas.pczm.redraw();
+                            canvas.pczm._stateInvalidated(state);
                         }
-                    },
-                    newObjectsRevealed: {
-                        order: 10,
-                        name: "newObjectsRevealed",
-                        title: "pczm.tools.newObjectsRevealed",
-                        icon: "fas fa-eye",
-                        toggle: true,
-                        // Live state: the controls are rebuilt on every canvas draw.
-                        active: canvas.pczm?.revealNewObjects ?? true,
-                        onChange: (event, active) => {
-                            canvas.pczm.revealNewObjects = active;
-                            PaletteApp.refresh();
-                        }
-                    },
-                    adjustLinked: {
-                        order: 11,
-                        name: "adjustLinked",
-                        title: "pczm.tools.adjustLinked",
-                        icon: "fas fa-arrows-left-right",
-                        toggle: true,
-                        toolclip: toolCard("adjustLinked", "toggleLinked"),
-                        active: canvas.pczm?.adjustLinked ?? true,
-                        // onChange(event, active): the deprecated onClick is called with one
-                        // argument, which left adjustLinked undefined.
-                        onChange: (event, active) => {
-                            canvas.pczm.adjustLinked = active;
-                            PaletteApp.refresh();
-                        }
-                    },
-                    pczmLayers: {
-                        order: 12,
-                        name: "pczmLayers",
-                        title: "pczm.tools.layers",
-                        icon: "fas fa-layer-group",
-                        visible: true,
-                        button: true,
-                        onChange: () => {
-                            // In the palette, the layers open under its tools; on the left bar, in their window.
-                            if (PaletteApp.shown) PaletteApp.toggleLayers();
-                            else LayersApp.activate();
-                        }
-                    },
-                    pczmExport: {
-                        order: 13,
-                        name: "pczmExport",
-                        title: "pczm.tools.export",
-                        icon: "fas fa-file-export",
-                        visible: game.user.isGM,
-                        button: true,
-                        onChange: () => {
-                            ExportApp.activate();
-                        }
-                    },
-                    pczmLegend: {
-                        order: 14,
-                        name: "pczmLegend",
-                        title: "pczm.tools.legend",
-                        icon: "fas fa-key",
-                        toggle: true,
-                        // Read when core prepares the controls; LegendApp.controlsChanged keeps it current.
-                        active: LegendApp.wanted,
-                        onChange: (event, active) => {
-                            LegendApp.toggle(active);
-                        }
-                    },
-                    pczmSettings: {
-                        order: 15,
-                        name: "pczmSettings",
-                        title: "pczm.tools.settings",
-                        icon: "fas fa-cog",
-                        visible: true,
-                        button: true,
-                        onChange: () => {
-                            ScenePropertiesApp.activate();
-                        }
-                    },
-                    pczmGuide: {
-                        order: 16,
-                        name: "pczmGuide",
-                        title: "pczm.tools.guide",
-                        icon: "fas fa-circle-question",
-                        visible: true,
-                        button: true,
-                        onChange: () => {
-                            GuideApp.activate();
-                        }
-                    }
+                    }),
+                    // Live state: the controls are rebuilt on every canvas draw.
+                    ...toggle(10, "newObjectsRevealed", "newObjectsRevealed", "fas fa-eye", canvas.pczm?.revealNewObjects ?? true, (event, active) => {
+                        canvas.pczm.revealNewObjects = active;
+                        PaletteApp.refresh();
+                    }),
+                    // onChange(event, active): the deprecated onClick is called with one argument, which left
+                    // adjustLinked undefined.
+                    ...toggle(11, "adjustLinked", "adjustLinked", "fas fa-arrows-left-right", canvas.pczm?.adjustLinked ?? true, (event, active) => {
+                        canvas.pczm.adjustLinked = active;
+                        PaletteApp.refresh();
+                    }, toolCard("adjustLinked", "toggleLinked")),
+                    ...button(12, "pczmLayers", "layers", "fas fa-layer-group", () => {
+                        // In the palette, the layers open under its tools; on the left bar, in their window.
+                        if (PaletteApp.shown) PaletteApp.toggleLayers();
+                        else LayersApp.activate();
+                    }),
+                    ...button(13, "pczmExport", "export", "fas fa-file-export", () => { ExportApp.activate(); }, game.user.isGM),
+                    // Read when core prepares the controls; LegendApp.controlsChanged keeps it current.
+                    ...toggle(14, "pczmLegend", "legend", "fas fa-key", LegendApp.wanted, (event, active) => { LegendApp.toggle(active); }),
+                    ...button(15, "pczmSettings", "settings", "fas fa-cog", () => { ScenePropertiesApp.activate(); }),
+                    ...button(16, "pczmGuide", "guide", "fas fa-circle-question", () => { GuideApp.activate(); })
                 },
                 activeTool: "selectObject",
                 visible: true
