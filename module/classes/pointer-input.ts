@@ -1,5 +1,4 @@
 import type { MapLayer } from "../map-layer.js";
-import type { SelectTool } from "../tools/select-tool.js";
 import { MapAccess } from "./access.js";
 
 /** A mouse button held on the stage: where it went down (on screen and on the map), where it is now, and whether it is a drag. */
@@ -61,7 +60,7 @@ export class PointerInput {
     _leftMouseDown(event) {
         // PIXI sends mousedown for every button but the right: the middle and side buttons do nothing here.
         if (event.button !== 0) return;
-        (this.layer.tools.selectObject as SelectTool)?.closeMenu();
+        this.layer.selectTool?.closeMenu();
         // A record still due (a nudge) is made before this press makes another edit.
         this.layer.store.recordNow();
         const pt = event.data.getLocalPosition(canvas.app.stage);
@@ -146,7 +145,7 @@ export class PointerInput {
     }
 
     _rightMouseDown(event) {
-        (this.layer.tools.selectObject as SelectTool)?.closeMenu();
+        this.layer.selectTool?.closeMenu();
         this.layer.store.recordNow();
         const pt = event.data.getLocalPosition(canvas.app.stage);
         this.interactionDataRight = {
@@ -174,7 +173,7 @@ export class PointerInput {
             this.layer.capture.move(event.data.getLocalPosition(canvas.app.stage));
             return;
         }
-        (this.layer.tools.selectObject as SelectTool)?.closeMenuIfAway(event.global);
+        this.layer.selectTool?.closeMenuIfAway(event.global);
         if (this.interactionData) {
             const pt = event.data.getLocalPosition(canvas.app.stage);
             this.interactionData.destination = pt;

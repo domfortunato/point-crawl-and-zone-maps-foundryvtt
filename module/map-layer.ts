@@ -62,6 +62,11 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
     }
 
     tools: Record<string, Tool> = {};
+
+    /** The select tool, which owns the right-click menu; undefined until the tools are made. */
+    get selectTool(): SelectTool | undefined {
+        return this.tools.selectObject as SelectTool | undefined;
+    }
     activeTool: Tool | null;
     /** Document links: the pointer on linked objects on every layer, the link dialog, drops. */
     links = new DocumentLinks(this);
@@ -334,7 +339,7 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
 
     clearTool() {
         // The menu of the tool being left: its options act on that tool's selection.
-        (this.tools.selectObject as SelectTool)?.closeMenu();
+        this.selectTool?.closeMenu();
         this.activeTool?.deactivate();
         if (this.activeTool) this.activeTool.activation = null;
         this.activeTool = null;
@@ -649,7 +654,7 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
     gamePaused() {
         if (!MapAccess.paused || !this.active) return;
         if (this.interactionData?.isDragging) this.cancelDrag();
-        (this.tools.selectObject as SelectTool)?.closeMenu();
+        this.selectTool?.closeMenu();
     }
 
     /**
@@ -666,8 +671,8 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
     /** Escape closes the right-click menu (core's Escape closes framed windows only). */
     _onDismissKey(event) {
         // A line or a zone being drawn corner by corner is dropped.
-        const active: any = this.tools[game.activeTool];
-        if (active?.drafting && typeof active.cancel === "function") {
+        const active = this.tools[game.activeTool];
+        if (active?.drafting) {
             active.cancel();
             return true;
         }
@@ -682,7 +687,7 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
             this.capture.cancel();
             return true;
         }
-        if ((this.tools.selectObject as SelectTool)?.closeMenu()) return true;
+        if (this.selectTool?.closeMenu()) return true;
         return super._onDismissKey(event);
     }
 

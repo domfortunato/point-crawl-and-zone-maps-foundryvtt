@@ -1,6 +1,5 @@
 import type { Point, SnapType, Vec2 } from "../dto.js";
 import type { MapLayer } from "../map-layer.js";
-import type { SelectTool } from "../tools/select-tool.js";
 import { add2, length2, sub2 } from "../helpers/utils.js";
 import { PointRadius } from "../tools/linked-move.js";
 
@@ -149,13 +148,19 @@ export class Tool {
      */
     onClickRight(event: any) {
         if (this.drafting || this.layer.interactionData || this.layer.capture) return;
-        (this.layer.tools.selectObject as SelectTool).openMenu(event);
+        this.layer.selectTool.openMenu(event);
     }
 
-    /** Whether a shape is being drawn corner by corner (the zone tool). */
+    /** Whether a shape is being drawn corner by corner (the line and zone tools). */
     get drafting(): boolean {
         return false;
     }
+
+    /** Drop the shape being drawn corner by corner (Escape). */
+    cancel() {}
+
+    /** Put the shape being drawn corner by corner on the map (Enter). */
+    finish() {}
 
     /**
      * Whether the tool works with a selection of its own (the select, text and zone tools). In the others
