@@ -6,8 +6,6 @@ import { DragOperation, PointRadius, affectedPoints, boxOf } from "./linked-move
 import { pickable } from "../classes/groups.js";
 
 export class AdjustTool extends Tool {
-    static PointRadius = PointRadius;
-
     adjustmentPoints: AdjustmentPoint[];
     selectedAdjustmentPoints: AdjustmentPoint[] = [];
     dragOperation: DragOperation;
@@ -55,21 +53,9 @@ export class AdjustTool extends Tool {
             }
         }
 
-        for (const pt of selectedPts) {
-            this.layer.preview.addChild(
-                new PIXI.Graphics()
-                    .lineStyle(4, canvas.pczm._selectionColorHex)
-                    .drawCircle(pt[0], pt[1], AdjustTool.PointRadius)
-            );
-        }
+        for (const pt of selectedPts) this.drawHandle(pt, true);
         if (this.dragOperation !== DragOperation.move) {
-            for (const pt of nonSelectedPts) {
-                this.layer.preview.addChild(
-                    new PIXI.Graphics()
-                        .lineStyle(2, 0xffffff)
-                        .drawCircle(pt[0], pt[1], AdjustTool.PointRadius)
-                );
-            }
+            for (const pt of nonSelectedPts) this.drawHandle(pt, false);
         }
 
         if (this.snapPoint) {
@@ -82,7 +68,7 @@ export class AdjustTool extends Tool {
      * or a line's end often is: of the two, the press takes the nearer, and the other one when they are level.
      */
     _covered(point: Vec2): AdjustmentPoint[] {
-        const covered = this.adjustmentPoints.filter(pt => compareDistance(pt.original, point, AdjustTool.PointRadius) <= 0);
+        const covered = this.adjustmentPoints.filter(pt => compareDistance(pt.original, point, PointRadius) <= 0);
         if (covered.find(pt => !pt.object)) return covered.filter(pt => !pt.object);
         const names = covered.filter(pt => pt.index === NAME_HANDLE);
         const others = covered.filter(pt => pt.index !== NAME_HANDLE);

@@ -5,7 +5,7 @@ import { compareDistance, length2, pathLength, simplifyPath, sub2 } from "../hel
 import { Line } from "../objects/line.js";
 import { templatePath } from "../constants.js";
 import { GridSnapshot, latticeKey, nearestVertex, snapshotOf, walkVertices } from "../helpers/grid-cells.js";
-import { AdjustTool } from "./adjust-tool.js";
+import { closesAt } from "./linked-move.js";
 
 export class DrawLineTool extends Tool {
     stroke: ConstrainedPoint[];
@@ -124,20 +124,15 @@ export class DrawLineTool extends Tool {
         if (!this.draft.length) return;
         const pts = pointer ? [...this.draft, new ConstrainedPoint(PointType.line, pointer)] : this.draft;
         this._draftLine(pts)?.drawPreview({ lines: this.layer.preview });
-        const color = canvas.pczm._selectionColorHex;
-        const closing = !!pointer && this._closes(pointer);
         const gfx = new PIXI.Graphics();
-        this.draft.forEach((cp, i) => {
-            const lit = i === 0 && closing;
-            gfx.lineStyle(2, lit ? color : 0xffffff).drawCircle(...cp.point, lit ? AdjustTool.PointRadius * 1.5 : AdjustTool.PointRadius * 0.6);
-        });
+        this.drawCornerDots(gfx, this.draft.map(cp => cp.point), !!pointer && this._closes(pointer));
         this.layer.preview.addChild(gfx);
         if (pointer && this.snapPoint) this.drawSnapMarker(this.snapPoint.pt);
     }
 
     /** Whether a click at a point closes the line: on the first corner, with three or more down. */
     _closes(pt: Vec2): boolean {
-        return this.draft.length >= 3 && compareDistance(this.draft[0].point, pt, AdjustTool.PointRadius) <= 0;
+        return closesAt(this.draft.map(cp => cp.point), pt);
     }
 
     /**

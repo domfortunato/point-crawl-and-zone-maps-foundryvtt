@@ -2,6 +2,7 @@ import type { Point, SnapType, Vec2 } from "../dto.js";
 import type { MapLayer } from "../map-layer.js";
 import type { SelectTool } from "../tools/select-tool.js";
 import { add2, length2, sub2 } from "../helpers/utils.js";
+import { PointRadius } from "../tools/linked-move.js";
 
 const { getTemplate } = foundry.applications.handlebars;
 
@@ -86,6 +87,22 @@ export class Tool {
 
     _removeOptionsElement() {
         this.optionsElement?.remove();
+    }
+
+    /** A handle's ring on the preview: thick, in the selection colour, when picked; else thin and white. */
+    drawHandle(pt: Vec2, picked: boolean) {
+        this.layer.preview.addChild(new PIXI.Graphics()
+            .lineStyle(picked ? 4 : 2, picked ? canvas.pczm._selectionColorHex : 0xffffff)
+            .drawCircle(pt[0], pt[1], PointRadius));
+    }
+
+    /** A dot on each corner placed so far, the first lit and larger when a click there closes the shape. */
+    drawCornerDots(gfx: any, corners: Vec2[], closing: boolean) {
+        const color = canvas.pczm._selectionColorHex;
+        corners.forEach((pt, i) => {
+            const lit = i === 0 && closing;
+            gfx.lineStyle(2, lit ? color : 0xffffff).drawCircle(...pt, lit ? PointRadius * 1.5 : PointRadius * 0.6);
+        });
     }
 
     /** The preview cleared, and the point under the pointer that a click would snap to, of the kinds given, marked. */

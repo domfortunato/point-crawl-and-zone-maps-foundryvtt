@@ -4,7 +4,7 @@ import { AdjustmentPoint, SnapPoint, SnapType, Vec2 } from "../dto.js";
 import { add2, compareDistance, sub2 } from "../helpers/utils.js";
 import { Area, Box } from "../objects/area.js";
 import { Zone } from "../objects/zone.js";
-import { AdjustTool } from "./adjust-tool.js";
+import { PointRadius, closesAt } from "./linked-move.js";
 import { templatePath } from "../constants.js";
 import { snapshotOf } from "../helpers/grid-cells.js";
 import { GridOutline, isGridShape } from "../objects/grid-shape.js";
@@ -61,6 +61,26 @@ export class DrawZoneTool extends Tool {
     get selectedArea(): Area {
         const obj = this.layer.selection[0];
         return obj instanceof Area ? obj as Area : undefined;
+    }
+
+    /** The areas and zones this user can pick (the Layers window). */
+    _areas(): Area[] {
+        return pickable(this.layer).filter(o => o instanceof Area) as Area[];
+    }
+
+    /** The first area or zone whose edge a point is on. */
+    _edgeAt(pt: Vec2): Area | undefined {
+        return this._areas().find(a => a.lineHitTest(pt));
+    }
+
+    /** The selected area's handle at a point: a corner, an ellipse's side or a zone's name. */
+    _handleAt(pt: Vec2): AdjustmentPoint | undefined {
+        return (this.selectedArea?.shapeHandles() ?? []).find(h => compareDistance(h.original, pt, PointRadius) <= 0);
+    }
+
+    /** The width of the active pattern's outline, for the outline of a shape being dragged. */
+    get _lineWidth(): number {
+        return CONFIG.pczm.patterns[this.activePattern]?.lineWidth ?? 4;
     }
 
     activate() {
@@ -148,18 +168,8 @@ export class DrawZoneTool extends Tool {
     updateIndicators() {
         this.layer.clearPreview();
 
-        const adjPts = this.selectedArea?.shapeHandles() ?? [];
-
-        for (let i = 0; i < adjPts.length; i++) {
-            const pt = adjPts[i];
-            const gfx = new PIXI.Graphics()
-            if (pt.index === this.selectedAdjustmentPoint?.index) {
-                gfx.lineStyle(4, canvas.pczm._selectionColorHex);
-            } else {
-                gfx.lineStyle(2, 0xffffff);
-            }
-
-            this.layer.preview.addChild(gfx.drawCircle(...pt.current, AdjustTool.PointRadius));
+        for (const pt of this.selectedArea?.shapeHandles() ?? []) {
+            this.drawHandle(pt.current, pt.index === this.selectedAdjustmentPoint?.index);
         }
     }
 
@@ -218,7 +228,7 @@ export class DrawZoneTool extends Tool {
         this.layer.clearPreview();
         if (!this.corners.length) return;
         const color = canvas.pczm._selectionColorHex;
-        const width = (CONFIG.pczm.patterns[this.activePattern]?.lineWidth ?? 4) / (canvas.stage.scale.x || 1) * 0.75;
+        const width = this._lineWidth / (canvas.stage.scale.x || 1) * 0.75;
         const pts = pointer ? [...this.corners, pointer] : this.corners;
         const gfx = new PIXI.Graphics().lineStyle(Math.max(width, 2), color);
         gfx.moveTo(...pts[0]);
@@ -226,10 +236,7 @@ export class DrawZoneTool extends Tool {
         if (pts.length > 2) {
             gfx.lineStyle(Math.max(width, 2), color, 0.35).lineTo(...pts[0]);
         }
-        const closing = pointer && this.corners.length >= 3 && compareDistance(this.corners[0], pointer, AdjustTool.PointRadius) <= 0;
-        this.corners.forEach((pt, i) => {
-            gfx.lineStyle(2, i === 0 && closing ? color : 0xffffff).drawCircle(...pt, i === 0 && closing ? AdjustTool.PointRadius * 1.5 : AdjustTool.PointRadius * 0.6);
-        });
+        this.drawCornerDots(gfx, this.corners, !!pointer && closesAt(this.corners, pointer));
         this.layer.preview.addChild(gfx);
         if (pointer && this.snapPoint) this.drawSnapMarker(this.snapPoint.pt);
     }
@@ -246,7 +253,7 @@ export class DrawZoneTool extends Tool {
     _addCorner(pt: Vec2) {
         const corner = this._snapCorner(pt);
         this.snapPoint = undefined;
-        if (this.corners.length >= 3 && compareDistance(this.corners[0], corner, AdjustTool.PointRadius) <= 0) {
+        if (closesAt(this.corners, corner)) {
             this.finish();
             return;
         }
@@ -269,7 +276,7 @@ export class DrawZoneTool extends Tool {
         // Drawing corner by corner: every click is a corner, except that with only the first one down, a
         // click on an area's edge selects that area instead (so "click away, then pick an area" works).
         if (this.drafting) {
-            const onArea = this.corners.length === 1 && (pickable(this.layer).filter(o => o instanceof Area) as Area[]).some(a => a.lineHitTest(eventPt));
+            const onArea = this.corners.length === 1 && !!this._edgeAt(eventPt);
             if (!onArea) {
                 this._addCorner(eventPt);
                 this.justClosed = !this.drafting;
@@ -291,18 +298,16 @@ export class DrawZoneTool extends Tool {
             this.updateIndicators();
         }
 
-        const adjPts = this.selectedArea?.shapeHandles() ?? [];
-        const adjPt = adjPts.find(pt => compareDistance(pt.original, eventPt, AdjustTool.PointRadius) <= 0);
+        const adjPt = this._handleAt(eventPt);
         if (adjPt) {
             select(this.selectedArea, adjPt);
             return;
         }
 
-        for (const area of pickable(this.layer).filter(o => o instanceof Area) as Area[]) {
-            if (area.lineHitTest(eventPt)) {
-                select(area, undefined);
-                return;
-            }
+        const edge = this._edgeAt(eventPt);
+        if (edge) {
+            select(edge, undefined);
+            return;
         }
 
         // Empty map: nothing selected, and the first corner of a new area (an ellipse is only dragged).
@@ -322,14 +327,13 @@ export class DrawZoneTool extends Tool {
         if (this._afterClosing(event)) return;
 
         const area = this.selectedArea;
-        const adjPts = area?.shapeHandles() ?? [];
-        const adjPt = adjPts.find(pt => compareDistance(pt.original, eventPt, AdjustTool.PointRadius) <= 0);
+        const adjPt = this._handleAt(eventPt);
         if (adjPt) {
             area.removeVertex(adjPt.index);
             this.selectedAdjustmentPoint = undefined;
             await this.layer.registerHistory();
         } else {
-            for (const area of pickable(this.layer).filter(o => o instanceof Area) as Area[]) {
+            for (const area of this._areas()) {
                 const hit = area.lineHitTest(eventPt);
                 if (hit) {
                     area.addVertex(...hit);
@@ -348,10 +352,7 @@ export class DrawZoneTool extends Tool {
         const pt1: Vec2 = [event.interactionData.origin.x, event.interactionData.origin.y];
         if (this.drafting || this._afterClosing(event)) return;
 
-        const adjPts = this.selectedArea?.shapeHandles() ?? [];
-        const adjPt = adjPts.find(pt => compareDistance(pt.original, pt1, AdjustTool.PointRadius) <= 0);
-
-        this.selectedAdjustmentPoint = adjPt;
+        this.selectedAdjustmentPoint = this._handleAt(pt1);
     }
 
     onDragLeftMove(event: any) {
@@ -366,12 +367,7 @@ export class DrawZoneTool extends Tool {
         }
 
         if (this.selectedAdjustmentPoint) {
-            const apt = this.selectedAdjustmentPoint;
-            const to = add2(apt.original, d);
-            const pt = this._snapsHandle(apt) ? this._snapCorner(to, apt.object as Area) : to;
-            if (apt.object.setAdjustmentPoint(apt.index, new ConstrainedPoint(apt.type, pt), false)) {
-                apt.current = pt;
-            }
+            this._moveHandle(d, false);
             this.layer.redraw(false);
             this.updateIndicators();
             if (this.snapPoint) this.drawSnapMarker(this.snapPoint.pt);
@@ -380,13 +376,23 @@ export class DrawZoneTool extends Tool {
             const [l, t, r, b] = this._ellipseBox(pt1, pt2, !!event?.shiftKey);
             if (r - l > 3 || b - t > 3) {
                 this.layer.preview.addChild(new PIXI.Graphics()
-                    .lineStyle(CONFIG.pczm.patterns[this.activePattern]?.lineWidth ?? 4, 0x0)
+                    .lineStyle(this._lineWidth, 0x0)
                     .drawEllipse((l + r) / 2, (t + b) / 2, (r - l) / 2, (b - t) / 2));
             }
         } else {
             this.layer.clearPreview();
 
-            this.drawBoxOutline(pt1, d, CONFIG.pczm.patterns[this.activePattern]?.lineWidth ?? 4, 0x0);
+            this.drawBoxOutline(pt1, d, this._lineWidth, 0x0);
+        }
+    }
+
+    /** The picked handle moved by d from where the drag took it, a corner snapped; final saves it as the drag's end. */
+    _moveHandle(d: Vec2, final: boolean) {
+        const apt = this.selectedAdjustmentPoint;
+        const to = add2(apt.original, d);
+        const pt = this._snapsHandle(apt) ? this._snapCorner(to, apt.object as Area) : to;
+        if (apt.object.setAdjustmentPoint(apt.index, new ConstrainedPoint(apt.type, pt), final)) {
+            apt.current = pt;
         }
     }
 
@@ -420,13 +426,8 @@ export class DrawZoneTool extends Tool {
         }
 
         if (this.selectedAdjustmentPoint) {
-            const apt = this.selectedAdjustmentPoint;
-            const to = add2(apt.original, d);
-            const pt = this._snapsHandle(apt) ? this._snapCorner(to, apt.object as Area) : to;
+            this._moveHandle(d, true);
             this.snapPoint = undefined;
-            if (apt.object.setAdjustmentPoint(apt.index, new ConstrainedPoint(apt.type, pt), true)) {
-                apt.current = pt;
-            }
             await this.layer.registerHistory();
             this.layer.redraw(false);
             this.updateIndicators();
