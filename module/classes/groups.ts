@@ -73,8 +73,8 @@ export async function setGroup(layer: MapLayer, group: string, kind: "hidden" | 
 
 /** The groups changed: what can no longer be picked is deselected, and the map drawn again. */
 export function groupsChanged(layer: MapLayer) {
-    const pickable = new Set(layer.pickable);
-    if (layer.selection.some(o => !pickable.has(o))) layer.setSelection(...layer.selection.filter(o => pickable.has(o)));
+    const picked = new Set(pickable(layer));
+    if (layer.selection.some(o => !picked.has(o))) layer.setSelection(...layer.selection.filter(o => picked.has(o)));
     if (layer.renderTexture) layer.redraw();
     layer.activeTool?.stateInvalidated?.();
     LayersApp.refresh();

@@ -143,7 +143,7 @@ export class ObjectType {
         // The filter draws within the display's bounds, which leave out the tips of mitred corners:
         // padded by the widest stroke's reach at the miter limit (10, so 5 widths), and the anti-aliasing.
         const width = Math.max(0, ...(display.geometry?.graphicsData ?? []).map((d: any) => d.lineStyle?.width ?? 0));
-        display.filters = canvas.pczm.alphaFilters(rest, Math.ceil(width * 5) + 2);
+        display.filters = canvas.pczm.renderer.alphaFilters(rest, Math.ceil(width * 5) + 2);
     }
 
     constructor(id?: string) {

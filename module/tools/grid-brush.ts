@@ -2,6 +2,7 @@ import type { Vec2 } from "../dto.js";
 import { Cell, CellGeometry, GridSnapshot, MAX_CELLS, cellAt, cellKey, gridFor, sameGrid, snapshotOf } from "../helpers/grid-cells.js";
 import { GridArea, GridZone, isGridShape } from "../objects/grid-shape.js";
 import type { DrawZoneTool } from "./draw-zone.js";
+import { pickable } from "../classes/groups.js";
 
 /** How many cells a stroke's preview draws one by one; past that, its outline only. */
 const PREVIEW_CELLS = 1500;
@@ -51,7 +52,7 @@ export class GridBrush {
 
     /** The topmost grid area or zone under a point. */
     _hit(pt: Vec2): GridArea | GridZone | undefined {
-        const list = this.layer.pickable.filter(o => isGridShape(o) && o.testSelection(pt));
+        const list = pickable(this.layer).filter(o => isGridShape(o) && o.testSelection(pt));
         return list[list.length - 1] as any;
     }
 

@@ -61,7 +61,7 @@ export class ExportApp extends singletonApp(api.HandlebarsApplicationMixin(api.A
     async _prepareContext(options: any) {
         if (!this.rect) this.choices.area = "scene";
         const area = this.area;
-        const max = canvas.pczm.maxExportSize;
+        const max = canvas.pczm.exporter.maxExportSize;
         const c = this.choices;
         const scales = [1, 2, 4].map(s => ({ value: s, label: game.i18n.format("pczm.export.scaleOption", { s }), selected: c.scale === s, disabled: Math.max(area.width, area.height) * s > max }));
         const scale = scales.find(s => s.selected && !s.disabled) ? c.scale : 1;
@@ -70,7 +70,7 @@ export class ExportApp extends singletonApp(api.HandlebarsApplicationMixin(api.A
             picked: !!this.rect,
             scales,
             pdf: c.format === "pdf",
-            sceneBackground: !!canvas.pczm.sceneBackground,
+            sceneBackground: !!canvas.pczm.exporter.sceneBackground,
             pixels: game.i18n.format("pczm.export.pixels", { width: Math.round(area.width * scale), height: Math.round(area.height * scale) }),
             tooBig: Math.max(area.width, area.height) * scale > max
         };
@@ -96,12 +96,12 @@ export class ExportApp extends singletonApp(api.HandlebarsApplicationMixin(api.A
         // would not cancel the pick until the map had been clicked.
         target?.blur?.();
         ui.notifications.info(game.i18n.localize("pczm.export.pickHint"));
-        const rect = await canvas.pczm.pickRect();
+        const rect = await canvas.pczm.exporter.pickRect();
         await this.maximize();
         if (rect && canvas.scene) {
             this.picked = { sceneId: canvas.scene.id, rect };
             this.choices.area = "picked";
-            canvas.pczm.showRect(rect);
+            canvas.pczm.exporter.showRect(rect);
         }
         this.render();
     }

@@ -111,7 +111,7 @@ export class Symbol extends ObjectType {
         // A symbol this build does not know is drawn as the collection's first, and keeps its own key.
         // Rasterised for the scale it is drawn at, so a big symbol stays sharp.
         const scale = this.scale;
-        const textures = canvas.pczm.texturesAt(this.artConfig, this.textureCollection, this.symbol, scale * (canvas.pczm.exportScale ?? 1));
+        const textures = canvas.pczm.renderer.texturesAt(this.artConfig, this.textureCollection, this.symbol, scale * (canvas.pczm.exportScale ?? 1));
         const icon = textures?.icon;
         const footprint = textures?.footprint;
         if (this.isVisible && icon) {
@@ -125,7 +125,7 @@ export class Symbol extends ObjectType {
             sprite.alpha = alpha;
 
             if (canvas.pczm.halo) {
-                canvas.pczm.stampHalo(layers, icon, footprint, pt[0], pt[1], scale, this.orientation, alpha);
+                canvas.pczm.renderer.stampHalo(layers, icon, footprint, pt[0], pt[1], scale, this.orientation, alpha);
             }
 
             // Tinted by the container it goes in: the selection color, its own, or the map's.

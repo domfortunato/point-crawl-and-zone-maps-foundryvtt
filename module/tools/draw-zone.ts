@@ -9,6 +9,7 @@ import { templatePath } from "../constants.js";
 import { snapshotOf } from "../helpers/grid-cells.js";
 import { GridOutline, isGridShape } from "../objects/grid-shape.js";
 import { GridBrush } from "./grid-brush.js";
+import { pickable } from "../classes/groups.js";
 
 /**
  * The zone tool: drag a rectangle (or, with the Ellipse toggle, an ellipse), click corner by corner, or with
@@ -270,7 +271,7 @@ export class DrawZoneTool extends Tool {
         // Drawing corner by corner: every click is a corner, except that with only the first one down, a
         // click on an area's edge selects that area instead (so "click away, then pick an area" works).
         if (this.drafting) {
-            const onArea = this.corners.length === 1 && (this.layer.pickable.filter(o => o instanceof Area) as Area[]).some(a => a.lineHitTest(eventPt));
+            const onArea = this.corners.length === 1 && (pickable(this.layer).filter(o => o instanceof Area) as Area[]).some(a => a.lineHitTest(eventPt));
             if (!onArea) {
                 this._addCorner(eventPt);
                 this.justClosed = !this.drafting;
@@ -299,7 +300,7 @@ export class DrawZoneTool extends Tool {
             return;
         }
 
-        for (const area of this.layer.pickable.filter(o => o instanceof Area) as Area[]) {
+        for (const area of pickable(this.layer).filter(o => o instanceof Area) as Area[]) {
             if (area.lineHitTest(eventPt)) {
                 select(area, undefined);
                 return;
@@ -330,7 +331,7 @@ export class DrawZoneTool extends Tool {
             this.selectedAdjustmentPoint = undefined;
             await this.layer.registerHistory();
         } else {
-            for (const area of this.layer.pickable.filter(o => o instanceof Area) as Area[]) {
+            for (const area of pickable(this.layer).filter(o => o instanceof Area) as Area[]) {
                 const hit = area.lineHitTest(eventPt);
                 if (hit) {
                     area.addVertex(...hit);

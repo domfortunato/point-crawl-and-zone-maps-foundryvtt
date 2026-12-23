@@ -22,6 +22,7 @@ import { sameGrid, snapshotOf } from "../helpers/grid-cells.js";
 import { fitImagesToScene, fitToGrid, reorderImages, reorderObjects, resizeObjects, setAreasOver, setGridOutline, stepSizes } from "../classes/arrange.js";
 import { Zone } from "../objects/zone.js";
 import { DragOperation, affectedPoints, boxOf, moveBy } from "./linked-move.js";
+import { pickable } from "../classes/groups.js";
 
 /**
  * Which of the objects under a click is picked first: symbols, then lines and labels, then areas and
@@ -48,12 +49,12 @@ export class SelectTool extends Tool {
         if (pt2) {
             const [min, max] = boxOf(pt1, pt2);
     
-            const selected = this.layer.pickable
+            const selected = pickable(this.layer)
                 .filter(obj => obj.testSelection(min, max))
                 .filter(obj => !selection.includes(obj));
             this.layer.setSelection(...selection, ...selected);
         } else {
-            const selected: ObjectType[] = this.layer.pickable.filter(obj => obj.testSelection([pt1[0], pt1[1]]));
+            const selected: ObjectType[] = pickable(this.layer).filter(obj => obj.testSelection([pt1[0], pt1[1]]));
             selected.sort(pickOrder);
             const target = selected[0];
             if (preserve) {
@@ -123,7 +124,7 @@ export class SelectTool extends Tool {
      * selection's. A picture, which often lies under the whole map, never takes over from a selection.
      */
     _selectForMenu(pt: Vec2) {
-        const target = this.layer.pickable.filter(o => o.testSelection(pt)).sort(pickOrder)[0];
+        const target = pickable(this.layer).filter(o => o.testSelection(pt)).sort(pickOrder)[0];
         if (!target || target.isSelected || (target instanceof MapImage && this.layer.selection.length)) return;
         this.layer.setSelection(target);
         this._refreshActiveTool();
@@ -574,7 +575,7 @@ export class SelectTool extends Tool {
 
     onDragLeftStart(event: any): void {
         const pt: Vec2 = [event.interactionData.origin.x, event.interactionData.origin.y];
-        const objects = this.layer.pickable.filter(obj => obj.testSelection(pt));
+        const objects = pickable(this.layer).filter(obj => obj.testSelection(pt));
         objects.sort(pickOrder);
         const target = objects[0];
         const selection = this.layer.selection;

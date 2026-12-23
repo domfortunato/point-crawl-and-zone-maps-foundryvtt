@@ -238,9 +238,9 @@ export function withCells<TBase extends AreaClass>(Base: TBase) {
             const target = this.over ? (layers.overAreas ?? layers.areas) : layers.areas;
             const geo = this.geometry;
             const [ox, oy] = this._dragOffset ?? [0, 0];
-            const texture = canvas.pczm.patternTextures[this.pattern]?.icon;
+            const texture = canvas.pczm.renderer.patternTextures[this.pattern]?.icon;
             if (texture) {
-                const mesh = canvas.pczm.cachedDisplay(`${this.id}:fill`, `${geo.serial}:${this.pattern}:${texture.width}`, () => {
+                const mesh = canvas.pczm.renderer.cachedDisplay(`${this.id}:fill`, `${geo.serial}:${this.pattern}:${texture.width}`, () => {
                     const { positions, indices } = geo.fill;
                     const uvs = new Float32Array(positions.length);
                     for (let i = 0; i < positions.length; i++) uvs[i] = positions[i] / texture.width;
@@ -257,7 +257,7 @@ export function withCells<TBase extends AreaClass>(Base: TBase) {
                 this.fill = mesh;
             }
             const lineWidth = CONFIG.pczm.patterns[this.pattern]?.lineWidth ?? 4;
-            const gfx = canvas.pczm.cachedDisplay(`${this.id}:border`, `${geo.serial}:${lineWidth}:${this.outline}`, () => {
+            const gfx = canvas.pczm.renderer.cachedDisplay(`${this.id}:border`, `${geo.serial}:${lineWidth}:${this.outline}`, () => {
                 const g = new PIXI.Graphics().lineStyle(lineWidth, 0xffffff);
                 for (const ring of geo.rings) g.drawPolygon(ring.flat());
                 if (this.outline === "cells") {

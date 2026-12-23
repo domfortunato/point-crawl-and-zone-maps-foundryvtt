@@ -4,6 +4,14 @@ import type { Vec2 } from "../dto.js";
 import { HALO_FRAGMENT, LINE_FRAGMENT, LINE_VERTEX, TINT_FRAGMENT } from "./shaders.js";
 import { groupOf } from "../classes/groups.js";
 import { maxTextureSize } from "../helpers/texture-size.js";
+import { HALO_WIDTH } from "../constants.js";
+
+/** The offsets of a halo's copies: rings at half and full width, so that thin art is covered between them. */
+function haloOffsets(r: number): Vec2[] {
+    const ring = (radius: number, n: number): Vec2[] =>
+        Array.from({ length: n }, (_, i) => [radius * Math.cos(2 * Math.PI * i / n), radius * Math.sin(2 * Math.PI * i / n)] as Vec2);
+    return [[0, 0], ...ring(r / 2, 8), ...ring(r, 16)];
+}
 
 /**
  * The map's drawing: the art's textures, the render targets and filters, the display objects kept
@@ -411,8 +419,7 @@ export class MapRenderer {
     stampHalo(layers: any, icon: any, footprint: any, x: number, y: number, scale: number, rotation: number, alpha: number) {
         const target = layers.halo?.(alpha);
         if (!target || !icon) return;
-        const L = this.layer.constructor as typeof MapLayer;
-        const stamps: [any, Vec2][] = L._haloOffsets(L.haloWidth).map(offset => [icon, offset]);
+        const stamps: [any, Vec2][] = haloOffsets(HALO_WIDTH).map(offset => [icon, offset]);
         if (footprint) stamps.push([footprint, [0, 0]]);
         for (const [texture, [dx, dy]] of stamps) {
             const sprite = new PIXI.Sprite(texture);

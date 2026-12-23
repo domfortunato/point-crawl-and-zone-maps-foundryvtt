@@ -8,6 +8,7 @@ import { templatePath } from "../constants.js";
 import { fontChoices } from "../classes/fonts.js";
 import { MapAccess } from "../classes/access.js";
 import { resizeObjects, stepSizes } from "../classes/arrange.js";
+import { pickable } from "../classes/groups.js";
 
 const { renderTemplate } = foundry.applications.handlebars;
 
@@ -109,7 +110,7 @@ export class DrawTextTool extends Tool {
         const snapPoint = this.layer.getSnapPoint(eventPt, [SnapType.lineContour, SnapType.symbol]);
         const pt = snapPoint ? snapPoint.pt : eventPt;
 
-        const text = this.layer.pickable.find(obj => obj instanceof Text && obj.testSelection(eventPt));
+        const text = pickable(this.layer).find(obj => obj instanceof Text && obj.testSelection(eventPt));
         if (text) {
             this.layer.setSelection(text);
         } else {
@@ -148,7 +149,7 @@ export class DrawTextTool extends Tool {
      * found again by its id. Only what was changed in the box is set: the rest may have changed meanwhile.
      */
     static async editTextAt(layer: MapLayer, eventPt: Vec2) {
-        const text = layer.pickable.find(obj => obj instanceof Text && obj.testSelection(eventPt)) as Text;
+        const text = pickable(layer).find(obj => obj instanceof Text && obj.testSelection(eventPt)) as Text;
         // Only a double-click on a text edits it; anywhere else there is nothing to do.
         if (!text || MapAccess.refusePaused()) return;
         const { id } = text;

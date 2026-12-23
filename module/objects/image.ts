@@ -93,7 +93,7 @@ export class MapImage extends ObjectType {
         if (!this.isVisible) return;
         const [x, y, w, h] = this.rect;
         // A texture, null while it loads, or false when it could not be loaded.
-        const texture = canvas.pczm.imageTexture(this.src);
+        const texture = canvas.pczm.renderer.imageTexture(this.src);
         let display: any;
         if (texture) {
             display = new PIXI.Sprite(texture);

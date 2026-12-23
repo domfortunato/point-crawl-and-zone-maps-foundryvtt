@@ -20,7 +20,7 @@ import { PointerInput } from "./classes/pointer-input.js";
 import type { PointerPress } from "./classes/pointer-input.js";
 import { MapStore } from "./map-store.js";
 import type { HistoryEntry } from "./map-store.js";
-import { GROUPS, groupOf, groups, groupsChanged, pickable, setGroup } from "./classes/groups.js";
+import { GROUPS, groupOf, groups, groupsChanged, setGroup } from "./classes/groups.js";
 import { MapClipboard } from "./classes/clipboard.js";
 import { MODULE_ID } from "./constants.js";
 import type { LayerData, MapKind } from "./map-data.js";
@@ -82,9 +82,6 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
     theme: string | null = null;
     /** What the key names: a Site map, or null for a Region map. */
     mapKind: MapKind | null = null;
-
-    /** How far the halo reaches beyond a symbol's art and a label's glyphs, in Scene pixels. */
-    static haloWidth = 4;
 
     /** colorOf in map-data.ts. */
     static colorOf(data: { color?: string, isLightMode?: boolean } | undefined): string {
@@ -178,14 +175,6 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
 
     get waypointTextures(): TextureCollection {
         return this.renderer.waypointTextures;
-    }
-
-    get patternTextures(): TextureCollection {
-        return this.renderer.patternTextures;
-    }
-
-    get imageTextures(): Map<string, any> {
-        return this.renderer.imageTextures;
     }
 
     get renderTexture(): any {
@@ -357,11 +346,6 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
         this.preview?.removeChildren().forEach(c => c.destroy({ children: true }));
     }
 
-    /** cachedDisplay in render/map-renderer.ts. */
-    cachedDisplay(id: string, key: string, make: () => any): any {
-        return this.renderer.cachedDisplay(id, key, make);
-    }
-
     hotkeyPressed(key: ToolHotkey) {
         // A drag under way is cancelled first when the active tool edits on the key, as for the other
         // keys' edits: the key's record saved the half-way positions, and the drop only the rest. A key
@@ -372,16 +356,6 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
             this._beforeOwnEdit();
         } else this.store.recordNow();
         this.activeTool?.hotkeyPressed(key);
-    }
-
-    /** texturesAt in render/map-renderer.ts. */
-    texturesAt(config: "symbols" | "waypoints", plain: TextureCollection, key: string, scale: number): { icon: any, footprint: any } | undefined {
-        return this.renderer.texturesAt(config, plain, key, scale);
-    }
-
-    /** imageTexture in render/map-renderer.ts. */
-    imageTexture(src: string): any {
-        return this.renderer.imageTexture(src);
     }
 
     /** The groups the Layers window shows, bottom to top, as they are drawn (GROUPS in classes/groups.ts). */
@@ -395,11 +369,6 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
     /** The groups this user hides and locks (groups in classes/groups.ts). */
     get groups(): { hidden: string[], locked: string[] } {
         return groups();
-    }
-
-    /** The objects this user's tools can click, box or grab (pickable in classes/groups.ts). */
-    get pickable(): ObjectType[] {
-        return pickable(this);
     }
 
     /** setGroup in classes/groups.ts: hide or lock a group for this user, or show or unlock it. */
@@ -559,16 +528,6 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
     /** While an export builds its picture: drawn without the selection, and hidden objects revealed if `revealAll`. */
     exportView: { revealAll: boolean } | null = null;
 
-    /** The background picture of the level being viewed (MapExporter). */
-    get sceneBackground(): string | null {
-        return this.exporter.sceneBackground;
-    }
-
-    /** The largest image side the GPU can make (MapExporter). */
-    get maxExportSize(): number {
-        return this.exporter.maxExportSize;
-    }
-
     /** The map, or a rectangle of it, as an image file: exportImage in classes/map-export.ts. */
     exportImage(...args: Parameters<MapExporter["exportImage"]>): Promise<Blob> {
         return this.exporter.exportImage(...args);
@@ -577,16 +536,6 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
     /** The export's one-off drag that takes the mouse from the tools, while one is under way (MapExporter). */
     get capture(): MapExporter["capture"] {
         return this.exporter.capture;
-    }
-
-    /** Let the user drag the export's area: null when cancelled (MapExporter). */
-    pickRect(): Promise<{ x: number, y: number, width: number, height: number } | null> {
-        return this.exporter.pickRect();
-    }
-
-    /** Outline a rectangle of the map in the preview (MapExporter). */
-    showRect(r: { x: number, y: number, width: number, height: number }) {
-        this.exporter.showRect(r);
     }
 
     async _tearDown(options) {
@@ -652,23 +601,6 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
 
     get _haloColorHex(): number {
         return Number(foundry.utils.Color.from(this.haloColorShown));
-    }
-
-    /** stampHalo in render/map-renderer.ts. */
-    stampHalo(layers: any, icon: any, footprint: any, x: number, y: number, scale: number, rotation: number, alpha: number) {
-        this.renderer.stampHalo(layers, icon, footprint, x, y, scale, rotation, alpha);
-    }
-
-    /** alphaFilters in render/map-renderer.ts. */
-    alphaFilters(alpha: number, padding = 0): any[] {
-        return this.renderer.alphaFilters(alpha, padding);
-    }
-
-    /** The offsets of a halo's copies: rings at half and full width, so that thin art is covered between them. */
-    static _haloOffsets(r: number): Vec2[] {
-        const ring = (radius: number, n: number): Vec2[] =>
-            Array.from({ length: n }, (_, i) => [radius * Math.cos(2 * Math.PI * i / n), radius * Math.sin(2 * Math.PI * i / n)] as Vec2);
-        return [[0, 0], ...ring(r / 2, 8), ...ring(r, 16)];
     }
 
     get _objectColor(): [number, number, number] {

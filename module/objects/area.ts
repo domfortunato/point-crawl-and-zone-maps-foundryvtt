@@ -205,7 +205,7 @@ export class Area extends ObjectType {
     drawShape(layers: ObjectDrawLayers) {
         const target = this.over ? (layers.overAreas ?? layers.areas) : layers.areas;
         const poly = this._polygon;
-        const texture = canvas.pczm.patternTextures[this.pattern]?.icon;
+        const texture = canvas.pczm.renderer.patternTextures[this.pattern]?.icon;
         if (texture) {
             const points = poly.points;
             const uvs = points.map(pt => pt / texture.width);

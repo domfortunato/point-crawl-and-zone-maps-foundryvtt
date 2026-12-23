@@ -223,7 +223,7 @@ export class Line extends ObjectType {
 
     draw(layers: ObjectDrawLayers) {
         if (!this.isVisible || !this.points) return;
-        this._place(layers, canvas.pczm.cachedDisplay(this.id, this._drawKey, () => this._withArrowheads(this.makeGraphics())));
+        this._place(layers, canvas.pczm.renderer.cachedDisplay(this.id, this._drawKey, () => this._withArrowheads(this.makeGraphics())));
     }
 
     /** Draw a line that is not on the map (the line tool's preview), outside the layer's cache. */

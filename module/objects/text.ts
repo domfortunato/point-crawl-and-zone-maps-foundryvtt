@@ -3,6 +3,7 @@ import { ObjectData, ObjectDrawLayers, ObjectIdMapping, ObjectType, PointMover }
 import { AdjustmentPoint, PointType, Vec2 } from "../dto.js";
 import { add2, containsAabb, intersectAabb, length2, sub2, vec2fromXY } from "../helpers/utils.js";
 import { maxTextureSize } from "../helpers/texture-size.js";
+import { HALO_WIDTH } from "../constants.js";
 
 const { PreciseText } = foundry.canvas.containers;
 
@@ -168,7 +169,7 @@ export class Text extends ObjectType {
 
     /** A stroke round the glyphs, under their fill, reaching as far out as the halo. */
     static edgeStyle(color: number): any {
-        return { stroke: color, strokeThickness: 2 * (canvas.pczm as any).constructor.haloWidth, lineJoin: 'round' };
+        return { stroke: color, strokeThickness: 2 * HALO_WIDTH, lineJoin: 'round' };
     }
 
     /**
@@ -176,7 +177,7 @@ export class Text extends ObjectType {
      * and made again only when its text or any of its options changed: every look input is in the key.
      */
     static cachedText(id: string, content: string, options: any): any {
-        return canvas.pczm.cachedDisplay(id, JSON.stringify([content, options]), () => {
+        return canvas.pczm.renderer.cachedDisplay(id, JSON.stringify([content, options]), () => {
             const t = new PreciseText(content, options);
             t.anchor.set(0.5);
             t.resolution = Text.resolutionFor(t, t.resolution);

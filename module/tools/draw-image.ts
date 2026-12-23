@@ -35,7 +35,7 @@ export class DrawImageTool extends Tool {
         }
         // The Scene changed while the picker was open: the click was on another map.
         if (scene !== canvas.scene) return;
-        this.layer.imageTextures.set(path, texture);
+        this.layer.renderer.imageTextures.set(path, texture);
         const area = canvas.dimensions.sceneRect;
         const k = Math.min(1, area.width / texture.width, area.height / texture.height);
         const w = texture.width * k;

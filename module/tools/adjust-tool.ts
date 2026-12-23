@@ -3,6 +3,7 @@ import { Tool } from "../classes/tool.js";
 import { AdjustmentPoint, NAME_HANDLE, SnapPoint, SnapType, Vec2 } from "../dto.js";
 import { add2, compareDistance, containsAabb, eq2, length2, sub2 } from "../helpers/utils.js";
 import { DragOperation, PointRadius, affectedPoints, boxOf } from "./linked-move.js";
+import { pickable } from "../classes/groups.js";
 
 export class AdjustTool extends Tool {
     static PointRadius = PointRadius;
@@ -26,7 +27,7 @@ export class AdjustTool extends Tool {
     updatePoints(preserveSelection = false) {
         const prev = this.selectedAdjustmentPoints.map(pt => ({ object: pt.object, index: pt.index }));
         // Only the groups this user can pick (the Layers window): a locked line's ends are not grabbed.
-        const all = this.layer.pickable.flatMap(obj => obj.getHandles());
+        const all = pickable(this.layer).flatMap(obj => obj.getHandles());
         const sel = [];
         for (const pt of all) {
             if (preserveSelection && prev.find(item => pt.object === item.object && pt.index === item.index)) {
