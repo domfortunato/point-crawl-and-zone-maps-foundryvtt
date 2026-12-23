@@ -237,10 +237,14 @@ try {
   const tops = targets.filter(t => !/^(first|last) /.test(t.name)).length
   p.check(tops >= 4 && reached.length === targets.length && reached.every(r => r.open),
     'from the click, the pointer goes straight to each of the four top buttons and to both ends of each row, and the menu stays open', { tops, reached })
-  // Well clear of the menu, it closes.
+  // Well clear of the menu, it closes. (Opened again first, if the way to a button closed it.)
+  if (!(await state(gm)).menu) {
+    await gm.mouse.move(5, 5, { steps: 4 })
+    await rightClick(gm, TOWN)
+  }
   const right = await gm.evaluate(() => Math.max(...[...document.querySelectorAll('.pczm-menu .pczm-menu-item, .pczm-menu .pczm-menu-extras, .pczm-menu .pczm-menu-below')].map(el => el.getBoundingClientRect().right)))
   await gm.mouse.move(at.x, at.y, { steps: 6 })
-  await gm.mouse.move(right + 60, at.y, { steps: 12 })
+  if (Number.isFinite(right)) await gm.mouse.move(right + 60, at.y, { steps: 12 })
   await gm.waitForTimeout(scaled(400))
   const clear = (await state(gm)).menu
   if (clear) await closeMenu(gm)
