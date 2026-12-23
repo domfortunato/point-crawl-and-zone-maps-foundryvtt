@@ -7,6 +7,7 @@ import { ObjectType } from "../classes/object.js";
 import { templatePath } from "../constants.js";
 import { fontChoices } from "../classes/fonts.js";
 import { MapAccess } from "../classes/access.js";
+import { resizeObjects, stepSizes } from "../classes/arrange.js";
 
 const { renderTemplate } = foundry.applications.handlebars;
 
@@ -161,7 +162,7 @@ export class DrawTextTool extends Tool {
         const style = now.look.style === styleOf(isBold(was.look.style), isItalic(was.look.style)) ? was.look.style : now.look.style;
         if (now.text === was.text && font === was.look.font && size === was.look.size && style === was.look.style) return;
         // The size first: a linked label is moved out as it grows by the height it is drawn at.
-        if (size !== was.look.size) layer.resizeObjects([live], () => size);
+        if (size !== was.look.size) resizeObjects(layer, [live], () => size);
         if (now.text !== was.text) live.text = now.text;
         if (font !== was.look.font) live.font = font;
         if (style !== was.look.style) live.style = style;
@@ -179,8 +180,8 @@ export class DrawTextTool extends Tool {
     }
 
     hotkeyPressed(key: ToolHotkey): void {
-        if (key === ToolHotkey.grow) this.layer.stepSizes(0.5);
-        if (key === ToolHotkey.shrink) this.layer.stepSizes(-0.5);
+        if (key === ToolHotkey.grow) stepSizes(this.layer, 0.5);
+        if (key === ToolHotkey.shrink) stepSizes(this.layer, -0.5);
         const texts = this.layer.selection.filter(o => o instanceof Text) as Text[];
         if (texts.length && (key === ToolHotkey.bold || key === ToolHotkey.italic)) {
             // Every selected label, as one edit: off on all of them when all have it, else on for

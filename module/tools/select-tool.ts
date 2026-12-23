@@ -19,7 +19,7 @@ import { MapImage } from "../objects/image.js";
 import { Area } from "../objects/area.js";
 import type { GridArea, GridZone } from "../objects/grid-shape.js";
 import { sameGrid, snapshotOf } from "../helpers/grid-cells.js";
-import { fitToGrid, setGridOutline } from "../classes/arrange.js";
+import { fitImagesToScene, fitToGrid, reorderImages, reorderObjects, resizeObjects, setAreasOver, setGridOutline, stepSizes } from "../classes/arrange.js";
 import { Zone } from "../objects/zone.js";
 import { DragOperation, affectedPoints, boxOf, moveBy } from "./linked-move.js";
 
@@ -161,13 +161,13 @@ export class SelectTool extends Tool {
                 underLines: {
                     icon: 'fa-arrow-down-short-wide',
                     label: 'pczm.menu.underLines',
-                    handler: () => this.layer.setAreasOver(liveAreas(), false)
+                    handler: () => setAreasOver(this.layer, liveAreas(), false)
                 }
             } : {
                 overLines: {
                     icon: 'fa-arrow-up-wide-short',
                     label: 'pczm.menu.overLines',
-                    handler: () => this.layer.setAreasOver(liveAreas(), true)
+                    handler: () => setAreasOver(this.layer, liveAreas(), true)
                 }
             };
             const grids = this.layer.selection.filter(o => o.isGrid) as (GridArea | GridZone)[];
@@ -199,17 +199,17 @@ export class SelectTool extends Tool {
                 fitToScene: {
                     icon: 'fa-expand',
                     label: 'pczm.menu.fitToScene',
-                    handler: () => this.layer.fitImagesToScene(liveImages())
+                    handler: () => fitImagesToScene(this.layer, liveImages())
                 },
                 bringForward: {
                     icon: 'fa-arrow-up',
                     label: 'pczm.menu.bringForward',
-                    handler: () => this.layer.reorderImages(liveImages(), 1)
+                    handler: () => reorderImages(this.layer, liveImages(), 1)
                 },
                 sendBack: {
                     icon: 'fa-arrow-down',
                     label: 'pczm.menu.sendBack',
-                    handler: () => this.layer.reorderImages(liveImages(), -1)
+                    handler: () => reorderImages(this.layer, liveImages(), -1)
                 }
             } : {};
             const single: any = this.layer.selection.length === 1 ? this.layer.selection[0] : null;
@@ -267,12 +267,12 @@ export class SelectTool extends Tool {
                 bringToFront: {
                     icon: 'fa-angles-up',
                     label: 'pczm.menu.bringToFront',
-                    handler: () => this.layer.reorderObjects(this.layer.selection, "front")
+                    handler: () => reorderObjects(this.layer, this.layer.selection, "front")
                 },
                 sendToBack: {
                     icon: 'fa-angles-down',
                     label: 'pczm.menu.sendToBack',
-                    handler: () => this.layer.reorderObjects(this.layer.selection, "back")
+                    handler: () => reorderObjects(this.layer, this.layer.selection, "back")
                 },
                 ...areaOptions,
                 ...gridOptions,
@@ -378,7 +378,7 @@ export class SelectTool extends Tool {
             // Read when the menu is drawn, so a menu shown again (a zone's, after a change) keeps the thumb where it was slid.
             get value() { return (live()[0] as any)?.size ?? 1; },
             input: (size: number) => {
-                if (this.layer.resizeObjects(live(), () => size)) {
+                if (resizeObjects(this.layer, live(), () => size)) {
                     dirty = true;
                     this.layer.redraw();
                 }
@@ -703,8 +703,8 @@ export class SelectTool extends Tool {
     hotkeyPressed(key: ToolHotkey): void {
         if (key === ToolHotkey.reveal) this.setRevealed(true, true);
         if (key === ToolHotkey.hide) this.setRevealed(false, true);
-        if (key === ToolHotkey.grow) this.layer.stepSizes(0.5);
-        if (key === ToolHotkey.shrink) this.layer.stepSizes(-0.5);
+        if (key === ToolHotkey.grow) stepSizes(this.layer, 0.5);
+        if (key === ToolHotkey.shrink) stepSizes(this.layer, -0.5);
         if (key === ToolHotkey.reverse) {
             this.layer.selection.filter(obj => obj instanceof Waypoint).forEach(wp => wp.reverseDirection());
             this.layer.registerHistory();

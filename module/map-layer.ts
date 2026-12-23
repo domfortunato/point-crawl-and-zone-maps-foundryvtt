@@ -21,7 +21,6 @@ import type { PointerPress } from "./classes/pointer-input.js";
 import { MapStore } from "./map-store.js";
 import type { HistoryEntry } from "./map-store.js";
 import { GROUPS, groupOf, groups, groupsChanged, pickable, setGroup } from "./classes/groups.js";
-import { fitImagesToScene, reorderImages, reorderObjects, resizeObjects, setAreasOver, stepSizes } from "./classes/arrange.js";
 import { MapClipboard } from "./classes/clipboard.js";
 import { MODULE_ID } from "./constants.js";
 import type { LayerData, MapKind, MapSettings } from "./map-data.js";
@@ -465,21 +464,6 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
         return this.renderer.imageTexture(src);
     }
 
-    /** reorderImages in classes/arrange.ts: images one place up (1) or down (-1), as one edit. */
-    reorderImages(images: MapImage[], direction: 1 | -1) {
-        reorderImages(this, images, direction);
-    }
-
-    /** reorderObjects in classes/arrange.ts: objects to the front or the back, as one edit. */
-    reorderObjects(objects: ObjectType[], where: "front" | "back") {
-        reorderObjects(this, objects, where);
-    }
-
-    /** setAreasOver in classes/arrange.ts: areas over the lines or back under them, as one edit. */
-    setAreasOver(areas: ObjectType[], over: boolean) {
-        setAreasOver(this, areas, over);
-    }
-
     /** The groups the Layers window shows, bottom to top, as they are drawn (GROUPS in classes/groups.ts). */
     static Groups = GROUPS;
 
@@ -506,21 +490,6 @@ export class MapLayer extends (layers.InteractionLayer as InteractionLayerConstr
     /** groupsChanged in classes/groups.ts. */
     groupsChanged() {
         groupsChanged(this);
-    }
-
-    /** fitImagesToScene in classes/arrange.ts. */
-    fitImagesToScene(images: MapImage[]) {
-        fitImagesToScene(this, images);
-    }
-
-    /** resizeObjects in classes/arrange.ts: not recorded, the caller records it. */
-    resizeObjects(objects: ObjectType[], next: (size: number) => number): boolean {
-        return resizeObjects(this, objects, next);
-    }
-
-    /** stepSizes in classes/arrange.ts: the selection a half size bigger or smaller, as one edit. */
-    stepSizes(delta: number) {
-        stepSizes(this, delta);
     }
 
     clear(withUndo: boolean = true) {
