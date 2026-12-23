@@ -1,7 +1,7 @@
 import { ObjectData, ObjectDrawLayers, ObjectIdMapping, ObjectType, PointMover } from "../classes/object.js";
 import { ConstrainedPoint, ConstrainedPointData } from "../classes/constrained-point.js";
 import { Vec2, SnapPoint, SnapType, AdjustmentPoint, PointType } from "../dto.js";
-import { add2, catmullRom, distanceToLine, dotProduct, length2, lengthAndUnitVector, lineIntersectsBox, mult2, nearestOnPath, normal, pathLength, pointAlongPath, sub2, trimPath } from "../helpers/utils.js";
+import { add2, catmullRom, distanceToLine, dotProduct, eq2, length2, lengthAndUnitVector, lineIntersectsBox, mult2, nearestOnPath, normal, pathLength, pointAlongPath, sub2, trimPath } from "../helpers/utils.js";
 import { Symbol } from "./symbol.js";
 
 /** Where a line has arrowheads: at its start, its end or both; null for none. */
@@ -68,6 +68,11 @@ export class Line extends ObjectType {
 
     get sizeRange(): [number, number] {
         return [1, 4];
+    }
+
+    /** Whether it was drawn back to its start (a town wall): three corners or more, the last point a copy of the first. */
+    get closesItself(): boolean {
+        return this.points.length >= 4 && eq2(this.points[0].point, this.points.at(-1).point);
     }
 
     /** Whether it runs through more than its two ends: smooth, or straight with corners. */
@@ -323,6 +328,27 @@ export class Line extends ObjectType {
     }
     setAdjustmentPoint(index: number, point: ConstrainedPoint, isFinal: boolean): boolean {
         this.points[index].setFrom(point, this, isFinal);
+        return true;
+    }
+
+    /**
+     * Take corners or ends away; a line keeps two points, and one drawn back to its start three corners. Its
+     * start goes with the copy that closes it, and the next corner, copied to the end, closes it again. A
+     * curve left with its two ends is straight.
+     */
+    removeAdjustmentPoints(indexes: number[]): boolean {
+        const last = this.points.length - 1;
+        const closed = this.closesItself;
+        const drop = new Set(indexes.filter(i => i >= 0 && i <= last).map(i => closed && i === last ? 0 : i));
+        if (!drop.size) return false;
+        const kept = (closed ? this.points.slice(0, -1) : this.points).filter((_, i) => !drop.has(i));
+        if (kept.length < (closed ? 3 : 2)) return false;
+        if (closed) {
+            const first = kept[0];
+            kept.push(drop.has(0) ? new ConstrainedPoint(PointType.line, [...first.point] as Vec2, first.sourceObject, first.sourceT) : this.points[last]);
+        }
+        this.points = kept;
+        if (kept.length <= 2) this.smooth = false;
         return true;
     }
 

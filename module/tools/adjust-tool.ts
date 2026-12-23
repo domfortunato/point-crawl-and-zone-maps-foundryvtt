@@ -4,6 +4,8 @@ import { AdjustmentPoint, NAME_HANDLE, SnapPoint, SnapType, Vec2 } from "../dto.
 import { add2, compareDistance, containsAabb, eq2, length2, sub2 } from "../helpers/utils.js";
 import { DragOperation, PointRadius, affectedPoints, boxOf } from "./linked-move.js";
 import { pickable } from "../classes/groups.js";
+import { MapAccess } from "../classes/access.js";
+import type { ObjectType } from "../classes/object.js";
 
 export class AdjustTool extends Tool {
     adjustmentPoints: AdjustmentPoint[];
@@ -184,6 +186,40 @@ export class AdjustTool extends Tool {
         this.snapPoint = undefined;
         
         this.updateIndicators();
+    }
+
+    /** A double-click takes away the points under it that can go: a line's corner or end, a zone's corner. */
+    async onDoubleClick(event: any) {
+        await this._remove(this._covered(pressPoint(event)));
+    }
+
+    /**
+     * Delete: what a right-click selected, as in every tool (a press of the left button lets go of that);
+     * otherwise the points picked, those that can go.
+     */
+    async onDeleteKey(event: any) {
+        if (this.layer.selection.length || !this.selectedAdjustmentPoints.length) return super.onDeleteKey(event);
+        // The layer refuses a paused player's Delete only when objects are selected, and points are not.
+        if (MapAccess.refusePaused()) return;
+        await this._remove(this.selectedAdjustmentPoints);
+    }
+
+    /**
+     * Take points away as one edit, each object's together (a wall drawn back to its start has two at its
+     * start), so a corner two zones share goes from both. An object that would be left with too few keeps
+     * them all.
+     */
+    async _remove(points: AdjustmentPoint[]) {
+        const byObject = new Map<ObjectType, number[]>();
+        for (const pt of points) if (pt.object) byObject.set(pt.object, [...(byObject.get(pt.object) ?? []), pt.index]);
+        let removed = false;
+        for (const [object, indexes] of byObject) removed = object.removeAdjustmentPoints(indexes) || removed;
+        if (!removed) return;
+        this.updatePoints();
+        const saved = this.layer.registerHistory();
+        this.layer.redraw();
+        this.updateIndicators();
+        await saved;
     }
 
     get affectedAdjustmentPoints(): AdjustmentPoint[] {

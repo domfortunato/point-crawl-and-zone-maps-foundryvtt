@@ -3,10 +3,6 @@ import type { Vec2 } from "../dto.js";
 import { Line } from "../objects/line.js";
 import { ObjectType } from "./object.js";
 import { Zone } from "../objects/zone.js";
-import { eq2 } from "../helpers/utils.js";
-
-/** Whether a line was drawn back to its start (a town wall): three corners or more, the last point a copy of the first. */
-const closesItself = (line: Line): boolean => line.points.length >= 4 && eq2(line.points[0].point, line.points.at(-1).point);
 
 /** Lines that close a ring (one closed line, or several joined end to end), and the ring's corners in order. */
 export interface Ring {
@@ -30,7 +26,7 @@ export function ringOf(layer: MapLayer, selection: ObjectType[]): Ring | undefin
     if (!chosen.length) return undefined;
     const exact = chosen.length > 1;
     const pool = exact ? chosen
-        : layer.objects.filter((o): o is Line => o instanceof Line).filter(l => !closesItself(l) && (game.user.isGM || l.isRevealed));
+        : layer.objects.filter((o): o is Line => o instanceof Line).filter(l => !l.closesItself && (game.user.isGM || l.isRevealed));
     const start = chosen[0];
     const segments: { line: Line, reversed: boolean }[] = [{ line: start, reversed: false }];
     const used = new Set<Line>([start]);
@@ -47,6 +43,8 @@ export function ringOf(layer: MapLayer, selection: ObjectType[]): Ring | undefin
         const [a, b] = ends(next[0].line);
         tail = next[0].reversed ? a : b;
     }
+    // Back at the corner it set out from: a road leaving that corner forks the ring there too.
+    if (!exact && segments.length > 1 && pool.some(l => !used.has(l) && ends(l).some(end => meet(end, origin)))) return undefined;
     if (exact && used.size !== pool.length) return undefined;
     // Each line's points in the ring's direction, less its last, which the next line's first repeats.
     const corners = segments.flatMap(({ line, reversed }) => {

@@ -329,7 +329,7 @@ export class DrawZoneTool extends Tool {
         const area = this.selectedArea;
         const adjPt = this._handleAt(eventPt);
         if (adjPt) {
-            area.removeVertex(adjPt.index);
+            area.removeAdjustmentPoints([adjPt.index]);
             this.selectedAdjustmentPoint = undefined;
             await this.layer.registerHistory();
         } else {
@@ -456,7 +456,7 @@ export class DrawZoneTool extends Tool {
         // of cells, which have no corner to take.
         const area = this.selectedArea;
         if (!area || !this.selectedAdjustmentPoint || area.ellipse || isGridShape(area)) return super.onDeleteKey(event);
-        area.removeVertex(this.selectedAdjustmentPoint.index);
+        area.removeAdjustmentPoints([this.selectedAdjustmentPoint.index]);
         await this.layer.registerHistory();
         this.layer.redraw();
         this.updateIndicators();

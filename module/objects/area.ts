@@ -351,12 +351,13 @@ export class Area extends ObjectType {
         return true;
     }
 
-    /** Take a corner away. An ellipse keeps its corners: it is reshaped by its sides. */
-    removeVertex(index: number) {
-        if (this.ellipse || !(index >= 0)) return;
-        if (this.points.length > 3) {
-            this.points.splice(index, 1);
-        }
+    /** Take corners away, down to three; not its name's handle. An ellipse keeps its corners: it is reshaped by its sides. */
+    removeAdjustmentPoints(indexes: number[]): boolean {
+        if (this.ellipse) return false;
+        const drop = [...new Set(indexes.filter(i => i >= 0 && i < this.points.length))].sort((a, b) => b - a);
+        if (!drop.length || this.points.length - drop.length < 3) return false;
+        for (const i of drop) this.points.splice(i, 1);
+        return true;
     }
     /** Add a corner on an edge. An ellipse takes none: it is reshaped by its sides. */
     addVertex(index: number, t: number) {

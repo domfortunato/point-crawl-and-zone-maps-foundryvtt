@@ -286,6 +286,11 @@ export class ObjectType {
         return this.getAdjustmentPoints();
     }
 
+    /** Take some of its adjustment points away (the adjust tool), by index; whether any went. Most objects have none to spare. */
+    removeAdjustmentPoints(indexes: number[]): boolean {
+        return false;
+    }
+
     /**
      * Where it stands for a move with the select tool or the arrow keys, whichever tool is active: what moves
      * with it is found by these. A label has one point, where it is drawn, and a selected picture its centre;
