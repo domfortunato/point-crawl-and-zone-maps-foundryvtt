@@ -227,16 +227,17 @@ export function announceChanges(scene: any, changes: any, userId: string, option
  * Objects from their saved data, in drawing order, with their links resolved by id. Needs no
  * canvas, so the API builds a Scene's map with it whether the Scene is viewed or not.
  */
-export function buildObjects(data: ObjectData[], unreadable: Set<string> = new Set()): ObjectType[] {
+export function buildObjects(data: ObjectData[], unreadable: Map<string, unknown> = new Map()): ObjectType[] {
     const sorted = [...data]
         .map((o, i) => ({ ...o, sort: o?.sort ?? i }))
         .sort(compareSort);
+    const kept = (o: ObjectData, err: unknown) => Object.assign(new UnknownObject(o.id), { unreadable: err ?? new Error("unreadable") });
     const create = (o: ObjectData): ObjectType => {
-        if (unreadable.has(o.id)) return new UnknownObject(o.id);
+        if (unreadable.has(o.id)) return kept(o, unreadable.get(o.id));
         try {
             return ObjectType.create(o);
         } catch (err) {
-            return new UnknownObject(o.id);
+            return kept(o, err);
         }
     };
     const objectEntries: [ObjectType, ObjectData][] = sorted.map(o => [create(o), o]);
@@ -247,16 +248,16 @@ export function buildObjects(data: ObjectData[], unreadable: Set<string> = new S
     // An entry of a known type in a shape this build cannot read (another package wrote the flag, or
     // a later build changed a field) is kept as saved and not drawn, as an unknown type is. Before,
     // it stopped the whole canvas from drawing. The map is built again with it so, for its links.
-    const failed: string[] = [];
+    // The store says so in the console; checkObject refuses one given to the API or the relay.
+    const failed = new Map<string, unknown>();
     for (const [obj, data] of objectEntries) {
         try {
             obj.deserialize(data, objectMap);
         } catch (err) {
-            if (!unreadable.has(obj.id)) failed.push(obj.id);
-            console.warn(`${MODULE_ID} | The saved object ${obj.id} (${data.type}) could not be read and is kept as it is.`, err);
+            if (!unreadable.has(obj.id)) failed.set(obj.id, err);
         }
     }
-    if (failed.length) return buildObjects(data, new Set([...unreadable, ...failed]));
+    if (failed.size) return buildObjects(data, new Map([...unreadable, ...failed]));
     return objectEntries.map(o => o[0]);
 }
 
@@ -296,6 +297,11 @@ export function linksBack(o: ObjectType): boolean {
 export function checkObject(o: ObjectType, data: any) {
     const type = data?.type;
     if (!CONFIG.pczm.objectTypes[type]) throw new Error(`Point Crawl and Zone Maps: unknown object type "${type}"`);
+    // A known type in a shape this build could not read (buildObjects kept it, as it keeps a saved one).
+    if (o instanceof UnknownObject) {
+        const why = (o.unreadable as any)?.message ?? String(o.unreadable);
+        throw new Error(`Point Crawl and Zone Maps: this ${type} could not be read: ${why}`);
+    }
     const isPoint = (pt: any) => Array.isArray(pt) && pt.length === 2 && pt.every((v: any) => Number.isFinite(v));
     const cps = o.constrainedPoints;
     if (linksBack(o)) {

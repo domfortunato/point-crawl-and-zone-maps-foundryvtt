@@ -1,8 +1,9 @@
 import type { MapLayer } from "./map-layer.js";
 import type { ObjectData } from "./classes/object.js";
+import { UnknownObject } from "./classes/object.js";
 import { ScenePropertiesApp } from "./apps/scene-properties.js";
 import { LegendApp } from "./apps/legend.js";
-import { FLAG_MAP, FLAG_OBJECTS } from "./constants.js";
+import { FLAG_MAP, FLAG_OBJECTS, MODULE_ID } from "./constants.js";
 import type { LayerData } from "./map-data.js";
 import { buildObjects, colorOf, flagUpdate, haloColorOf, isOperator, readFlag, settingsOf, strayDeletions } from "./map-data.js";
 import { MapRelay, RelayFailed } from "./classes/relay.js";
@@ -405,6 +406,9 @@ export class MapStore {
         const L = layer.constructor as typeof MapLayer;
         if (data) {
             layer.objects = buildObjects(data.objects ?? []);
+            for (const o of layer.objects) {
+                if (o instanceof UnknownObject && o.unreadable) console.warn(`${MODULE_ID} | The saved object ${o.id} could not be read and is kept as it is.`, o.unreadable);
+            }
             layer.color = colorOf(data);
             layer.symbolScale = data.symbolScale ?? 1.0;
             // Maps saved before the setting existed get the default font.

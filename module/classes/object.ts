@@ -331,6 +331,8 @@ export class ObjectType {
  */
 export class UnknownObject extends ObjectType {
     raw: any;
+    /** Of a type this build knows, in a shape it could not read: what the reading threw. */
+    unreadable: unknown = null;
 
     deserialize(data: any, objectMap: ObjectIdMapping) {
         super.deserialize(data, objectMap);
