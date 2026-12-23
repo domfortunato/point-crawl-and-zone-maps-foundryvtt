@@ -127,8 +127,10 @@ Enter. Backspace takes back the last corner. Escape, or changing tool, drops the
 last corners link to whatever you placed them on, just as a dragged line's ends do. The corners in
 between are plain points. Dragging still draws a line the way it always did.
 
-Afterwards, move a corner with the adjust tool (A), or double-click it to take it away. That works on
-any line, and on its ends too: a line keeps at least its two ends, and a closed line three corners.
+Afterwards, with the adjust tool (A), drag a corner to move it, double-click it to take it away, or
+double-click the line between two corners to add one there. That works on any line, straight, curved
+or drawn corner by corner, and on its ends too: a line keeps at least its two ends, and a closed line
+three corners.
 
 ## Curved lines
 
@@ -289,9 +291,9 @@ With the zone tool (Z), draw a shape in one of three ways:
   corner-by-corner shape. Ellipse and Grid are never on together; turning one on turns the other
   off.
 
-You can reshape a zone afterwards. Move its corners with the adjust tool (A), and double-click one to
-take it away; a corner that zones share goes from all of them. With the zone tool, double-click an
-edge to add a corner or a corner to delete it. An ellipse has four handles
+You can reshape a zone afterwards. With the adjust tool (A), drag a corner to move it, double-click it
+to take it away, or double-click an edge to add one there; where zones share a corner or an edge, all of
+them change. With the zone tool, double-click an edge to add a corner or a corner to delete it. An ellipse has four handles
 instead of corners, on its right, bottom, left and top, with either tool. Drag one to move that
 side. It stays an ellipse when you move, grow or copy it.
 

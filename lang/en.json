@@ -34,7 +34,7 @@
             "adjustObject": {
                 "title": "Adjust",
                 "reshape": { "what": "Reshape", "how": "<span class=\"reference\">Drag</span> a line's end, or a corner of a zone or a picture" },
-                "remove": { "what": "Take a point away", "how": "<span class=\"reference\">Double Click</span> a line's corner or end, or a zone's corner" },
+                "points": { "what": "Add or take away a point", "how": "<span class=\"reference\">Double Click</span> a line or a zone's edge, or the point" },
                 "attach": { "what": "Attach", "how": "Drop a line's end, or a label's handle, on a symbol or a line" },
                 "name": { "what": "Move a zone's name", "how": "<span class=\"reference\">Drag</span> the handle on the name" },
                 "several": { "what": "Several handles", "how": "<span class=\"reference\">SHIFT + Click</span>, or <span class=\"reference\">Click + Drag</span> a box, then drag one" }
