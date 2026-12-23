@@ -4,7 +4,7 @@ import { colorOption } from "../classes/colors.js";
 import { fontOption } from "../classes/fonts.js";
 import { ObjectType } from "../classes/object.js";
 import { MapAccess } from "../classes/access.js";
-import { Tool, ToolHotkey } from "../classes/tool.js";
+import { Tool, ToolHotkey, pressPoint, dragPoint } from "../classes/tool.js";
 import { AdjustmentPoint, Vec2 } from "../dto.js";
 import { eq2, sub2 } from "../helpers/utils.js";
 import { ContextMenu } from "../apps/context-menu.js";
@@ -37,6 +37,11 @@ export class SelectTool extends Tool {
     dragOperation: DragOperation;
     adjustmentPoints: AdjustmentPoint[];
 
+    /** The object a press at a point picks (pickOrder), of those this user can pick; undefined on the empty map. */
+    _pickAt(pt: Vec2): ObjectType | undefined {
+        return pickable(this.layer).filter(o => o.testSelection([pt[0], pt[1]])).sort(pickOrder)[0];
+    }
+
     _updateSelection(preserve: boolean, pt1: Vec2, pt2?: Vec2) {
         const selection = preserve ? this.layer.selection : [];
 
@@ -48,9 +53,7 @@ export class SelectTool extends Tool {
                 .filter(obj => !selection.includes(obj));
             this.layer.setSelection(...selection, ...selected);
         } else {
-            const selected: ObjectType[] = pickable(this.layer).filter(obj => obj.testSelection([pt1[0], pt1[1]]));
-            selected.sort(pickOrder);
-            const target = selected[0];
+            const target = this._pickAt(pt1);
             if (preserve) {
                 if (selection.includes(target)) {
                     this.layer.setSelection(...selection.filter(o => o !== target));
@@ -64,12 +67,12 @@ export class SelectTool extends Tool {
     }
 
     onClickLeft(event: any): void {
-        const point: Vec2 = [event.interactionData.origin.x, event.interactionData.origin.y];
+        const point = pressPoint(event);
         this._updateSelection(event.shiftKey, point);
     }
 
     async onDoubleClick(event: any) {
-        await DrawTextTool.editTextAt(this.layer, [event.interactionData.destination.x, event.interactionData.destination.y]);
+        await DrawTextTool.editTextAt(this.layer, dragPoint(event));
     }
 
     get keepsSelection(): boolean {
@@ -109,7 +112,7 @@ export class SelectTool extends Tool {
      * selection's. A picture, which often lies under the whole map, never takes over from a selection.
      */
     _selectForMenu(pt: Vec2) {
-        const target = pickable(this.layer).filter(o => o.testSelection(pt)).sort(pickOrder)[0];
+        const target = this._pickAt(pt);
         if (!target || target.isSelected || (target instanceof MapImage && this.layer.selection.length)) return;
         this.layer.setSelection(target);
         this._refreshActiveTool();
@@ -136,14 +139,12 @@ export class SelectTool extends Tool {
     }
 
     onDragLeftStart(event: any): void {
-        const pt: Vec2 = [event.interactionData.origin.x, event.interactionData.origin.y];
-        const objects = pickable(this.layer).filter(obj => obj.testSelection(pt));
-        objects.sort(pickOrder);
-        const target = objects[0];
+        const pt = pressPoint(event);
+        const target = this._pickAt(pt);
         const selection = this.layer.selection;
         const selected = selection.includes(target);
         
-        this.dragOperation = (!objects.length || !selected) ? DragOperation.select : DragOperation.move;
+        this.dragOperation = (!target || !selected) ? DragOperation.select : DragOperation.move;
 
         if (this.dragOperation === DragOperation.move) {
             if (MapAccess.refusePaused()) return this.layer.cancelDrag();
@@ -201,8 +202,8 @@ export class SelectTool extends Tool {
     }
 
     onDragLeftMove(event: any): void {
-        const pt1: Vec2 = [event.interactionData.origin.x, event.interactionData.origin.y];
-        const pt2: Vec2 = [event.interactionData.destination.x, event.interactionData.destination.y];
+        const pt1 = pressPoint(event);
+        const pt2 = dragPoint(event);
         const d = sub2(pt2, pt1);
 
         if (this.dragOperation === DragOperation.select) {
@@ -216,8 +217,8 @@ export class SelectTool extends Tool {
     }
 
     async onDragLeftDrop(event: any) {
-        const pt1: Vec2 = [event.interactionData.origin.x, event.interactionData.origin.y];
-        const pt2: Vec2 = [event.interactionData.destination.x, event.interactionData.destination.y];
+        const pt1 = pressPoint(event);
+        const pt2 = dragPoint(event);
         const d = sub2(pt2, pt1);
         // The drag's state is let go before the save's round trip, not after it: a drag begun in the
         // meantime set its own, which this drop then cleared halfway through (a box selection then

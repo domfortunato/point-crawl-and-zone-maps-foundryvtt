@@ -1,5 +1,5 @@
 import { ConstrainedPoint } from "../classes/constrained-point.js";
-import { Tool } from "../classes/tool.js";
+import { Tool, pressPoint, dragPoint } from "../classes/tool.js";
 import { AdjustmentPoint, SnapPoint, SnapType, Vec2 } from "../dto.js";
 import { add2, compareDistance, sub2 } from "../helpers/utils.js";
 import { Area, Box } from "../objects/area.js";
@@ -270,7 +270,7 @@ export class DrawZoneTool extends Tool {
 
     onClickLeft(event: any) {
         if (this.gridActive) return void this.brush.onClickLeft(event);
-        const eventPt: Vec2 = [event.interactionData.origin.x, event.interactionData.origin.y];
+        const eventPt = pressPoint(event);
         this.justClosed = false;
 
         // Drawing corner by corner: every click is a corner, except that with only the first one down, a
@@ -317,7 +317,7 @@ export class DrawZoneTool extends Tool {
 
     async onDoubleClick(event: any) {
         if (this.gridActive) return;
-        const eventPt: Vec2 = [event.interactionData.origin.x, event.interactionData.origin.y];
+        const eventPt = pressPoint(event);
 
         // The double-click's first click placed the last corner.
         if (this.drafting) {
@@ -349,7 +349,7 @@ export class DrawZoneTool extends Tool {
 
     onDragLeftStart(event: any): void {
         if (this.gridActive) return this.brush.onDragLeftStart(event);
-        const pt1: Vec2 = [event.interactionData.origin.x, event.interactionData.origin.y];
+        const pt1 = pressPoint(event);
         if (this.drafting || this._afterClosing(event)) return;
 
         this.selectedAdjustmentPoint = this._handleAt(pt1);
@@ -358,8 +358,8 @@ export class DrawZoneTool extends Tool {
     onDragLeftMove(event: any) {
         if (this.gridActive) return this.brush.onDragLeftMove(event);
         if (this._afterClosing(event)) return;
-        const pt1: Vec2 = [event.interactionData.origin.x, event.interactionData.origin.y];
-        const pt2: Vec2 = [event.interactionData.destination.x, event.interactionData.destination.y];
+        const pt1 = pressPoint(event);
+        const pt2 = dragPoint(event);
         const d = sub2(pt2, pt1);
         if (this.drafting) {
             this.drawDraft(this._snapCorner(pt2));
@@ -416,8 +416,8 @@ export class DrawZoneTool extends Tool {
     async onDragLeftDrop(event: any) {
         if (this.gridActive) return this.brush.onDragLeftDrop(event);
         if (this._afterClosing(event)) return;
-        const pt1: Vec2 = [event.interactionData.origin.x, event.interactionData.origin.y];
-        const pt2: Vec2 = [event.interactionData.destination.x, event.interactionData.destination.y];
+        const pt1 = pressPoint(event);
+        const pt2 = dragPoint(event);
         const d = sub2(pt2, pt1);
         // Drawing corner by corner: a click that wobbled into a drag is still a corner.
         if (this.drafting) {

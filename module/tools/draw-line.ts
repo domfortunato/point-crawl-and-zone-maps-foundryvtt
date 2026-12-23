@@ -1,5 +1,5 @@
 import { ConstrainedPoint } from "../classes/constrained-point.js";
-import { Tool } from "../classes/tool.js"
+import { Tool, pressPoint, dragPoint } from "../classes/tool.js";
 import { Point, PointType, SnapPoint, SnapType, Vec2 } from "../dto.js";
 import { compareDistance, length2, pathLength, simplifyPath, sub2 } from "../helpers/utils.js";
 import { Line } from "../objects/line.js";
@@ -242,7 +242,7 @@ export class DrawLineTool extends Tool {
     /** With Corners on, a click places a corner (and otherwise draws nothing, as before). */
     onClickLeft(event: any) {
         if (!this.corners) return;
-        this._addCorner([event.interactionData.origin.x, event.interactionData.origin.y]);
+        this._addCorner(pressPoint(event));
     }
 
     /** The double-click's first click placed the last corner. */
@@ -260,7 +260,7 @@ export class DrawLineTool extends Tool {
     onDragLeftStart(event) {
         // A press that wobbles while a line is drawn corner by corner is still a click (onDragLeftDrop).
         if (this.drafting) return;
-        const eventPt: Vec2 = [event.interactionData.origin.x, event.interactionData.origin.y];
+        const eventPt = pressPoint(event);
         this.snapPoint = this.layer.getSnapPoint(eventPt, DrawLineTool.SnapTypes);
         
         this.stroke = [
@@ -290,7 +290,7 @@ export class DrawLineTool extends Tool {
     }
 
     onDragLeftMove(event) {
-        const eventPt: Vec2 = [event.interactionData.destination.x, event.interactionData.destination.y];
+        const eventPt = dragPoint(event);
         this.snapPoint = this.layer.getSnapPoint(eventPt, DrawLineTool.SnapTypes);
         if (this.drafting) return this.drawDraft(this.snapPoint ? [this.snapPoint.pt[0], this.snapPoint.pt[1]] : eventPt);
         
@@ -333,7 +333,7 @@ export class DrawLineTool extends Tool {
     async onDragLeftDrop(event) {
         // Drawing corner by corner: a click that wobbled into a drag is still a corner.
         if (this.drafting) {
-            this._addCorner([event.interactionData.destination.x, event.interactionData.destination.y]);
+            this._addCorner(dragPoint(event));
             return;
         }
         if (pathLength(this.stroke.map(pt => pt.point)) > 10) {

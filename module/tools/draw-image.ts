@@ -1,4 +1,4 @@
-import { Tool } from "../classes/tool.js";
+import { Tool, dragPoint } from "../classes/tool.js";
 import { Vec2 } from "../dto.js";
 import { MapImage } from "../objects/image.js";
 
@@ -15,7 +15,7 @@ export class DrawImageTool extends Tool {
     }
 
     onClickLeft(event: any) {
-        const pt: Vec2 = [event.interactionData.destination.x, event.interactionData.destination.y];
+        const pt = dragPoint(event);
         const scene = canvas.scene;
         const FilePicker = foundry.applications.apps.FilePicker.implementation;
         new FilePicker({

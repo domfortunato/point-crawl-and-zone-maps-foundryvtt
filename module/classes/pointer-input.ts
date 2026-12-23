@@ -12,6 +12,18 @@ export interface PointerPress {
     timer?: any;
 }
 
+/** A press just made, at a point on the map: where it went down on screen and on the map. */
+function pressOf(event: any, pt: any): PointerPress {
+    return { screenOrigin: { x: event.global.x, y: event.global.y }, origin: pt, destination: pt };
+}
+
+/** How far apart two points on screen are, in screen pixels. */
+function apart(a: { x: number, y: number }, b: { x: number, y: number }): number {
+    const dx = a.x - b.x;
+    const dy = a.y - b.y;
+    return Math.sqrt(dx * dx + dy * dy);
+}
+
 /**
  * The pointer on the stage while the map layer is active: the stage's mouse handlers, bound once so
  * they are removed by identity, and the presses they follow. A left press becomes a click, a drag or a
@@ -74,9 +86,7 @@ export class PointerInput {
         if (!this.layer.tools[game.activeTool]?.keepsSelection && this.layer.selection.length) this.layer.setSelection();
         const last = this.lastInteractionData?.screenOrigin;
         this.interactionData = {
-            screenOrigin: { x: event.global.x, y: event.global.y },
-            origin: pt,
-            destination: pt,
+            ...pressOf(event, pt),
             second: !!last && Math.hypot(event.global.x - last.x, event.global.y - last.y) <= 3
         };
     }
@@ -95,9 +105,7 @@ export class PointerInput {
 
                 let isDoubleClick = false;
                 if (this.lastInteractionData) {
-                    const dx = this.interactionData.screenOrigin.x - this.lastInteractionData.screenOrigin.x;
-                    const dy = this.interactionData.screenOrigin.y - this.lastInteractionData.screenOrigin.y;
-                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    const dist = apart(this.interactionData.screenOrigin, this.lastInteractionData.screenOrigin);
 
                     // A press that became a drag is a drag, however soon after a click it began:
                     // taken as a double click, it was never dropped, and what it moved never saved.
@@ -148,11 +156,7 @@ export class PointerInput {
         this.layer.selectTool?.closeMenu();
         this.layer.store.recordNow();
         const pt = event.data.getLocalPosition(canvas.app.stage);
-        this.interactionDataRight = {
-            screenOrigin: { x: event.global.x, y: event.global.y },
-            origin: pt,
-            destination: pt
-        };
+        this.interactionDataRight = pressOf(event, pt);
     }
 
     _rightMouseUp(event) {
@@ -180,11 +184,7 @@ export class PointerInput {
             event.interactionData = this.interactionData;
 
             if (!this.interactionData.isDragging) {
-                const dx = this.interactionData.screenOrigin.x - event.global.x;
-                const dy = this.interactionData.screenOrigin.y - event.global.y;
-                const dist = Math.sqrt(dx * dx + dy * dy);
-
-                if (dist > 3) {
+                if (apart(this.interactionData.screenOrigin, event.global) > 3) {
                     this.interactionData.isDragging = true;
                     this.layer.tools[game.activeTool]?.onDragLeftStart(event);
                 }
@@ -194,14 +194,8 @@ export class PointerInput {
         }
 
         if (this.interactionDataRight) {
-            if (!this.interactionDataRight.isDragging) {
-                const dx = this.interactionDataRight.screenOrigin.x - event.global.x;
-                const dy = this.interactionDataRight.screenOrigin.y - event.global.y;
-                const dist = Math.sqrt(dx * dx + dy * dy);
-
-                if (dist > 3) {
-                    this.interactionDataRight.isDragging = true;
-                }
+            if (!this.interactionDataRight.isDragging && apart(this.interactionDataRight.screenOrigin, event.global) > 3) {
+                this.interactionDataRight.isDragging = true;
             }
         }
 

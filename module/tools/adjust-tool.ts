@@ -1,5 +1,5 @@
 import { ConstrainedPoint } from "../classes/constrained-point.js";
-import { Tool } from "../classes/tool.js";
+import { Tool, pressPoint, dragPoint } from "../classes/tool.js";
 import { AdjustmentPoint, NAME_HANDLE, SnapPoint, SnapType, Vec2 } from "../dto.js";
 import { add2, compareDistance, containsAabb, eq2, length2, sub2 } from "../helpers/utils.js";
 import { DragOperation, PointRadius, affectedPoints, boxOf } from "./linked-move.js";
@@ -78,21 +78,23 @@ export class AdjustTool extends Tool {
     }
 
     onClickLeft(event: any) {
-        const point: Vec2 = [event.interactionData.origin.x, event.interactionData.origin.y];
-        const covered = this._covered(point);
-        if (!event.shiftKey) {
-            this.selectedAdjustmentPoints = covered;
-        } else {
-            // Shift adds the covered points that are not selected yet: the old filter kept a point when
-            // any selected point differed from it, so it added nothing to an empty selection
-            // and added a selected point again once two were selected.
-            this.selectedAdjustmentPoints.push(...covered.filter(p1 => !this.selectedAdjustmentPoints.some(p2 => p2.equals(p1))));
-        }
+        const point = pressPoint(event);
+        this._choose(this._covered(point), event.shiftKey);
         this.updateIndicators();
     }
 
+    /**
+     * Points picked by a click or a box: they become the selection, or with Shift the ones not selected yet
+     * are added (the old filter kept a point when any selected point differed from it, so it added nothing
+     * to an empty selection and added a selected point again once two were selected).
+     */
+    _choose(covered: AdjustmentPoint[], add: boolean) {
+        if (!add) this.selectedAdjustmentPoints = covered;
+        else this.selectedAdjustmentPoints.push(...covered.filter(p1 => !this.selectedAdjustmentPoints.some(p2 => p2.equals(p1))));
+    }
+
     onDragLeftStart(event: any) {
-        const point: Vec2 = [event.interactionData.origin.x, event.interactionData.origin.y];
+        const point = pressPoint(event);
         const adjPts = this._covered(point);
         const cmpPt = adjPts[0]?.original;
         event.interactionData.pointOffset = cmpPt ? sub2(point, cmpPt) : [0, 0];
@@ -118,13 +120,20 @@ export class AdjustTool extends Tool {
         return this.layer.getSnapPoint(pt, [SnapType.line, SnapType.lineContour, SnapType.lineEnd, SnapType.symbol], pts.map(apt => apt.object));
     }
 
-    onDragLeftMove(event: any) {
-        const pt1: Vec2 = [event.interactionData.origin.x, event.interactionData.origin.y];
-        const pt2e: Vec2 = [event.interactionData.destination.x, event.interactionData.destination.y];
+    /**
+     * A drag so far: where it began, where it is (snapped, the snap kept for the marker and the links), and
+     * how far the grabbed points move, measured from the handle and not from where the press fell on it.
+     */
+    _dragged(event: any): { pt1: Vec2, pt2: Vec2, d: Vec2 } {
+        const pt1 = pressPoint(event);
+        const pt2e = dragPoint(event);
         this.snapPoint = this._snapFor(pt2e);
         const pt2 = this.snapPoint ? this.snapPoint.pt : pt2e;
+        return { pt1, pt2, d: add2(sub2(pt2, pt1), event.interactionData.pointOffset ?? [0, 0]) };
+    }
 
-        const d = add2(sub2(pt2, pt1), event.interactionData.pointOffset ?? [0, 0]);
+    onDragLeftMove(event: any) {
+        const { pt1, d } = this._dragged(event);
 
         if (this.dragOperation === DragOperation.select) {
             this.layer.clearPreview();
@@ -150,23 +159,12 @@ export class AdjustTool extends Tool {
     }
 
     async onDragLeftDrop(event: any) {
-        const pt1: Vec2 = [event.interactionData.origin.x, event.interactionData.origin.y];
-        const pt2e: Vec2 = [event.interactionData.destination.x, event.interactionData.destination.y];
-        this.snapPoint = this._snapFor(pt2e);
-        const pt2 = this.snapPoint ? this.snapPoint.pt : pt2e;
-
-        const d = add2(sub2(pt2, pt1), event.interactionData.pointOffset ?? [0, 0]);
+        const { pt1, pt2, d } = this._dragged(event);
 
         if (this.dragOperation === DragOperation.select) {
             const [min, max] = boxOf(pt1, pt2);
 
-            const covered = this.adjustmentPoints.filter(pt => containsAabb(pt.original, [min, max]));
-            if (!event.shiftKey) {
-                this.selectedAdjustmentPoints = covered;
-            } else {
-                // As a shift-click: add only what is not selected yet.
-                this.selectedAdjustmentPoints.push(...covered.filter(p1 => !this.selectedAdjustmentPoints.some(p2 => p2.equals(p1))));
-            }
+            this._choose(this.adjustmentPoints.filter(pt => containsAabb(pt.original, [min, max])), event.shiftKey);
         } else {
             for (const apt of this.affectedAdjustmentPoints) {
                 const pt = add2(apt.original, d);

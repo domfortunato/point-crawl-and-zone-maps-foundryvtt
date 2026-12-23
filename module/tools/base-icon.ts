@@ -1,7 +1,7 @@
 import { ConstrainedPoint } from "../classes/constrained-point.js";
 import { ObjectType } from "../classes/object.js";
-import { Tool } from "../classes/tool.js"
-import { Point, PointType, SnapType, Vec2 } from "../dto.js";
+import { Tool, dragPoint } from "../classes/tool.js";
+import { Point, PointType, SnapType } from "../dto.js";
 import { templatePath } from "../constants.js";
 
 /** The symbol and waypoint tools: an icon picked in the bar, placed with a click on the kinds of point it snaps to. */
@@ -52,7 +52,7 @@ export abstract class BaseIconTool extends Tool {
     }
 
     onClickLeft(event: any): void {
-        const eventPt: Vec2 = [event.interactionData.destination.x, event.interactionData.destination.y];
+        const eventPt = dragPoint(event);
         const snapPoint = this.layer.getSnapPoint(eventPt, this.snapTypes);
         const pt = snapPoint ? snapPoint.pt : eventPt;
 

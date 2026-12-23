@@ -5,6 +5,16 @@ import { PointRadius } from "../tools/linked-move.js";
 
 const { getTemplate } = foundry.applications.handlebars;
 
+/** Where the press of a pointer event began, in map pixels. */
+export function pressPoint(event: any): Vec2 {
+    return [event.interactionData.origin.x, event.interactionData.origin.y];
+}
+
+/** Where the pointer of a press is now (where it was let go, on a drop), in map pixels. */
+export function dragPoint(event: any): Vec2 {
+    return [event.interactionData.destination.x, event.interactionData.destination.y];
+}
+
 export enum ToolHotkey {
     reveal,
     hide,

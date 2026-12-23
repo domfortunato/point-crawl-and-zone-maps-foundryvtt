@@ -90,6 +90,19 @@ export function keybindingSpecs(): [string, any][] {
         repeat: held,
         precedence: CONST.KEYBINDING_PRECEDENCE.PRIORITY
     }];
+    // Undo and redo, on keys no one rebinds; on this layer only.
+    const historyKey = (name: string, uneditable: any[], act: () => Promise<any>): any => ({
+        restricted: false,
+        name,
+        uneditable,
+        onDown: () => {
+            if (canvas.pczm?.active) {
+                act().catch((err: any) => console.error(err));
+                return true;
+            }
+        },
+        precedence: CONST.KEYBINDING_PRECEDENCE.PRIORITY
+    });
     return [
         ...TOOLS.map(t => simple(t.action, t.key, () => selectTool(t.name), true)),
         ...HOTKEYS_BEFORE_FINISH.map(([action, key, hotkey]) => simple(action, key, () => sendHotkey(hotkey), true)),
@@ -109,20 +122,7 @@ export function keybindingSpecs(): [string, any][] {
             ui.controls.activate({ toggles: { adjustLinked: !canvas.pczm.adjustLinked } });
             return true;
         }),
-        ["undo", {
-            restricted: false,
-            name: "KEYBINDINGS.Undo",
-            uneditable: [
-                { key: "KeyZ", modifiers: ["Control"] }
-            ],
-            onDown: (event: any) => {
-                if (canvas.pczm?.active) {
-                    canvas.pczm.undo().catch((err: any) => console.error(err));
-                    return true;
-                }
-            },
-            precedence: CONST.KEYBINDING_PRECEDENCE.PRIORITY
-        }],
+        ["undo", historyKey("KEYBINDINGS.Undo", [{ key: "KeyZ", modifiers: ["Control"] }], () => canvas.pczm.undo())],
         ...NUDGES.map(([action, key, [dx, dy]]): [string, any] => [action, {
             restricted: false,
             name: `pczm.keybindings.${action}`,
@@ -136,21 +136,10 @@ export function keybindingSpecs(): [string, any][] {
             precedence: CONST.KEYBINDING_PRECEDENCE.PRIORITY
         }]),
         // Core has no redo. Ctrl+Y and Ctrl+Shift+Z, as most editors (Control is Cmd on a Mac).
-        ["redo", {
-            restricted: false,
-            name: "pczm.keybindings.redo",
-            uneditable: [
-                { key: "KeyY", modifiers: ["Control"] },
-                { key: "KeyZ", modifiers: ["Control", "Shift"] }
-            ],
-            onDown: (event: any) => {
-                if (canvas.pczm?.active) {
-                    canvas.pczm.redo().catch((err: any) => console.error(err));
-                    return true;
-                }
-            },
-            precedence: CONST.KEYBINDING_PRECEDENCE.PRIORITY
-        }]
+        ["redo", historyKey("pczm.keybindings.redo", [
+            { key: "KeyY", modifiers: ["Control"] },
+            { key: "KeyZ", modifiers: ["Control", "Shift"] }
+        ], () => canvas.pczm.redo())]
     ];
 }
 

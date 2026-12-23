@@ -1,6 +1,6 @@
 import type { MapLayer } from "../map-layer.js";
 import { ConstrainedPoint } from "../classes/constrained-point.js";
-import { Tool, ToolHotkey } from "../classes/tool.js"
+import { Tool, ToolHotkey, dragPoint } from "../classes/tool.js";
 import { Point, PointType, SnapType, Vec2 } from "../dto.js";
 import { Text, TextStyle } from "../objects/text.js";
 import { ObjectType } from "../classes/object.js";
@@ -96,7 +96,7 @@ export class DrawTextTool extends Tool {
     }
 
     async onClickLeft(event: any) {
-        const eventPt: Vec2 = [event.interactionData.destination.x, event.interactionData.destination.y];
+        const eventPt = dragPoint(event);
         const snapPoint = this.layer.getSnapPoint(eventPt, [SnapType.lineContour, SnapType.symbol]);
         const pt = snapPoint ? snapPoint.pt : eventPt;
 
@@ -130,7 +130,7 @@ export class DrawTextTool extends Tool {
     }
 
     async onDoubleClick(event: any) {
-        await DrawTextTool.editTextAt(this.layer, [event.interactionData.destination.x, event.interactionData.destination.y]);
+        await DrawTextTool.editTextAt(this.layer, dragPoint(event));
     }
 
     /**
