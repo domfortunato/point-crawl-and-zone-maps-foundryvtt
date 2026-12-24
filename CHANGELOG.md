@@ -3,6 +3,11 @@
 Release notes for Point Crawl and Zone Maps. `npm run release X.Y.Z` reads the `## X.Y.Z` section
 below and publishes it as the release's notes, so write it before releasing.
 
+## Unreleased
+
+- **The guide names the book.** Where the guide speaks of the book, it now says the Grimwild
+  Community Edition Book.
+
 ## 1.6.0
 
 - **The map key.** A small window naming the symbols and lines as the top of a Grimwild map page
