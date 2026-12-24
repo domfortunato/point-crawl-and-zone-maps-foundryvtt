@@ -66,7 +66,8 @@ select tool first, and the tool you were using stays picked.
 ## Zone/Area Maps
 
 **A zone and an area are the same thing. Grimwild calls them areas; this module calls them zones.
-What the Zone tool draws is what the book means by an area, and the map key lists it as area/zone.**
+What the Zone tool draws is what the Grimwild Community Edition Book means by an area, and the map
+key lists it as area/zone.**
 
 A zone map is a handful of named places drawn roughly, with no grid and no lines between them. Zones
 that touch are next to each other, and a token can stand anywhere inside one. Each zone carries a
@@ -115,7 +116,7 @@ the wall outlined and named. Here is how to draw one.
    ground. If your first or second click lands on another district's edge, it selects that district
    instead.
 4. **Names.** Right-click each district to name it. Give the buildings that matter a symbol. The
-   book writes a major building's name in capitals, and you can do the same.
+   Grimwild Community Edition Book writes a major building's name in capitals, and you can do the same.
 
 ## Lines corner by corner
 
@@ -520,7 +521,7 @@ A map with no theme offers the fantasy symbols and paths.
 ## Grimwild and the key
 
 The module was written with Grimwild in mind: its fantasy symbols, its paths and its map key follow
-the map pages in the book. It works the same with any other game.
+the map pages in the Grimwild Community Edition Book. It works the same with any other game.
 
 A Grimwild map page carries a small key saying what the symbols and lines mean. Turn on **Always
 display key for players** in Configure Settings (under Point Crawl and Zone Maps, a world setting)
