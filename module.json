@@ -8,7 +8,7 @@
             "url": "https://github.com/domfortunato/point-crawl-and-zone-maps-foundryvtt"
         }
     ],
-    "version": "1.5.0",
+    "version": "1.6.0",
     "compatibility": {
         "minimum": "14.368",
         "verified": "14.371"
