@@ -37,7 +37,7 @@ If something breaks, or you want something added,
 [changelog](CHANGELOG.md) says what changed in each release, and the [roadmap](ROADMAP.md) what is
 planned.
 
-## Grimwild
+## Map Key
 
 The symbols, the paths and the map key follow the map pages in the Grimwild Community Edition Book. Where the book
 says area, the module says zone; they are the same thing.
