@@ -11,9 +11,12 @@ days of travel. If you move a town, its roads come along.
 For a zone map, sketch a few shapes and name them. Tag them "on fire" or "slippery" when things go
 wrong.
 
+For a town, draw the wall and the roads, then the districts inside, and name them. There is a
+step-by-step in the guide under Settlement maps.
+
 You can hide places until the players find them, and let players draw on the map too. There are
-fantasy, sci-fi and terminal themes, a mode for square and hex grids, links to journal pages, export
-to PNG, WebP or PDF, and an API for macros.
+fantasy, sci-fi and terminal themes, arrowheads for one-way roads, a mode for square and hex grids,
+links to journal pages, export to PNG, WebP or PDF, and an API for macros.
 
 ## Install
 
@@ -43,9 +46,7 @@ To keep the key in front of your players, turn on **Always display key for playe
 settings. They get it in a small window they can move but not close, and you get a **Key** button in
 the tools to open and close your own. The key says what each symbol and path means. It is worded for
 a region map or a site map, and you pick which in the scene's settings. The line tool offers the
-book's three paths, rough, minor and major, plus the barrier for walls and cliffs. Town maps work as
-in the book too: draw the wall, the roads and the districts, then name the districts. There is a
-step-by-step in the guide under Settlement maps.
+book's three paths, rough, minor and major, plus the barrier for walls and cliffs.
 
 ## Credits
 
