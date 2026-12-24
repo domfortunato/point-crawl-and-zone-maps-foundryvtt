@@ -20,11 +20,13 @@ links to journal pages, export to PNG, WebP or PDF, and an API for macros.
 
 ## Install
 
-In Foundry, open **Install Module** and paste this in as the manifest URL:
+The module is [listed on Foundry's site](https://foundryvtt.com/packages/point-crawl-and-zone-maps). In
+Foundry, open **Add-on Modules**, click **Install Module**, search for Point Crawl and Zone Maps and
+install it. Then turn the module on in your world.
+
+You can also install it from the manifest URL, at the bottom of the same window:
 
     https://github.com/domfortunato/point-crawl-and-zone-maps-foundryvtt/releases/latest/download/module.json
-
-Then turn the module on in your world.
 
 ## Getting started
 
