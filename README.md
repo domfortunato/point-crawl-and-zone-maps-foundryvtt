@@ -39,7 +39,7 @@ planned.
 
 ## Grimwild
 
-The symbols, the paths and the map key follow the map pages in the Grimwild book. Where the book
+The symbols, the paths and the map key follow the map pages in the Grimwild Community Edition Book. Where the book
 says area, the module says zone; they are the same thing.
 
 To keep the key in front of your players, turn on **Always display key for players** in the
