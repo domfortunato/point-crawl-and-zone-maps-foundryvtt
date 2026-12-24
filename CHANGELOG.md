@@ -3,7 +3,7 @@
 Release notes for Point Crawl and Zone Maps. `npm run release X.Y.Z` reads the `## X.Y.Z` section
 below and publishes it as the release's notes, so write it before releasing.
 
-## Unreleased
+## 1.6.0
 
 - **The map key.** A small window naming the symbols and lines as the top of a Grimwild map page
   does. The new world setting **Always display key for players** keeps it on every player's screen,
